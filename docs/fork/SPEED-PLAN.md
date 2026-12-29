@@ -2,7 +2,7 @@
 
 Goal: a steady frame rate on the Retroid Pocket Duo and the AYN Thor Max. Steady matters more than high: 40 fps without drops plays better than 50 to 60.
 
-**What we know so far.** The Thor Max is limited by its GPU in heavy scenes: about 49 fps at 3D scale 0.75 with the GPU at full clock, while the CPU needs only 7 ms per frame ([figures](perf/2026-12-29-pr352-thor.md)). So GPU time and resolution decide there, and probably on the Duo's smaller Adreno 722 too. The Duo hasn't been measured yet.
+**What we know so far.** The Thor Max is limited by its GPU in heavy scenes: about 49 fps at 3D scale 0.75 with the GPU at full clock, while the CPU needs only 7 ms per frame ([figures](perf/2026-12-29-pr352-thor.md)). In the camp it reaches 60 fps with 12 ms of GPU time. So GPU time and resolution decide in the heavy scenes, and probably on the Duo's smaller Adreno 722 too. The Duo hasn't been measured yet.
 
 ## Rules for every step
 
@@ -17,12 +17,16 @@ Goal: a steady frame rate on the Retroid Pocket Duo and the AYN Thor Max. Steady
 
 Both devices, current branch, camp and a fight, at 60 fps with the scale fixed at 0.75, then once with the normal dynamic scale. Write down driver versions, temperatures and whether GPU or CPU time is the larger one. This decides how much steps 1 to 5 can bring. If the Duo turns out to be limited by its CPU, do step 5 before step 1.
 
+## Found on the way: late frames from a busy core
+
+At the camp fire the Thor averages 60 fps but has 1 to 2 late frames per second. At least 8 of 19 in a trace came from the render thread being tied to CPU 7 while another program used that core. The switches to test other settings exist already. Do this before step 2: it needs no new code and is about steadiness, which is the goal. [Figures and the open tests](perf/2026-12-29-thor-camp-long-frames.md).
+
 ## Step 1: 352, skip loading picture data that gets overwritten
 
 - **Taken** (branch `android/pr-352`): when a full clear or a proven full-screen first draw starts a render pass, the GPU no longer loads the old contents first. Pipeline keys don't change, so warm-up lists stay valid.
 - **Fixed on the way in:** the pull request could test a draw against vertex buffers left over from an earlier one, when a new query pool ended the pass between the check and the draw.
 - **Evidence:** author, 33 of 54 passes and 0.4 to 0.5 ms less GPU time on an Adreno 750. Upstream on a 730, 13 passes and −0.19 ± 0.27 ms. The Duo's 722 has less memory bandwidth, so the skipped loads may count for more there.
-- **Thor Max, 2026-12-29:** no gain, +0.05 ± 0.02 ms ([figures](perf/2026-12-29-pr352-thor.md)). The branch waits for the Duo: no gain there either means it is dropped.
+- **Thor Max, 2026-12-29:** no gain. Hero selection +0.05 ± 0.02 ms ([figures](perf/2026-12-29-pr352-thor.md)), camp +0.18 ± 0.11 ms. The branch waits for the Duo: no gain there either means it is dropped.
 - **Measure:** A/B target `noload`, one build. **Switch off:** `gfx-noload` containing `0`.
 - **Pass:** at least 0.4 ms less GPU time on the Duo, no fault in 15 minutes of play.
 
