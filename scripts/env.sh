@@ -12,6 +12,8 @@ export DM_NDK
 DM_PYTHON="$DM_ROOT/build/cache/dm/venv/bin/python"
 [ -x "$DM_PYTHON" ] || DM_PYTHON=$(command -v python3)
 export DM_PYTHON
+# The shader translator is built for .NET 10; Homebrew installs a newer one. Without this every shader of an import pack fails to translate.
+export DOTNET_ROLL_FORWARD="${DOTNET_ROLL_FORWARD:-Major}"
 export PATH="$(dirname "$DM_PYTHON"):$DM_ROOT/tools/gradle-9.8.1/bin:$ANDROID_HOME/platform-tools:/opt/homebrew/bin:$PATH"
 
 dm_env_missing() {
