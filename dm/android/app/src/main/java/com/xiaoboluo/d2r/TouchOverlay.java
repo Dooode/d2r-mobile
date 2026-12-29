@@ -235,7 +235,7 @@ public final class TouchOverlay extends View {
         if (action==MotionEvent.ACTION_DOWN && android.os.Build.VERSION.SDK_INT < 30) requestUnbufferedDispatch(e);
         if (action==MotionEvent.ACTION_DOWN) {
             // Fresh gesture: release any leaked stale pointer slots from prior interrupted sequences.
-            for (int s=0;s<16;++s) if (pointerIds[s]>=0) { nativeEvent(2,s,lastX[s],lastY[s]); pointerIds[s]=-1; }
+            for (int s=0;s<16;++s) if (pointerIds[s]>=0) { nativeEvent(3,s,lastX[s],lastY[s]); pointerIds[s]=-1; }
             int pid=e.getPointerId(index);
             pointerIds[0]=pid; event(e,index,0,0);
         } else if (action==MotionEvent.ACTION_POINTER_DOWN) {
@@ -254,12 +254,12 @@ public final class TouchOverlay extends View {
             for (int s=0;s<16;++s) if (pointerIds[s]>=0) {
                 boolean alive=false;
                 for (int i=0;i<pc;++i) if (e.getPointerId(i)==pointerIds[s]) { alive=true; break; }
-                if (!alive) { nativeEvent(2,s,lastX[s],lastY[s]); pointerIds[s]=-1; }
+                if (!alive) { nativeEvent(3,s,lastX[s],lastY[s]); pointerIds[s]=-1; }
             }
         } else if (action==MotionEvent.ACTION_UP || action==MotionEvent.ACTION_POINTER_UP) {
             int s=slot(e.getPointerId(index)); if (s>=0) { event(e,index,2,s); pointerIds[s]=-1; }
             if (action==MotionEvent.ACTION_UP) {
-                for (int k=0;k<16;++k) if (pointerIds[k]>=0) { nativeEvent(2,k,lastX[k],lastY[k]); pointerIds[k]=-1; }
+                for (int k=0;k<16;++k) if (pointerIds[k]>=0) { nativeEvent(3,k,lastX[k],lastY[k]); pointerIds[k]=-1; }
                 performClick();
             }
         } else if (action==MotionEvent.ACTION_CANCEL) {
