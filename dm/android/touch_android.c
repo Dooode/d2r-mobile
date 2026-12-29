@@ -8,6 +8,7 @@
 #include "../host/dm_custom.h"
 #include "../host/dm_world.h"
 #include "../host/dm_uiscreen.h"
+#include "../host/dm_rumble.h"
 #include "../ios/Sources/dm_touch_native_art.h"
 #include <pthread.h>
 #include <math.h>
@@ -304,6 +305,7 @@ void dm_android_touch_step(uint64_t guest_now, uint64_t *buttons, int32_t *lx, i
        Valuable-drop vibration (#289, as iOS front_ios.m tickTouchControls): every frame take the highest pending tier and hand it to
        Java. It sits before the touch lock: front_android_drop_haptic only queues and never takes that lock, and it also vibrates in
        controller mode. */
+    { int level = dm_rumble_step(now_ns()); if (level != DM_RUMBLE_KEEP) front_android_rumble(level); }   /* before the drop click, which wins */
     { int tier = dm_drop_haptic_take(); if (tier) front_android_drop_haptic(tier); }
     pthread_mutex_lock(&lock);
     init_locked();

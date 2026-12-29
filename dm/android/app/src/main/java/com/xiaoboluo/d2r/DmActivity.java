@@ -454,11 +454,54 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
         android.os.Vibrator vibrator = manager != null ? manager.getDefaultVibrator() : null;
         if (vibrator == null || !vibrator.hasVibrator()) { android.util.Log.i("dm", "drop haptic tier=" + tier + ": no vibrator"); return; }
         android.os.VibrationEffect effect = android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_HEAVY_CLICK);
+        stopRumble();   // here and not when the rumble ends, which would cut the click short
         if (android.os.Build.VERSION.SDK_INT >= 33)
             vibrator.vibrate(effect, android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_MEDIA));
         else
             vibrator.vibrate(effect, new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).build());
         android.util.Log.i("dm", "drop haptic tier=" + tier);
+        dropUntil = android.os.SystemClock.uptimeMillis() + 150;
+    }
+
+    // The game's own rumble (host/dm_rumble.c, upstream issue 328), called by the same worker thread. strength: 1..255 runs the motor, 0 stops
+    // it. The host asks again before RUMBLE_MS is over, so a motor cannot stay on if the game stops talking to us
+    private static final int RUMBLE_MS = 300;
+    private static long dropUntil;              // worker thread only: leave the valuable-drop click alone until then
+    private static boolean pulsed;              // worker thread only: a motor without strength control has had its pulse for this rumble
+    private static android.os.Vibrator rumbling;   // guarded by RUMBLE: the motor that was started last
+    private static final Object RUMBLE = new Object();
+
+    private static void rumble(int strength) {
+        if (strength == 0) { pulsed = false; stopRumble(); return; }
+        DmActivity activity = current.get();
+        if (activity == null || !activity.resumed || android.os.SystemClock.uptimeMillis() < dropUntil) return;
+        android.os.Vibrator motor = PadInput.motor();
+        if (motor == null) {
+            android.os.VibratorManager manager = activity.getSystemService(android.os.VibratorManager.class);
+            motor = manager != null ? manager.getDefaultVibrator() : null;
+            if (motor == null || !motor.hasVibrator()) return;
+        }
+        android.os.VibrationEffect effect;
+        if (motor.hasAmplitudeControl()) effect = android.os.VibrationEffect.createOneShot(RUMBLE_MS, strength);
+        else {
+            // On or off only: one short pulse per rumble, longer for a stronger one
+            if (pulsed) return;
+            pulsed = true;
+            effect = android.os.VibrationEffect.createOneShot(15 + strength / 4, android.os.VibrationEffect.DEFAULT_AMPLITUDE);
+        }
+        synchronized (RUMBLE) {
+            if (!activity.resumed) return;
+            if (rumbling != null && rumbling != motor) rumbling.cancel();
+            rumbling = motor;
+            if (android.os.Build.VERSION.SDK_INT >= 33)
+                motor.vibrate(effect, android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_MEDIA));
+            else
+                motor.vibrate(effect, new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).build());
+        }
+    }
+
+    private static void stopRumble() {
+        synchronized (RUMBLE) { if (rumbling != null) rumbling.cancel(); rumbling = null; }
     }
 
     // 后台线程打文件（ShareLog），好了在主线程弹系统分享面板；打包中再点不叠第二个。头部同 iOS dm_sharelog.m：版本、机型、系统、温控 / 电量、
@@ -616,7 +659,7 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     @Override public void onDisplayRemoved(int id) { updateRefresh(); }
     @Override public void onDisplayChanged(int id) { updateRefresh(); }
     @Override protected void onResume() { super.onResume(); resumed = true; immersive(); startHost(); updateRefresh(); if (started) { nativeFocus(3); if (touchOverlay != null && bootFailure == 0) applyPadMode(PadInput.isPadMode()); if (camSensor != null) camSensor.start(nativeCamSensor()); if (camButtons != null) camButtons.start(); if (camThreats != null) camThreats.start(); } }
-    @Override protected void onPause() { resumed = false; if (camSensor != null) camSensor.stop(); if (camButtons != null) camButtons.stop(); if (camThreats != null) camThreats.stop(); if (inputDialog != null) inputDialog.dismiss(); releaseTouches(); PadInput.reset(); if (touchOverlay != null) touchOverlay.setInputEnabled(false); if (started) nativeFocus(0); super.onPause(); }
+    @Override protected void onPause() { resumed = false; stopRumble(); if (camSensor != null) camSensor.stop(); if (camButtons != null) camButtons.stop(); if (camThreats != null) camThreats.stop(); if (inputDialog != null) inputDialog.dismiss(); releaseTouches(); PadInput.reset(); if (touchOverlay != null) touchOverlay.setInputEnabled(false); if (started) nativeFocus(0); super.onPause(); }
     @Override protected void onStart() { super.onStart(); if (started) nativeFocus(2); }
     @Override protected void onStop() { if (started) nativeFocus(1); com.xiaoboluo.d2r.widget.HeroWidgetProvider.requestUpdate(this); super.onStop(); }
     @Override protected void onDestroy() { if (displays != null) displays.unregisterDisplayListener(this); if (inputDialog != null) inputDialog.dismiss(); if (current.get() == this) current.clear(); super.onDestroy(); }

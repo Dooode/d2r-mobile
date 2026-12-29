@@ -44,6 +44,8 @@ uint64_t now_ns(void) { return test_clock_ns; }
 uint64_t dm_input_samples(void) { return test_sample; }
 int dm_drop_haptic_take(void) { return 0; }
 void front_android_drop_haptic(int tier) { (void)tier; unexpected_host_call(__func__); }
+int dm_rumble_step(uint64_t now) { (void)now; return -1; }
+void front_android_rumble(int level) { (void)level; unexpected_host_call(__func__); }
 void dm_cursor_clear(void) {}
 int dm_cursor_pending(void) { return 0; }
 void dm_ui_hand_idle(int idle) { (void)idle; }

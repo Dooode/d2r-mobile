@@ -1,7 +1,7 @@
 // nn::hid（手柄 / 触屏）：真机经 hid 服务读共享内存；宿主从 dm_input 当前状态取，由前端（Mac 键盘 / iOS 触屏）写入。
-// 连接的手柄跟运行模式走：DM_OPMODE=1（主机，默认）→ 1P 全键手柄；0（掌机）→ 掌机手柄。震动不支持（设备数 0）。
+// 连接的手柄跟运行模式走：DM_OPMODE=1（主机，默认）→ 1P 全键手柄；0（掌机）→ 掌机手柄。震动只在安卓上转给马达（dm_rumble.c），别处设备数 0。
 // nn::hid (controller / touchscreen): on the real device shared memory is read through the hid service; the host takes it from the current dm_input state, written by the front end (Mac keyboard / iOS touchscreen).
-// The connected controller follows the operation mode: DM_OPMODE=1 (console, default) → 1P full-key controller; 0 (handheld) → handheld controller. Vibration is not supported (device count 0).
+// The connected controller follows the operation mode: DM_OPMODE=1 (console, default) → 1P full-key controller; 0 (handheld) → handheld controller. Vibration is passed on to a motor on Android only (dm_rumble.c); elsewhere the device count is 0.
 #include "hle.h"
 #include "dm_prof.h"
 #include "dm_uiscreen.h"
@@ -12,6 +12,7 @@
 #include "front.h"
 #include <stdatomic.h>
 #include "dm_cursor.h"
+#include "dm_rumble.h"
 #include <math.h>
 _Atomic int g_dm_l_presses;
 
@@ -444,13 +445,22 @@ HLE_FORCE("_ZN2nn3hid15GetNpadStyleSetERKj", "手柄样式查询；跟 DM_OPMODE
 HLE_FORCE("_ZN2nn3hid12GetNpadStateEPNS0_16NpadFullKeyStateERKj", "全键手柄状态；取 dm_input", void, h_hid_GetFullKey, NpadState *s, const uint32_t *id) { fill(s, *id, STYLE_FULLKEY); }
 HLE_FORCE("_ZN2nn3hid12GetNpadStateEPNS0_17NpadHandheldStateERKj", "掌机手柄状态；取 dm_input", void, h_hid_GetHandheld, NpadState *s, const uint32_t *id) { fill(s, *id, STYLE_HANDHELD); }
 
-// 震动：设备数 0，游戏不会再初始化 / 发送
-// Vibration: device count 0, the game will not initialize / send any further
-HLE_FORCE("_ZN2nn3hid20IsVibrationPermittedEv", "震动许可；宿主不支持（返回 bool）", unsigned, h_hid_VibPermit, void) { return 0; }
+// Vibration. One device per controller: the game sends the same value to every device it is given, and we have one motor to drive.
+// Without a device (every platform but Android) the game sends nothing.
+#ifdef __ANDROID__
+enum { VIBRATION_DEVICES = 1 };
+#else
+enum { VIBRATION_DEVICES = 0 };
+#endif
+HLE_FORCE("_ZN2nn3hid20IsVibrationPermittedEv", "震动许可（返回 bool）", unsigned, h_hid_VibPermit, void) { return VIBRATION_DEVICES > 0; }
 HLE_FORCE("_ZN2nn3hid25GetVibrationDeviceHandlesEPNS0_21VibrationDeviceHandleEiRKjNS_4util10BitFlagSetILi32ENS0_12NpadStyleTagEEE",
-          "震动设备；宿主 0 个", int, h_hid_GetVibHandles, void *out, int max, const uint32_t *id, uint32_t style) { (void)out; (void)max; (void)id; (void)style; return 0; }
-HLE_FORCE("_ZN2nn3hid25InitializeVibrationDeviceERKNS0_21VibrationDeviceHandleE", "震动；宿主不支持", void, h_hid_InitVib, const void *h) { (void)h; }
-HLE_FORCE("_ZN2nn3hid18SendVibrationValueERKNS0_21VibrationDeviceHandleERKNS0_14VibrationValueE", "震动；宿主不支持", void, h_hid_SendVib, const void *h, const void *v) { (void)h; (void)v; }
+          "震动设备；安卓 1 个，别处 0 个", int, h_hid_GetVibHandles, uint32_t *out, int max, const uint32_t *id, uint32_t style) {
+    int n = max < VIBRATION_DEVICES ? max : VIBRATION_DEVICES;
+    for (int i = 0; i < n; i++) out[i] = (*id & 0xff) | (style & 0xff) << 8;   // opaque to the game
+    return n;
+}
+HLE_FORCE("_ZN2nn3hid25InitializeVibrationDeviceERKNS0_21VibrationDeviceHandleE", "震动设备初始化；宿主不用做事", void, h_hid_InitVib, const void *h) { (void)h; }
+HLE_FORCE("_ZN2nn3hid18SendVibrationValueERKNS0_21VibrationDeviceHandleERKNS0_14VibrationValueE", "震动值；转给 dm_rumble.c", void, h_hid_SendVib, const void *h, const float *v) { (void)h; dm_rumble_send(v); }
 
 // 触屏：nn::hid::TouchScreenState<16> = { int64 sampling; int32 count; int32 _r; TouchState touches[16]（各 0x28） }
 // 内容由 hle_touch.c 按前端推来的触点填（布局与短按锁存见该文件）；游戏只看第 0 份，返回写入的状态份数 1

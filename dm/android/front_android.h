@@ -36,6 +36,8 @@ void front_android_share_log(const char *log_path);
    Valuable-drop vibration (#289): hands tier 1 heavy / 2 medium / 3 light (dm_drophaptic.c) to Java (DmActivity.dropHaptic) to vibrate.
    It only queues the request and does not wait; callable on the game thread every frame. */
 void front_android_drop_haptic(int tier);
+/* The game's own rumble (host/dm_rumble.c): strength 1..255 starts the motor, 0 stops it. Only queues. */
+void front_android_rumble(int level);
 #ifdef __cplusplus
 }
 #endif

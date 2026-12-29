@@ -65,6 +65,7 @@ SRC=\
 	dm_respec.c \
 	dm_rift.c \
 	dm_rift_ui.c \
+	dm_rumble.c \
 	dm_runeword.c \
 	dm_rwlv_core.c \
 	dm_shoprefresh.c \

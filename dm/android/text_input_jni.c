@@ -8,7 +8,7 @@
 
 static JavaVM *vm;
 static jclass activity_class;
-static jmethodID show_input, report_failure, share_log, drop_haptic;
+static jmethodID show_input, report_failure, share_log, drop_haptic, rumble;
 static pthread_mutex_t input_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t input_done = PTHREAD_COND_INITIALIZER;
 static pthread_cond_t work_ready = PTHREAD_COND_INITIALIZER;
@@ -24,6 +24,7 @@ typedef struct input_job {
     // 高价值掉落震动的档位（1 重 / 2 中 / 3 轻，dm_drophaptic.c）；0 = 不是震动请求
     // Tier of a valuable-drop vibration (1 heavy / 2 medium / 3 light, dm_drophaptic.c); 0 = not a vibration request
     int haptic;
+    int rumble;   // the game's own rumble: strength + 1; 0 = not a rumble request
 } input_job;
 static input_job *jobs_head, *jobs_tail;
 
@@ -92,6 +93,8 @@ static void *input_worker(void *unused) {
             if (path) (*env)->DeleteLocalRef(env, path);
         } else if (job->haptic) {
             (*env)->CallStaticVoidMethod(env, activity_class, drop_haptic, job->haptic);
+        } else if (job->rumble) {
+            (*env)->CallStaticVoidMethod(env, activity_class, rumble, job->rumble - 1);
         } else if (!job->id) {
             (*env)->CallStaticVoidMethod(env, activity_class, report_failure, job->failure_code);
         } else {
@@ -141,6 +144,11 @@ JNIEXPORT jint JNI_OnLoad(JavaVM *java_vm, void *reserved) {
     if (!drop_haptic) {
         (*env)->ExceptionClear(env);
         __android_log_print(ANDROID_LOG_ERROR, "dm-input", "DmActivity.dropHaptic not found: drop vibration is off");
+    }
+    rumble = (*env)->GetStaticMethodID(env, activity_class, "rumble", "(I)V");
+    if (!rumble) {
+        (*env)->ExceptionClear(env);
+        __android_log_print(ANDROID_LOG_ERROR, "dm-input", "DmActivity.rumble not found: combat vibration is off");
     }
     vm = java_vm;
     pthread_t worker;
@@ -237,6 +245,17 @@ void front_android_drop_haptic(int tier) {
     input_job *job = calloc(1, sizeof *job);
     if (!job) return;
     job->haptic = tier;
+    pthread_mutex_lock(&input_lock);
+    if (worker_state > 0) { enqueue(job); job = NULL; }
+    pthread_mutex_unlock(&input_lock);
+    if (job) free_job(job);
+}
+
+void front_android_rumble(int level) {
+    if (!rumble || level < 0 || level > 255) return;
+    input_job *job = calloc(1, sizeof *job);
+    if (!job) return;
+    job->rumble = level + 1;
     pthread_mutex_lock(&input_lock);
     if (worker_state > 0) { enqueue(job); job = NULL; }
     pthread_mutex_unlock(&input_lock);
