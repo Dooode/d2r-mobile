@@ -34,6 +34,8 @@ android {
     ndkVersion '29.0.14206865'
     defaultConfig {
         applicationId project.findProperty('dmAppId') ?: 'com.xiaoboluo.d2r'
+        // A test build beside the real app needs its own name: both read the same import pack folder, and the wrong one would import the wrong pack
+        manifestPlaceholders = [dmLabel: applicationId.endsWith('.dev') ? 'D2R Dev' : '@string/dmAndroidName']
         // 产物代号（dm/PRODUCT 首行）：导入包的 pack_info.txt 要与它相同（DmActivity.ensureImported）
         // Product code (first line of dm/PRODUCT): an import pack's pack_info.txt must match it (DmActivity.ensureImported)
         buildConfigField 'String', 'DM_PRODUCT', "\"${file('../../PRODUCT').readLines()[0].trim()}\""
