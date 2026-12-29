@@ -1,0 +1,26 @@
+# D2R Mobile, Android fork
+
+This fork of jhaizhou-ops/d2r-mobile ships Android only. The aim is the best performance and app experience on two Snapdragon handhelds: the Retroid Pocket Duo (Adreno 722) and the AYN Thor Max.
+
+## Commands
+
+- `scripts/check.sh` runs every test, in about a minute. Run it before calling a change done. `--apk` also builds the debug APK. A SKIP line means that part was not checked, so say so.
+- `source scripts/env.sh && bash dm/android/tools/shell_apk.sh -PdmAppId=com.xiaoboluo.d2r.dev` builds only the APK, into `$DM_ROOT/build/android_shell/`. The `.dev` ID installs beside the real app, which keeps the player's saves out of reach of test builds.
+
+## Rules, and why
+
+- Don't delete or tidy `dm/ios`. The Android build compiles its touch code and runs its generators. Other platforms' code stays until the open upstream pull requests we want are in, because removing it makes each of them conflict.
+- Keep `dm/PRODUCT` unchanged unless the import pack's contents change. The app refuses a pack with a different code, and rebuilding and copying one takes the player a long time.
+- Don't change a pipeline's state or key without checking warm-up. A changed key makes every saved warm-up list useless, and the first fights stutter again.
+- Turn a GPU workaround on per model and driver in `xbg_adreno_policy.h`, never for a whole family. The dispatch guard fixes the 722 and turns the 730's picture black.
+- A performance claim needs numbers from a device: same scene, same build otherwise, fixed 3D scale. Use the `perf-bench` skill. Desktop runs and upstream's numbers for other phones don't count as proof.
+- Game files, keys, saves and anything generated from them stay outside the repository, in `$DM_ROOT`. The repository is public.
+- Player-visible text goes in `dm/i18n/ui_text.tsv` with both languages, then regenerate with `python3 dm/ios/tools/dm_i18n.py --header > dm/host/dm_i18n_tab.h`.
+- New comments and docs are in English only. Leave the existing Chinese ones, so that upstream pull requests still merge.
+- Never push from this checkout. The owner pushes from another computer, from a bundle made by `scripts/handoff.sh`.
+
+## Where to look
+
+- Decisions on upstream pull requests: `docs/fork/PR-TRIAGE.md`
+- Upstream's Android measurements, including ideas that failed: `docs/android-notes/`. Search there before trying an optimization.
+- How the port works: `dm/README.md`, `dm/android/README.md`

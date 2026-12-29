@@ -1,0 +1,24 @@
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    # macOS because that is where these tests are run every day. The tests that need game files are skipped here by design.
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - run: brew install --quiet vulkan-headers
+      - run: |
+          export JAVA_HOME="$JAVA_HOME_17_arm64"
+          scripts/check.sh

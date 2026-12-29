@@ -3,6 +3,7 @@
  * implementation of layout serialization, hit testing, or key latching.
  * Compile with the repository root on -I. NDK: --target=aarch64-linux-android31 -O2 -ffunction-sections -fdata-sections
  * -I <repo> -Wl,--gc-sections -Wl,--no-undefined -lm.
+ * macOS host: clang -I <repo> -Wl,-U,_dm_touch_game_set_scene -lm (the weak symbol must stay undefined).
  * This executable never opens saves, starts the guest, or sends Android input.
  */
 #include <inttypes.h>
@@ -41,6 +42,8 @@ static void unexpected_host_call(const char *name) {
  */
 uint64_t now_ns(void) { return test_clock_ns; }
 uint64_t dm_input_samples(void) { return test_sample; }
+int dm_drop_haptic_take(void) { return 0; }
+void front_android_drop_haptic(int tier) { (void)tier; unexpected_host_call(__func__); }
 void dm_cursor_clear(void) {}
 int dm_cursor_pending(void) { return 0; }
 void dm_ui_hand_idle(int idle) { (void)idle; }

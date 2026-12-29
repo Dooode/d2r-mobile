@@ -110,3 +110,6 @@ ios/Sources/main.m	图形芯片不支持 Metal 3	拦下原因只进日志（弹�
 host/loader.c	苹果	改写产物目标平台名，只进装载器的错误日志
 host/loader.c	安卓	同上
 host/loader.c	鸿蒙	同上
+ios/Sources/s2a_pack_apply.c	*	iOS-only S2Arm pack unpacker; this fork ships Android only and never compiles it
+ios/Sources/main.m	资源包/.incoming	iOS-only shell, not compiled for Android
+ios/Sources/main.m	解包失败：	iOS-only shell, not compiled for Android

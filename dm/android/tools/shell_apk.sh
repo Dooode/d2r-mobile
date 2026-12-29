@@ -39,7 +39,14 @@ t "用本机游戏文件生成真表"
 "$PY" "$DM/ios/tools/gen_vault_table.py" "$ROMFS" > "$G/dm_vault_tab.h" || die "生成 dm_vault_tab.h 失败"
 "$PY" "$DM/ios/tools/gen_hud_exp.py" "$ROMFS" > "$G/dm_hud_exp.h" || die "生成 dm_hud_exp.h 失败"
 "$PY" "$DM/tools/gen_bright_levels.py" "$ROMFS" > "$G/dm_bright_levels.inc" || die "生成 dm_bright_levels.inc 失败"
-"$PY" "$DM/ios/tools/native_art/generate.py" "$ROMFS" --output-dir "$O/ref/native_art" > /dev/null || die "生成技能图标索引失败"
+# The skill icon index takes about two minutes and depends only on the game files and the generator, so it is kept under a key made of both.
+KEY=$(cat "$ROMFS/data/build_manifest.psv" "$DM"/ios/tools/native_art/* "$DM/ios/tools/romfs_art.py" "$DM/ios/Sources/TouchArt/native_art_manifest.json" | shasum -a 256 | cut -c1-32)
+ART=$ROOT/build/cache/android_native_art/$KEY
+if [ ! -f "$ART/dm_touch_native_art.c" ]; then
+  rm -rf "$ART.tmp" && mkdir -p "$ART.tmp" && "$PY" "$DM/ios/tools/native_art/generate.py" "$ROMFS" --output-dir "$ART.tmp" > /dev/null || die "生成技能图标索引失败"
+  rm -rf "$ART" && mv "$ART.tmp" "$ART" || die "存技能图标索引失败"
+fi
+cp -R "$ART" "$O/ref/native_art" || die "拷技能图标索引失败"
 cp "$O/ref/native_art/dm_touch_native_art.c" "$G/" && cp "$G/dm_vault_tab.h" "$G/dm_hud_exp.h" "$G/dm_touch_native_art.c" "$O/ref/" || die "拷真表失败"
 "$PY" "$DM/ios/tools/shell_stubs.py" data-gen "$G" "$O/ref/derived.tsv" || die "拆表失败"
 "$PY" "$DM/ios/tools/shell_stubs.py" stubs-gen "$G" || die "写替身失败"
@@ -57,10 +64,19 @@ cp "$OUT" "$O/D2RMobile-android.apk" || die "没找到构建出的 APK"
 # Check: no game content in the APK -- strings from the real tables (the chronicle vault's item keys and icon paths, only those not already in the source: the string table and others carry item names) must not appear in the native library,
 #   and no game program / shader bundles / overlay may be packed
 A=$O/D2RMobile-android.apk; L=$O/libdm.so; unzip -p "$A" lib/arm64-v8a/libdm.so > "$L" || die "APK 里没有 lib/arm64-v8a/libdm.so"
-n=0; hit=0
-while IFS= read -r k; do [ ${#k} -ge 6 ] || continue; git -C "$DM" grep -qF -- "$k" -- . && continue
-  n=$((n + 1)); LC_ALL=C grep -qaF -- "$k" "$L" && { hit=$((hit + 1)); echo "  原生库里有：$k"; }
-done < <(awk -F'\t' '$1=="VTROW"{print $8; print $9}' "$O/ref/derived.tsv" | sort -u)
+# One pass over the tracked files instead of one `git grep` per string (736 of them took 3.5 minutes).
+read -r n hit < <(awk -F'\t' '$1=="VTROW"{print $8; print $9}' "$O/ref/derived.tsv" | sort -u | "$PY" -c '
+import os, subprocess, sys
+dm, lib = sys.argv[1:]
+keys = [k for k in sys.stdin.buffer.read().split(b"\n") if len(k.decode("utf-8", "replace")) >= 6]
+names = subprocess.run(["git", "-C", dm, "ls-files", "-z", "--", "."], capture_output=True, check=True).stdout.split(b"\0")
+paths = [os.path.join(os.fsencode(dm), f) for f in names if f]
+source = b"\0".join(open(p, "rb").read() for p in paths if os.path.isfile(p))
+native = open(lib, "rb").read()
+keys = [k for k in keys if k not in source]
+found = [k for k in keys if k in native]
+for k in found: print("  原生库里有：" + k.decode("utf-8", "replace"), file=sys.stderr)
+print(len(keys), len(found))' "$DM" "$L") || die "核不了原生库里的字符串"
 [ "$n" -ge 100 ] || die "能核的字符串只有 $n 个，核不了"
 [ "$hit" = 0 ] || die "原生库里出现了真表里的字符串（$hit 处 / 核了 $n 个）：替身没生效"
 # 也不许带本机路径（用户名 / 目录结构）：整个 APK 解开逐个文件查（CMakeLists.txt 用 -ffile-prefix-map 换掉了编译路径）

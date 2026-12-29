@@ -1,0 +1,35 @@
+---
+name: perf-bench
+description: Measure frame rate, GPU time and CPU time on a connected Android handheld and compare two builds or an engine switch on against off. Use before claiming that a change makes the game faster, and to judge performance pull requests.
+---
+
+# Measure performance
+
+A number counts only when a single thing differs between the two runs.
+
+## Setup, the same for both runs
+
+- Same save, standing in the Act 1 camp near the fire without moving. Add a second scene with fighting for changes that affect CPU time.
+- Same power mode and fan setting on the handheld, screen refresh rate noted, not charging. Start both runs at about the same battery temperature: `adb shell dumpsys battery | grep temperature`.
+- Fix the 3D resolution, otherwise the engine turns any gain into sharpness and the frame rate doesn't move:
+  `printf 'DM_3D_SCALE=0.75\nDM_3D_SCALE_DYN=0\nDM_3D_SCALE_FLOOR=0.60\n' | adb shell "run-as com.xiaoboluo.d2r.dev sh -c 'cat > files/dm/android-debug.env'"`
+- If both runs sit at the 60 fps cap, compare `GPU ms` and `submit CPU ms`, or raise the scale to 1.00.
+
+## A switch the engine already has (best: one run, same temperature)
+
+1. `echo 10 > files/dm/gfx-ab-toggle` and the target name `> files/dm/gfx-ab-target`, both through `run-as` as above. The engine then turns that optimization on and off every 10 seconds.
+   Targets: `grep -oE 'ab_off\("[a-z]+"\)' dm/gfx/vulkan/engine/xbg_game.cpp | sort -u`
+2. Restart the game, stand still for 90 seconds, pull `boot.log`.
+3. `scripts/perf_report.py --ab boot.log`
+
+## Two builds
+
+1. Run A for 75 seconds, B for 75 seconds, then A again. Pull `boot.log` after each one.
+2. `scripts/perf_report.py a1.log b.log a2.log`
+3. If A and A again differ by as much as A and B do, the result is "no measurable difference".
+
+## Report
+
+Put the table in `docs/fork/perf/<date>-<topic>.md` with the device, driver version (`NVN caps` line in the log), scene, 3D scale, temperatures and the commit. Record failures as well, so nobody tries the same idea twice. Then remove the marker files and `android-debug.env`.
+
+A change stays only if it helps one target device and doesn't hurt the other.
