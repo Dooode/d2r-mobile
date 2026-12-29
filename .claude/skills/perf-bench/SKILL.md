@@ -7,6 +7,8 @@ description: Measure frame rate, GPU time and CPU time on a connected Android ha
 
 A number counts only when a single thing differs between the two runs.
 
+`scripts/bench.sh start [target]`, walk to the spot, `scripts/bench.sh record <name>`, and at the end `scripts/bench.sh clean` do the steps below. The owner walks the character; the script does the rest.
+
 ## Setup, the same for both runs
 
 - Same save, standing in the Act 1 camp near the fire without moving. Add a second scene with fighting for changes that affect CPU time.

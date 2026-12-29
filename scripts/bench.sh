@@ -1,0 +1,42 @@
+#!/bin/bash
+# One measurement on a connected handheld (see the perf-bench skill). Results go to $DM_ROOT/runs/bench/<device>-<name>.
+#   scripts/bench.sh start [target]          fix the 3D scale, set the A/B switch, restart D2R Dev; then walk to the spot
+#   scripts/bench.sh record <name> [sec]     stand still: record that many seconds (default 90) and print the report
+#   scripts/bench.sh clean                   remove the settings this script made
+# target: an engine switch turned on and off every 10 s (noload, occ, ...); without one the run is a plain measurement.
+# SCALE=1.00 for a device that sits at its frame cap. With two devices connected, set ANDROID_SERIAL.
+set -eu
+cd "$(dirname "$0")/.."; source scripts/env.sh
+P=com.xiaoboluo.d2r.dev; D=files/dm
+in_app() { adb shell "run-as $P sh -c '$1'" < /dev/null; }
+put() { printf '%b' "$2" | adb shell "run-as $P sh -c 'cat > $D/$1'"; }
+size() { in_app "wc -c < $D/boot.log" | tr -dc 0-9; }
+temp() { adb shell dumpsys battery < /dev/null | awk '/temperature/{printf "%.1f", $2/10}'; }
+charging() { adb shell dumpsys battery < /dev/null | grep -q 'powered: true' && echo yes || echo no; }
+clean() { in_app "rm -f $D/gfx-ab-toggle $D/gfx-ab-target $D/android-debug.env"; }
+
+[ "$(adb get-state 2>/dev/null)" = device ] || { echo "no single authorized device (adb devices):"; adb devices; exit 1; }
+case ${1:-} in
+start)
+  T=${2:-}
+  [ -z "$T" ] || grep -q "ab_off(\"$T\")" dm/gfx/vulkan/engine/xbg_game.cpp || { echo "unknown target $T"; exit 2; }
+  adb shell am force-stop $P; clean
+  put android-debug.env "DM_3D_SCALE=${SCALE:-0.75}\nDM_3D_SCALE_DYN=0\nDM_3D_SCALE_FLOOR=0.60\n"
+  [ -z "$T" ] || { put gfx-ab-toggle '10\n'; put gfx-ab-target "$T\n"; }
+  adb shell am start -n $P/com.xiaoboluo.d2r.DmActivity > /dev/null
+  echo "started, scale ${SCALE:-0.75}, target ${T:-none}. Walk to the spot, stand still, then: scripts/bench.sh record <name>" ;;
+record)
+  N=${2:?name}; S=${3:-90}; M=$(adb shell getprop ro.product.model < /dev/null | tr -d '\r' | tr -c 'A-Za-z0-9\n' '_')
+  O=$DM_ROOT/runs/bench/$M-$N; [ ! -e "$O" ] || { echo "$O exists, choose another name"; exit 2; }
+  mkdir -p "$O"; A=$(size); T0=$(temp); sleep "$S"
+  adb exec-out screencap -p > "$O/screen.png" < /dev/null
+  adb exec-out run-as $P cat $D/boot.log > "$O/boot.log" < /dev/null; tail -c "+$((A + 1))" "$O/boot.log" > "$O/window.log"
+  { echo "model $M, SoC $(adb shell getprop ro.soc.model < /dev/null | tr -d '\r'), battery $T0 to $(temp) C, charging $(charging), $S s, commit $(git rev-parse --short HEAD)"
+    echo "refresh rates: $(adb shell dumpsys display < /dev/null | grep -oE 'fps=[0-9.]+' | sort -u | tr '\n' ' ')"
+    in_app "cat $D/android-debug.env; cat $D/gfx-ab-target 2>/dev/null || true" | tr '\n' ' '; echo
+    grep 'NVN caps device=' "$O/boot.log" | tail -1 || true
+    if in_app "test -f $D/gfx-ab-target"; then python3 scripts/perf_report.py --skip 0 --ab "$O/window.log"; else python3 scripts/perf_report.py --skip 0 "$O/window.log"; fi
+    grep -E 'NVN PERF (noload_passes|warm)' "$O/window.log" | tail -2 || true; } | tee "$O/report.txt" ;;
+clean) clean; echo "bench settings removed; restart D2R Dev" ;;
+*) sed -n 2,8p "$0"; exit 2 ;;
+esac

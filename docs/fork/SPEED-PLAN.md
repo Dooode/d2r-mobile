@@ -7,7 +7,7 @@ Goal: a steady frame rate on the Retroid Pocket Duo and the AYN Thor Max. Steady
 ## Rules for every step
 
 1. One pull request per branch, `android/pr-<number>`, started from the last accepted state. Never two in one measurement.
-2. Measure with the `perf-bench` skill: camp and a fight, fixed 3D scale, both devices, order A, B, A.
+2. Measure with the `perf-bench` skill (`scripts/bench.sh`): camp and a fight, fixed 3D scale, both devices, order A, B, A.
 3. Keep it when it helps one device by more than A and A differ from each other, and doesn't hurt the other. The reviewer's single runs differed by about 0.4 ms GPU without a cause, so a gain below that needs more runs.
 4. No new visual fault: compare screenshots of the same spot.
 5. Warm-up still works: the hit count in `boot.log` stays where it was.
@@ -17,14 +17,24 @@ Goal: a steady frame rate on the Retroid Pocket Duo and the AYN Thor Max. Steady
 
 Both devices, current branch, camp and a fight, at 60 fps with the scale fixed at 0.75, then once with the normal dynamic scale. Write down driver versions, temperatures and whether GPU or CPU time is the larger one. This decides how much steps 1 to 5 can bring. If the Duo turns out to be limited by its CPU, do step 5 before step 1.
 
-## Step 1: 352, less work per frame for the GPU
+## Step 1: 352, skip loading picture data that gets overwritten
 
-- **What:** skips loading old picture data in 33 of 54 render passes, stops 49 unused occlusion queries per frame, narrows barriers, hashes faster.
-- **Why first:** it cuts GPU time without touching picture quality, merges cleanly, and the Duo is short of exactly that.
-- **Evidence:** author, 0.4 to 0.5 ms less GPU time on an Adreno 750. Reviewer, no change on a 730. The 722 has less memory bandwidth, so skipped loads may count for more.
-- **Take in two parts:** first the loads, the queries and the hashing. Then, separately, the narrower barriers: a barrier that is too narrow corrupts the picture only sometimes and only on some drivers.
-- **Switch off:** `gfx-noload=0`.
+- **Taken** (branch `android/pr-352`): when a full clear or a proven full-screen first draw starts a render pass, the GPU no longer loads the old contents first. Pipeline keys don't change, so warm-up lists stay valid.
+- **Fixed on the way in:** the pull request could test a draw against vertex buffers left over from an earlier one, when a new query pool ended the pass between the check and the draw.
+- **Evidence:** author, 33 of 54 passes and 0.4 to 0.5 ms less GPU time on an Adreno 750. Upstream on a 730, 13 passes and −0.19 ± 0.27 ms. The Duo's 722 has less memory bandwidth, so the skipped loads may count for more there.
+- **Measure:** A/B target `noload`, one build. **Switch off:** `gfx-noload` containing `0`.
 - **Pass:** at least 0.4 ms less GPU time on the Duo, no fault in 15 minutes of play.
+
+Left out, with the reason:
+
+| Part | Why not |
+|---|---|
+| Narrower render-pass dependencies | They are part of every pipeline key, so every saved warm-up list stops matching. Same flaw as the stencil part of 357; the upstream review didn't mention it |
+| No occlusion queries unless the game reads them | On the Adreno 730 this made the GPU 1.75 ms per frame **slower** ([measured upstream](../android-notes/2026-10-21-night-merge.md)). Switch `occ` exists already: measure it on each device before deciding |
+| Narrower barriers | On the 730, dropping the barriers entirely gained nothing measurable ([figures](../android-notes/2026-10-20-probes-touch.md)), and a barrier that is too narrow corrupts the picture only sometimes |
+| Dropping an unused depth attachment | Changes the keys of the affected pipelines. Upstream puts all such passes at 0.12 ms per frame together |
+| Copying texel buffers without checking them | Two bugs: the stored hash goes stale after such a copy, so later changes can be missed, and only one of the two frame slots ever checks again |
+| Faster hash (CRC32C) | Correct and twice as fast, but all hashing costs about 0.1 ms per frame. Take it if the baseline shows more |
 
 ## Step 2: 349, resolution that follows a chosen frame rate
 
