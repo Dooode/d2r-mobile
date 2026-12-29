@@ -17,10 +17,11 @@ This fork of jhaizhou-ops/d2r-mobile ships Android only. The aim is the best per
 - Game files, keys, saves and anything generated from them stay outside the repository, in `$DM_ROOT`. The repository is public.
 - Player-visible text goes in `dm/i18n/ui_text.tsv` with both languages, then regenerate with `python3 dm/ios/tools/dm_i18n.py --header > dm/host/dm_i18n_tab.h`.
 - New comments and docs are in English only. Leave the existing Chinese ones, so that upstream pull requests still merge.
+- Keep the repository on a Mac-formatted disk. On exFAT, macOS adds `._` files inside `.git`, and `git gc` fails.
 - Never push from this checkout. The owner pushes from another computer, from a bundle made by `scripts/handoff.sh`.
 
 ## Where to look
 
-- Decisions on upstream pull requests: `docs/fork/PR-TRIAGE.md`
+- Decisions on upstream pull requests: `docs/fork/PR-TRIAGE.md`. What to do next, and how to judge it: `docs/fork/SPEED-PLAN.md`
 - Upstream's Android measurements, including ideas that failed: `docs/android-notes/`. Search there before trying an optimization.
 - How the port works: `dm/README.md`, `dm/android/README.md`

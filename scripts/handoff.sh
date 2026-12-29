@@ -35,10 +35,12 @@ scripts/check.sh --strict
 file=$out/d2r-mobile-$(echo "$branch" | tr / -)-$(git rev-parse --short HEAD).bundle
 git bundle create --quiet "$file" "refs/heads/$branch"
 git bundle verify --quiet "$file"
+# Read on the other computer, by a person or by the assistant that pushes (docs/fork/PUSHING.md)
+printf 'BUNDLE=%s\nBRANCH=%s\nCOMMIT=%s\n' "$(basename "$file")" "$branch" "$(git rev-parse HEAD)" > "$out/LATEST.txt"
 echo
 git log --oneline "${ours[@]}" | head -20
 echo
-echo "Ready: $file"
+echo "Ready: $file (described in LATEST.txt)"
 echo "On the other computer, in its clone of the fork (docs/fork/PUSHING.md, part 3):"
 echo "  git fetch \"<path to>/$(basename "$file")\" $branch:$branch"
 echo "  git push origin $branch"
