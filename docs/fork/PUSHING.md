@@ -22,7 +22,7 @@ git config user.email "<number>+<user>@users.noreply.github.com"
    ```
 3. Fork, then clone your fork. Do this before upstream closes:
    ```bash
-   gh repo fork jhaizhou-ops/d2r-mobile --clone=false
+   gh repo fork jhaizhou-ops/d2r-mobile --clone=false --default-branch-only
    ```
    ```bash
    git clone https://github.com/<user>/d2r-mobile.git
