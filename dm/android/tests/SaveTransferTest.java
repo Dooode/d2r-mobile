@@ -10,6 +10,8 @@ import java.util.List;
 public final class SaveTransferTest {
     private static int checks;
     private static final String VAULT = "ModernSharedStashSoftCoreV2.swvault";
+    // By the name on disk: on a Mac, exists() is also true for a name that differs only in case
+    private static boolean has(File dir, String name) { String[] names = dir.list(); return names != null && java.util.Arrays.asList(names).contains(name); }
     private static void check(boolean value, String label) { ++checks; if (!value) throw new AssertionError(label); }
     private static void write(File f, String text) throws IOException { f.getParentFile().mkdirs(); Files.write(f.toPath(), text.getBytes(StandardCharsets.UTF_8)); }
     private static String read(File f) throws IOException { return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8); }
@@ -335,8 +337,8 @@ public final class SaveTransferTest {
           List<SaveTransfer.Result> r = SaveTransfer.run(game, save, "20261203-190000");
           check(r.size() == 1 && r.get(0).kind == SaveTransfer.IMPORTED && "Zanna".equals(r.get(0).path), "case: imported under the .d2s spelling");
           check(read(new File(save, "Zanna/Zanna.d2s")).equals("zanna save") && read(new File(save, "Zanna/Zanna.key")).equals("zanna key"), "case: folder named after the .d2s");
-          check(read(new File(save, "Zanna/Zanna.ma0")).equals("zanna map") && !new File(save, "Zanna/zanna.ma0").exists(), "case: other files take the same spelling");
-          check(!new File(save, "zanna").exists(), "case: no lowercase folder");
+          check(read(new File(save, "Zanna/Zanna.ma0")).equals("zanna map") && has(new File(save, "Zanna"), "Zanna.ma0"), "case: other files take the same spelling");
+          check(has(save, "Zanna") && !has(save, "zanna"), "case: no lowercase folder");
           write(new File(in, "ZANNA/Zanna.d2s"), "again");
           r = SaveTransfer.run(game, save, "20261203-190001");
           check(r.size() == 1 && r.get(0).kind == SaveTransfer.IMPORTED && r.get(0).path == null && "Zanna".equals(r.get(0).skipped) && read(new File(save, "Zanna/Zanna.d2s")).equals("zanna save"), "case: a second import of the same character is skipped by its .d2s name"); }

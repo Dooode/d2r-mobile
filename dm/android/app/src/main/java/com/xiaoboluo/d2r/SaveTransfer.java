@@ -347,11 +347,13 @@ final class SaveTransfer {
         File[] list = dir.listFiles();
         if (list == null) return;
         String prefix = name.toLowerCase(Locale.ROOT) + ".";
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (File f : list) names.add(f.getName());   // not File.exists(): where case doesn't matter, it finds the misspelled file itself
         for (File f : list) {
             String n = f.getName();
             if (!n.toLowerCase(Locale.ROOT).startsWith(prefix) || n.startsWith(name + ".")) continue;
             File to = new File(dir, name + n.substring(name.length()));
-            if (to.exists()) continue;
+            if (names.contains(to.getName())) continue;
             if (!f.renameTo(to)) throw new IOException("rename " + n);
         }
     }
