@@ -33,6 +33,8 @@ Vibration in combat (issue 328, asked for on a Pocket Duo) had no pull request. 
 
 352, 349, 360, 357 and 359, in that order, one at a time. 349 is built and waits for its measurement. The reasons, what to leave out and the pass mark for each are in [SPEED-PLAN.md](SPEED-PLAN.md).
 
+**352, partly taken on branch `android/pr-352`, not merged.** Only the skipped loads. No gain on the Thor Max, waits for a measurement on the Duo.
+
 **368 waits.** It lowers an idle Options menu to 10 fps and lowers the resolution when the device gets hot. The author measured about 65% less CPU time in that menu on a Samsung. The reviewer found that the idle mode never starts when the phone picks its performance mode, that the display request falls from 120 to 60 Hz, and that the memory check never runs. 360 covers the more useful idle case. Its heat handling is worth another look if the Thor Max throttles.
 
 ## Optional: documented, not planned

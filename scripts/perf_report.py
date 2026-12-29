@@ -55,6 +55,18 @@ def table(names, runs):
         print(label.ljust(22) + ''.join(c.rjust(width) for c in cells) + tail)
 
 
+def ab_delta(ws, k):
+    """Mean on - off and its standard error over neighbouring phases; each phase loses its first window, which mixes both."""
+    phases = []
+    for w in ws:
+        if w['ab'] is None or w.get(k, -1) < 0: continue
+        if not phases or phases[-1][0] != w['ab']: phases.append((w['ab'], []))
+        phases[-1][1].append(w[k])
+    means = [(ab, statistics.mean(v[1:])) for ab, v in phases if len(v) >= 4]
+    d = [(b[1] - a[1]) * (1 if b[0] else -1) for a, b in zip(means, means[1:]) if a[0] != b[0]]
+    return (statistics.mean(d), statistics.stdev(d) / len(d) ** .5, len(d)) if len(d) >= 3 else None
+
+
 def selftest():
     def line(fps, gpu, ab):
         return ('NVN PERF v=1 sync=1 frames=60 wall_ms=1000.0 fps=%.2f submit_cpu_ms=5.00 present_cpu_ms=1.00 gpu_ms=%.2f gpu_samples=2 submits=1.00 waits=0.00 '
@@ -66,6 +78,8 @@ def selftest():
     assert ws[0]['passes'] == 30, 'read the pass-cache size, not the pass count'
     on, off = summary([w for w in ws if w['ab'] == 1]), summary([w for w in ws if w['ab'] == 0])
     assert (on['fps'], off['fps'], on['gpu_ms'], off['gpu_ms'], on['long']) == (60, 50, 10, 12, 1), (on, off)
+    steps = windows(START + '\n' + ''.join(line(50, 10 if i // 10 % 2 else 12, i // 10 % 2) for i in range(80)))
+    assert ab_delta(steps, 'gpu_ms') == (-2, 0, 7), ab_delta(steps, 'gpu_ms')
     none = windows(START + '\n' + line(60, -1, 1) * 6)
     assert summary(none)['gpu_ms'] is None, 'missing GPU time must not count as zero cost'
     print('perf_report selftest OK')
@@ -79,8 +93,10 @@ def main(a):
     if ab: a.remove('--ab')
     if not a or (ab and len(a) != 1) or a[0].startswith('-'): raise SystemExit(__doc__)
     runs = [windows(open(f, encoding='utf-8', errors='replace').read())[skip:] for f in a]
-    if ab: table(['off', 'on'], [summary([w for w in runs[0] if w['ab'] == v]) for v in (0, 1)])
-    else: table([f.rsplit('/', 1)[-1] for f in a], [summary(r) for r in runs])
+    if not ab: return table([f.rsplit('/', 1)[-1] for f in a], [summary(r) for r in runs])
+    table(['off', 'on'], [summary([w for w in runs[0] if w['ab'] == v]) for v in (0, 1)])
+    for k, label in ('gpu_ms', 'GPU'), ('submit_cpu_ms', 'submit CPU'):
+        if r := ab_delta(runs[0], k): print('%s on - off: %+.2f +- %.2f ms (%d phase changes)' % (label, *r))
 
 
 main(sys.argv[1:])

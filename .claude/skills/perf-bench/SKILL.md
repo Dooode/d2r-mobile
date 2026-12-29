@@ -9,6 +9,8 @@ A number counts only when a single thing differs between the two runs.
 
 `scripts/bench.sh start [target]`, walk to the spot, `scripts/bench.sh record <name>`, and at the end `scripts/bench.sh clean` do the steps below. The owner walks the character; the script does the rest.
 
+**Without the owner:** on a device where D2R Dev has no saves, the hero selection comes up by itself about 30 s after `start` and stands still. It is heavier than the camp and repeats to about 0.02 ms, so use it first for GPU changes. Wake the screen before (`adb shell input keyevent KEYCODE_WAKEUP`): the game doesn't start on a sleeping device.
+
 ## Setup, the same for both runs
 
 - Same save, standing in the Act 1 camp near the fire without moving. Add a second scene with fighting for changes that affect CPU time.

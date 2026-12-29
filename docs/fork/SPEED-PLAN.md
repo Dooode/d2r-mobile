@@ -2,7 +2,7 @@
 
 Goal: a steady frame rate on the Retroid Pocket Duo and the AYN Thor Max. Steady matters more than high: 40 fps without drops plays better than 50 to 60.
 
-**What we expect, to be confirmed by step 0.** The Duo's Adreno 722 is most likely limited by its GPU, so GPU time and a chosen lower frame rate matter most there. The Thor Max should mostly reach 60 fps, so for it heat and battery matter more.
+**What we know so far.** The Thor Max is limited by its GPU in heavy scenes: about 49 fps at 3D scale 0.75 with the GPU at full clock, while the CPU needs only 7 ms per frame ([figures](perf/2026-12-29-pr352-thor.md)). So GPU time and resolution decide there, and probably on the Duo's smaller Adreno 722 too. The Duo hasn't been measured yet.
 
 ## Rules for every step
 
@@ -22,6 +22,7 @@ Both devices, current branch, camp and a fight, at 60 fps with the scale fixed a
 - **Taken** (branch `android/pr-352`): when a full clear or a proven full-screen first draw starts a render pass, the GPU no longer loads the old contents first. Pipeline keys don't change, so warm-up lists stay valid.
 - **Fixed on the way in:** the pull request could test a draw against vertex buffers left over from an earlier one, when a new query pool ended the pass between the check and the draw.
 - **Evidence:** author, 33 of 54 passes and 0.4 to 0.5 ms less GPU time on an Adreno 750. Upstream on a 730, 13 passes and −0.19 ± 0.27 ms. The Duo's 722 has less memory bandwidth, so the skipped loads may count for more there.
+- **Thor Max, 2026-12-29:** no gain, +0.05 ± 0.02 ms ([figures](perf/2026-12-29-pr352-thor.md)). The branch waits for the Duo: no gain there either means it is dropped.
 - **Measure:** A/B target `noload`, one build. **Switch off:** `gfx-noload` containing `0`.
 - **Pass:** at least 0.4 ms less GPU time on the Duo, no fault in 15 minutes of play.
 
@@ -30,7 +31,7 @@ Left out, with the reason:
 | Part | Why not |
 |---|---|
 | Narrower render-pass dependencies | They are part of every pipeline key, so every saved warm-up list stops matching. Same flaw as the stencil part of 357; the upstream review didn't mention it |
-| No occlusion queries unless the game reads them | On the Adreno 730 this made the GPU 1.75 ms per frame **slower** ([measured upstream](../android-notes/2026-10-21-night-merge.md)). Switch `occ` exists already: measure it on each device before deciding |
+| No occlusion queries unless the game reads them | On the Adreno 730 this made the GPU 1.75 ms per frame **slower** ([measured upstream](../android-notes/2026-10-21-night-merge.md)). On the Thor Max 0.44 ± 0.01 ms slower. Switch `occ` measures it on the Duo |
 | Narrower barriers | On the 730, dropping the barriers entirely gained nothing measurable ([figures](../android-notes/2026-10-20-probes-touch.md)), and a barrier that is too narrow corrupts the picture only sometimes |
 | Dropping an unused depth attachment | Changes the keys of the affected pipelines. Upstream puts all such passes at 0.12 ms per frame together |
 | Copying texel buffers without checking them | Two bugs: the stored hash goes stale after such a copy, so later changes can be missed, and only one of the two frame slots ever checks again |
