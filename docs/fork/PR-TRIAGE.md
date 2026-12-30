@@ -19,11 +19,19 @@ Checked on 2026-12-29 against upstream `main` 13fe1ed, with 54 pull requests ope
 | 371 | Elysium mode: Hell act bosses drop the summoning statues again | Nothing else drops them, so the set could never be completed | Matters only in that mode. Not tested in the game |
 | 361 | Boss Rush: no duplicate boss after walking away from one | The host looked bosses up by an ID that changes when their room goes inactive | Matters only in that mode. Not tested in the game |
 
+## Partly taken, not measured yet
+
+| PR | What we took | What we changed | Left out |
+|---|---|---|---|
+| 349 | Framerate Cap with 30, 40, 60 and 120 FPS, and a dynamic 3D resolution that follows GPU time | GPU time is summed over all submits of a frame; the pull request averaged each submit, which reads too low. It also raises more carefully after a failed try. Our defaults stay: 60 FPS and 85%, not the highest refresh rate and 100% | The USB installers and their release workflow, the private bundle and its build tools, the changes to `extract_game.py`, the fixed 900p profile, the debug diagnostics |
+
+It is in the same import pack as the new Custom tab. It stays only if it passes step 2 of [SPEED-PLAN.md](SPEED-PLAN.md) on a device.
+
 Vibration in combat (issue 328, asked for on a Pocket Duo) had no pull request. It is done here in `dm/host/dm_rumble.c`.
 
 ## Next: speed
 
-352, 349, 360, 357 and 359, in that order, one at a time. The reasons, what to leave out and the pass mark for each are in [SPEED-PLAN.md](SPEED-PLAN.md).
+352, 349, 360, 357 and 359, in that order, one at a time. 349 is built and waits for its measurement. The reasons, what to leave out and the pass mark for each are in [SPEED-PLAN.md](SPEED-PLAN.md).
 
 **368 waits.** It lowers an idle Options menu to 10 fps and lowers the resolution when the device gets hot. The author measured about 65% less CPU time in that menu on a Samsung. The reviewer found that the idle mode never starts when the phone picks its performance mode, that the display request falls from 120 to 60 Hz, and that the memory check never runs. 360 covers the more useful idle case. Its heat handling is worth another look if the Thor Max throttles.
 
@@ -40,7 +48,7 @@ None of these is needed for speed or correctness. Each can be taken on its own l
 | 276 | Storing a second copy of a unique or set item in the Chronicle keeps the better one | Saves comparing by hand. Off by default (`DM_VAULT_COMPARE=1`) | "Better" is the plain sum of all stats, which can pick the wrong item. It moves items, and the final version was never run on a device | Conflict in `dm_pouch.c` |
 | 240 | Counts the mercenary's potion cooldown by time | Stops the mercenary from drinking a potion every second. Tested by the author on a device | One fix first: clear both cooldowns when a new game starts, or a leftover one can block a potion for up to 12 seconds | Conflict in `dm_actions.c` |
 
-In-game graphics settings (issue 242, asked for on an AYN Odin) have no finished pull request. The settings in 349 would be the start.
+In-game graphics settings (issue 242, asked for on an AYN Odin) have no finished pull request. The Graphics section of the Custom tab has camera, brightness, 3D resolution and framerate; shadows and effects are not there.
 
 ## Rejected
 

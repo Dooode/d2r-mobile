@@ -231,6 +231,14 @@ python dm/android/tools/stage_touch_assets.py --native-art <external-native-art>
 
 Import the complete finalized candidate overlay. Skill PNGs and HUD images stay in the external resource payload; do not add them to Git or APK assets. The renderer reads them from the validated imported `files/dm/overlay` directory. `DM_NATIVE_ART_DIR=<external-native-art>` lets the native-art capture test verify the external index and pixels. The five navigation buttons remain enabled until the complete replacement inventory flow passes device validation.
 
+## Framerate cap and dynamic 3D resolution
+
+Framerate Cap in the Custom tab offers 30, 40, 60 (default) and 120 FPS. 120 appears only while the screen runs at 120 Hz or more. 40 divides evenly into 120 Hz but not into 60 Hz, where it judders.
+
+With Dynamic Resolution on, the 3D resolution follows the time the GPU needs for a frame. It drops within about 350 ms to the level that fits the chosen framerate, and rises again after 1.25 s with room to spare. It does nothing when the CPU is the limit. The rules are at the top of `dm/host/dm_scale3d_fast.h`.
+
+`DM_3D_SCALE_FAST=0` in `<files>/dm/env` selects the older controller, which looks only at late frames. Use it to compare the two.
+
 ## Debug performance controls
 
 Only CMake's Debug configuration reads `<files>/dm/android-debug.env`; Release contains no reader or call. This file is separate from the game's general `env`. It accepts only `DM_3D_SCALE`, `DM_3D_SCALE_DYN` and `DM_3D_SCALE_FLOOR`, one `KEY=VALUE` per line. Blank lines, `#` comments and CRLF are accepted. Unknown or repeated keys, files over 4096 bytes, lines over 127 characters, non-finite or malformed numbers, invalid switches and a floor above the starting scale reject the whole file. Scale and floor range from 0.50 through 1.00; DYN is exactly 0 or 1. The log reports acceptance/rejection without values.

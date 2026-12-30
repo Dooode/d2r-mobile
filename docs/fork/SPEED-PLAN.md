@@ -32,7 +32,9 @@ Both devices, current branch, camp and a fight, at 60 fps with the scale fixed a
 - **Why:** probably the biggest gain for the Duo, because a steady 40 becomes possible. Also gives the Thor Max its 120 Hz option.
 - **Evidence:** the author ran an earlier version on a Retroid Pocket Flip 2. The current version and 120 Hz are untested, and there are no measured numbers.
 - **Take:** the frame rate options, the resolution controller and their tests. **Leave out:** the USB installers, the private bundle, the installer release workflow and the changes to `extract_game.py`, which are about half of its 48 files.
-- **Know before starting:** it conflicts in `hle_oe.c`, and its 1.0.35 renderer offsets overlap 369, which we already have. Compare the two sets. It changes `touch_layout.py` and `ui_text.tsv`, so **it is the only step that forces a new import pack**. Collect other changes to those files for the same pack.
+- **State:** built on 2026-12-30 on `android/pr-349`, together with the new Custom tab because both change the import pack. Tested on the Mac only: with slow frames injected, the scale went from 0.85 down to 0.70 and back up. **No speed measured yet.** What differs from the pull request is in [PR-TRIAGE.md](PR-TRIAGE.md).
+- **Compare old and new:** put `DM_3D_SCALE_FAST=0` into `files/dm/env` and restart for the old controller, remove the line for the new one. Same app, same pack. The log line `3D 渲染比例` in `boot.log` shows each change and how long it took.
+- **120 FPS** is offered only while the screen runs at 120 Hz or more. On 90 and 144 Hz screens, 60 now means 60; before, it was 90 and 72.
 - **40 fps** divides evenly into 120 Hz but not into 60 Hz. Check each screen's refresh rates first (`adb shell dumpsys display | grep fps`); on a 60 Hz screen, 40 will judder and 30 is the steady choice.
 - **Pass:** at a chosen 40 or 30 on the Duo, a fight with fewer than 1% late frames, and a picture the owner accepts.
 

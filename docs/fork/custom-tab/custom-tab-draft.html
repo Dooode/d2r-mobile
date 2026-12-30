@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custom tab draft</title>
+<!--
+  Design draft only. It contains no game files: frames, buttons and checkboxes are drawn with CSS, and the font is the closest system one.
+  Sizes follow the game's option pages at 1920x1080: rows 90 px, label column 500 px, control column 350 px, checkbox 35 px, carousel 298x36 px.
+-->
+<style>
+  :root {
+    --label: rgb(255 246 227); --title: rgb(199 179 119); --note: rgb(173 168 148);
+    --tab-off: rgb(125 141 144); --value: rgb(240 240 240); --focus: rgb(255 232 160);
+    --game: "Formal436 BT", "Formal 436", Optima, Candara, "Palatino Linotype", Palatino, serif;
+    --ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: #17181b; color: #e8e8ea; font-family: var(--ui); }
+  body { display: flex; flex-direction: column; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+  .bar { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: center; padding: 10px 16px; font-size: 14px; background: #222429; border-bottom: 1px solid #34373e; }
+  .bar fieldset { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; }
+  .bar legend { float: left; margin-right: 8px; color: #b4b7be; }
+  .bar button { padding: 6px 12px; border: 1px solid #4a4e57; border-radius: 6px; }
+  .bar button[aria-pressed="true"] { background: #e8e8ea; color: #17181b; border-color: #e8e8ea; }
+  .bar button:focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+  .bar p { margin: 0; color: #b4b7be; }
+
+  .fit { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #030202; }
+  .stage { position: absolute; left: 50%; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; font-family: var(--game);
+    background: radial-gradient(900px 520px at 50% 45%, #2a2320 0, #14110f 60%, #080707 100%); }
+  .shade { position: absolute; inset: 0; background: rgb(0 0 0 / .7); }
+
+  /* Stone frame */
+  .frame { position: absolute; left: 472px; top: 63px; width: 975px; height: 817px; border: 4px solid #4a4a4b; outline: 1px solid #000;
+    background: linear-gradient(#262627, #19191a 9%, #121213 60%, #1b1b1c);
+    box-shadow: inset 0 0 0 6px #202021, inset 0 0 0 8px #575756, inset 0 0 0 20px #232324, inset 0 0 0 22px #6a6965, 0 20px 60px #000; }
+  .frame h1 { margin: 0; position: absolute; left: 0; right: 0; top: 22px; height: 46px; line-height: 46px; text-align: center; font-size: 25px; font-weight: 600; color: var(--value); }
+  .panel { position: absolute; left: 512px; top: 135px; width: 897px; height: 708px; background: radial-gradient(700px 400px at 45% 30%, #131313, #090909 75%); box-shadow: inset 0 0 0 1px #000, inset 0 0 26px #000; }
+  .tabs { position: absolute; left: 0; right: 0; top: 141px; display: flex; justify-content: center; gap: 1px; }
+  .tab { position: relative; width: 133px; height: 56px; display: grid; place-items: center; font-size: 24px; color: var(--tab-off); text-align: center;
+    background: linear-gradient(#17181c, #101115); box-shadow: inset 0 0 0 1px #46391f; }
+  .tab.on { color: var(--value); background: linear-gradient(#24272c, #33383f 70%, #2b2f35); box-shadow: inset 0 0 0 1px #9a7a3c; }
+  .tab.on::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 10px; height: 10px; transform: translateX(-50%) rotate(45deg); background: #3f8fb4; border: 1px solid #c9b27a; }
+
+  /* List */
+  .list { position: absolute; left: 527px; top: 205px; width: 855px; height: 632px; overflow-y: auto; overscroll-behavior: contain; outline: 0; }
+  .list { scrollbar-width: none; } .list::-webkit-scrollbar { display: none; }
+  .track { position: absolute; left: 1388px; top: 209px; width: 13px; height: 624px; background: #0c0c0c; box-shadow: 0 0 0 1px #33312c; pointer-events: none; }
+  .track i { position: absolute; left: 0; right: 0; background: linear-gradient(90deg, #6d531f, #b08a3e, #6d531f); box-shadow: inset 0 0 0 1px #2b210d; }
+  .list h2 { margin: 0; height: 90px; padding-top: 24px; position: relative; font-size: 27px; line-height: 40px; font-weight: 600; color: var(--title); }
+  .list h2::after { content: ""; position: absolute; left: 0; width: 831px; top: 75px; height: 2px; background: linear-gradient(90deg, #a98a52, #6f5a35 12%, #6f5a35 88%, #a98a52); }
+  .row { position: relative; height: 90px; width: 850px; cursor: default; }
+  .row[role] { cursor: pointer; }
+  .text { position: absolute; left: 0; top: 0; bottom: 0; width: 640px; display: flex; flex-direction: column; justify-content: center; }
+  .carousel-row .text { width: 505px; }
+  .label { font-size: 25px; line-height: 35px; font-weight: 600; color: var(--label); }
+  .desc { font-size: 21px; line-height: 29px; color: var(--note); }
+  .desc.restart { color: rgb(255 168 0); }
+
+  .check { position: absolute; left: 657px; top: 27px; width: 35px; height: 35px; border: 4px solid #6b4f2c; border-top-color: #8b6a3d; background: linear-gradient(135deg, #1b1916, #37332d); box-shadow: 0 0 0 1px #000, inset 0 0 6px #000; }
+  [aria-checked="true"] > .check { border-color: #a37b42; }
+  [aria-checked="true"] > .check::after { content: ""; position: absolute; left: 8px; top: 1px; width: 8px; height: 17px; border: solid #fff2cf; border-width: 0 4px 4px 0; transform: rotate(42deg); }
+
+  .carousel { position: absolute; left: 526px; top: 27px; width: 298px; height: 36px; background: linear-gradient(#050505, #141414); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #3d3a34; }
+  .carousel output { position: absolute; inset: 0 36px; display: grid; place-items: center; font-size: 22px; font-weight: 600; color: var(--label); white-space: nowrap; }
+  .carousel button { position: absolute; top: -27px; width: 149px; height: 90px; }   /* half the control and the full row height: easy to hit with a thumb */
+  .carousel .prev { left: -30px; } .carousel .next { right: -30px; }
+  .carousel button::before { content: ""; position: absolute; top: 34px; width: 22px; height: 22px; background: linear-gradient(135deg, #ffe9a8, #c0842a 45%, #6b3f0d); }
+  .carousel .prev::before { left: 34px; clip-path: polygon(100% 0, 100% 100%, 45% 100%, 0 50%, 45% 0); }
+  .carousel .next::before { right: 34px; clip-path: polygon(0 0, 0 100%, 55% 100%, 100% 50%, 55% 0); }
+
+  .pad .focused .check, .touch .row:focus-visible .check { box-shadow: 0 0 0 3px var(--focus), 0 0 14px 4px rgb(255 232 160 / .55); }
+  .pad .focused .carousel, .touch .carousel:has(:focus-visible) { box-shadow: 0 0 0 2px var(--focus), 0 0 14px 4px rgb(255 232 160 / .5); }
+  .row:focus, .carousel button:focus { outline: 0; }
+
+  .actions { position: absolute; left: 0; right: 0; top: 900px; display: flex; justify-content: center; gap: 10px; }
+  .actions button { width: 240px; height: 59px; font-size: 25px; font-weight: 600; color: var(--label); background: linear-gradient(#77736b, #45423d 45%, #35332f); border: 6px solid #7a5a2b; box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000; position: relative; }
+  .actions button::before, .actions button::after { content: ""; position: absolute; top: 17px; width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #9fdcff, #1e6fb0 60%, #0b2f4d); box-shadow: 0 0 0 2px #1a1408; }
+  .actions button::before { left: 5px; } .actions button::after { right: 5px; }
+  .actions button:disabled { color: rgb(120 120 120); filter: grayscale(1) brightness(.6); cursor: default; }
+  .actions button:focus-visible { outline: 3px solid var(--focus); }
+  .legend { position: absolute; left: 0; right: 0; top: 905px; display: flex; justify-content: center; gap: 44px; font-size: 25px; color: var(--value); }
+  .legend button { display: flex; gap: 10px; align-items: center; }
+  .legend b { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #e9e9e9; color: #111; font: 700 21px var(--ui); }
+
+  /* Today's page, for comparison */
+  .today .row { width: 850px; }
+  .today .text { width: 500px; }
+  .today .hint { position: absolute; left: 0; font-size: 19px; line-height: 35px; color: rgb(99 99 99); }
+  .today .opt-label { position: absolute; left: 0; font-size: 25px; line-height: 50px; font-weight: 600; color: var(--label); }
+  .today .langs { position: absolute; inset: 0; }
+  .today .langs span { position: absolute; font-size: 25px; line-height: 35px; font-weight: 600; color: var(--label); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <fieldset><legend>Page</legend>
+    <button data-view="new" aria-pressed="true">Proposed</button>
+    <button data-view="today" aria-pressed="false">Today</button>
+  </fieldset>
+  <fieldset><legend>Input</legend>
+    <button data-input="touch" aria-pressed="true">Touch</button>
+    <button data-input="pad" aria-pressed="false">Controller</button>
+  </fieldset>
+  <p id="tip"></p>
+</div>
+<div class="fit"><div class="stage touch" id="stage">
+  <div class="shade"></div>
+  <div class="frame"><h1>Options</h1></div>
+  <div class="panel"></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="list" id="list" tabindex="-1"></div>
+  <div class="track"><i id="thumb"></i></div>
+  <div class="actions" id="actions">
+    <button id="apply" disabled>Apply</button><button id="default">Default</button><button id="discard" disabled>Discard</button>
+  </div>
+  <div class="legend" id="legend" hidden>
+    <button data-pad="back"><b>B</b>Return</button><button data-pad="apply"><b>X</b>Accept All</button><button data-pad="default"><b>Y</b>Default</button>
+  </div>
+</div></div>
+
+<script>
+// ---- Settings. "on"/"off" rows are checkboxes; rows with values are carousels, and the description follows the value shown.
+// preset: the row is switched by Gameplay Preset. def: today's default, so nothing changes until the player changes it.
+const PAGE = [
+  { head: 'Game Rules' },
+  { id: 'preset', label: 'Gameplay Preset', def: 0, values: [
+    ['ENHANCED', 'All rule changes and helpers are on.'],
+    ['ORIGINAL', 'All rule changes and helpers are off.'],
+    ['CUSTOM', 'Your own mix of rule changes and helpers.'] ] },
+  { id: 'stamina', preset: 1, restart: 1, label: 'Unlimited Stamina', desc: 'Running never drains stamina (restart required).' },
+  { id: 'identify', preset: 1, label: 'Free Identify', desc: 'Identify items without a scroll or tome.' },
+  { id: 'portal', preset: 1, label: 'Free Town Portal', desc: 'Open a town portal without a scroll or tome.' },
+  { id: 'respec', preset: 1, label: 'Unlimited Respecs', desc: 'Akara resets stats and skills as often as you like.' },
+  { id: 'waypoint', preset: 1, label: 'Start Near Waypoint', desc: 'Start each game beside the town’s waypoint.' },
+  { id: 'restock', preset: 1, label: 'Vendor Restock Button', desc: 'Refresh a vendor’s stock without leaving the shop.' },
+
+  { head: 'Automation' },
+  { id: 'auto_mana', preset: 1, label: 'Auto-Drink Potions', desc: 'Drinks healing potions below 50% Life and mana below 30%.' },
+  { id: 'merc_pot', preset: 1, label: 'Auto-Heal Mercenary', desc: 'Gives your mercenary healing potions below 50% Life.' },
+  { id: 'pot_pick', preset: 1, label: 'Auto-Fill Belt', desc: 'Refills your belt from the ground and your inventory.' },
+  { id: 'gem_pick', preset: 1, label: 'Auto-Pickup Gems and Runes', desc: 'Collects all gems, and runes up to Ko, in your Pouch.' },
+  { id: 'auto_sort', preset: 1, label: 'Auto-Sort Gems and Runes', desc: 'Moves gems, runes, and materials to the Trove tab.' },
+  { id: 'auto_buff', preset: 1, label: 'Auto-Recast Buffs', desc: 'Renews expired buffs when you stand still.' },
+
+  { head: 'Loot' },
+  { id: 'loot_filter', preset: 1, label: 'Auto-Filter Loot', desc: 'Hides common drops in Nightmare, and more in Hell.' },
+  { id: 'drop_light', preset: 1, label: 'Loot Light Beams', desc: 'Marks valuable drops with a light beam and a sound.' },
+  { id: 'drop_haptic', preset: 1, label: 'Loot Vibration', desc: 'Vibrates when a valuable item drops.' },
+  { id: 'store_btn', preset: 1, label: 'Deposit Button', desc: 'Stores gems, runes, uniques, and sets in one step.' },
+  { id: 'item_notes', preset: 1, restart: 1, only: 'zhes', label: 'Item Notes', desc: 'Adds notes and classic names to items (restart required).' },
+
+  { head: 'User Interface' },
+  { id: 'map_mark', preset: 1, label: 'Automap Markers', desc: 'Marks exits, waypoints, and quest goals on the automap.' },
+  { id: 'boss_pct', preset: 1, label: 'Enemy Health Percentage', desc: 'Shows remaining Life as a number beside the health bar.' },
+  { id: 'touch_swap', only: 'touch', label: 'Skill Set Switch', def: 0, values: [
+    ['NEAR PORTAL', 'Sits to the left of the portal button.'],
+    ['ABOVE SKILLS', 'Sits above your skill buttons.'] ] },
+
+  { head: 'Graphics' },
+  { id: 'cam', label: 'Camera View', def: 0, values: [
+    ['ORIGINAL', 'Looks down at an angle, as in the original.'],
+    ['SHOULDER', 'Follows behind your character (experimental).'],
+    ['FIRST PERSON', 'Shows what your character sees (experimental).'] ] },
+  { id: 'bright', label: 'Dark Area Brightness', def: 2, values: [
+    ['ORIGINAL', 'Dungeons and nights are unchanged.'],
+    ['BRIGHTER', 'Dungeons and nights are up to 2x brighter.'],
+    ['BRIGHTEST', 'Dungeons and nights are up to 4x brighter.'] ] },
+  { id: 'scale3d', label: '3D Resolution', def: 1, values: [
+    ['60%', 'Softest picture. Least heat and battery use.'],
+    ['85%', 'Clear picture. Moderate heat and battery use.'],
+    ['100%', 'Sharpest picture. Most heat and battery use.'] ] },
+  { id: 'dynamic', label: 'Dynamic Resolution', desc: 'Lowers 3D resolution when the frame rate drops.' },
+  { id: 'fps', label: 'Framerate Cap', def: 2, values: [   // 120 is offered only while the screen runs at 120 Hz
+    ['30 FPS', 'Saves battery. Motion is less smooth.'],
+    ['40 FPS', 'Smoother than 30. Best on a 120 Hz screen.'],
+    ['60 FPS', 'Smooth motion. Uses more battery.'],
+    ['120 FPS', 'Smoothest motion. Most heat and battery use.'] ] },
+
+  { head: 'Language' },
+  { id: 'lang', restart: 1, label: 'Text Language', def: 1, desc: 'Changes all game text (restart required).',
+    values: [['中文'], ['English'], ['Español'], ['Русский'], ['한국어'], ['Português']] },
+];
+const RESTART = 'Takes effect after you restart the game.';
+const rows = PAGE.filter(r => r.id), byId = Object.fromEntries(rows.map(r => [r.id, r]));
+const defaults = () => Object.fromEntries(rows.map(r => [r.id, r.def ?? 1]));
+
+// ---- Today's page: same order, texts and row heights (1920x1080) as the current build shows on Android.
+const TODAY = [
+  { langs: [['中文', 19, 0], ['English', 125, 0], ['Español', 263, 0], ['Русский', 19, 1], ['한국어', 190, 1], ['Português', 325, 1]], on: 1 },
+  ['Auto-drink (Life 50%, Mana 30%)', 1], ['Auto-feed Merc at Life <50%', 1], ['Light beam on valuable drops', 1], ['Automap: exits, waypoints, quests', 1],
+  ['Item notes (Chinese/Spanish only, restart)', 1], ['Auto-pick potions into belt', 1], ['Vibrate on valuable drops', 1], ['Auto-stash runes & gems', 1],
+  ['Inventory Deposit button', 1], ['Power saver (30 fps)', 0],
+  { opts: [['Smoothness first', 'Lowers 3D resolution when frames drop'], ['Quality first', 'Always keeps the set 3D resolution']], on: 0 },
+  ['Loot Filter (auto, Nightmare+)', 1], ['Auto-recast buffs when idle', 1],
+  { opts: [['Skill-set switch: left of portal', 'On the portal arc; release to switch'], ['Skill-set switch: above skills', 'Above-left of skills; release to switch']], on: 0 },
+  { opts: [['Original view', 'Angled top-down, as in the original'], ['Over-the-shoulder (experimental)', 'Drag on the right half to look around'], ['First person (experimental)', 'Drag on the right half to turn and look']], on: 0 },
+  { opts: [['Original brightness', 'Dungeons and nights as dark as the original'], ['Brighten dark places a little', 'Dungeons and nights up to 2x brighter'], ['Brighten dark places (default)', 'Dungeons and nights up to 4x brighter']], on: 2 },
+  { opts: [['3D resolution 60% (power saver)', 'Less heat and battery use, softer picture'], ['3D resolution balanced (default)', 'The default: smooth and reasonably sharp'], ['3D resolution 100% (sharp)', 'Sharpest picture, more heat and battery use']], on: 1 },
+  ['Enemy health percentage', 1],
+];
+
+// ---- State: applied = what the game uses, pending = what the page shows, mix = the player's own mix, kept while they look at the other presets.
+let applied = defaults(), pending = { ...applied }, booted = { ...applied }, mix = null, view = 'new', input = 'touch', focus = 'preset';
+const $ = id => document.getElementById(id), presetRows = rows.filter(r => r.preset);
+const shown = r => !r.only || (r.only === 'touch' ? input === 'touch' : [0, 2].includes(applied.lang));   // Item Notes exist in Chinese and Spanish only
+const presetOf = s => presetRows.every(r => s[r.id]) ? 0 : presetRows.every(r => !s[r.id]) ? 1 : 2;
+const copyPreset = s => Object.fromEntries(presetRows.map(r => [r.id, s[r.id]]));
+
+function change(id, dir) {
+  const r = byId[id];
+  if (id === 'preset') {
+    const n = mix ? 3 : 2, to = (pending.preset + (dir || 1) + n) % n;   // Custom is offered once the player has a mix of their own
+    Object.assign(pending, to === 2 ? mix : Object.fromEntries(presetRows.map(p => [p.id, to === 0 ? 1 : 0])), { preset: to });
+  } else if (r.values) pending[id] = (pending[id] + (dir || 1) + r.values.length) % r.values.length;
+  else {
+    pending[id] = pending[id] ? 0 : 1;
+    if (r.preset) { pending.preset = presetOf(pending); if (pending.preset === 2) mix = copyPreset(pending); }
+  }
+  paint();
+}
+const act = {
+  apply() { applied = { ...pending }; build(); },
+  discard() { pending = { ...applied }; if (applied.preset === 2) mix = copyPreset(applied); paint(); },
+  default() { if (view === 'today') return; const lang = pending.lang; pending = { ...defaults(), lang }; paint(); },   // as today, Default leaves the language alone
+  back() { act.discard(); },
+};
+
+// ---- Drawing
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+function build() {
+  const list = $('list'), top = list.scrollTop; list.textContent = ''; list.classList.toggle('today', view === 'today');
+  if (view === 'today') buildToday(list);
+  else for (const r of PAGE) {
+    if (r.head) { list.append(el('h2', '', r.head)); continue; }
+    if (!shown(r)) continue;
+    const row = el('div', 'row'), text = el('div', 'text'), desc = el('div', 'desc');
+    row.dataset.id = r.id; text.append(el('div', 'label', r.label), desc); desc.id = 'd-' + r.id; row.append(text);
+    if (r.values) {
+      row.classList.add('carousel-row'); desc.setAttribute('aria-live', 'polite');
+      const c = el('div', 'carousel'), prev = el('button', 'prev'), next = el('button', 'next');
+      prev.setAttribute('aria-label', r.label + ': previous'); next.setAttribute('aria-label', r.label + ': next');
+      prev.onclick = () => { focus = r.id; change(r.id, -1); }; next.onclick = () => { focus = r.id; change(r.id, 1); };
+      c.append(el('output'), prev, next); row.append(c);
+    } else {
+      row.setAttribute('role', 'checkbox'); row.setAttribute('aria-label', r.label); row.setAttribute('aria-describedby', desc.id); row.tabIndex = 0;
+      row.append(el('div', 'check')); row.onclick = () => { focus = r.id; change(r.id); };
+    }
+    list.append(row);
+  }
+  list.scrollTop = top; paint();
+}
+function buildToday(list) {
+  list.append(el('h2', '', 'Custom'));
+  const box = (row, x, y, on) => { const w = el('div'); w.setAttribute('aria-checked', !!on); const c = el('div', 'check'); c.style.left = x + 'px'; c.style.top = y + 'px'; w.append(c); row.append(w); };
+  for (const t of TODAY) {
+    const row = el('div', 'row');
+    if (Array.isArray(t)) { const x = el('div', 'text'); x.append(el('div', 'label', t[0])); row.append(x); box(row, 657, 27, t[1]); }
+    else if (t.langs) { row.style.height = '104px'; t.langs.forEach(([n, x, line], i) => { box(row, x, 4 + line * 35, i === t.on); const s = el('div', 'langs'), v = el('span', '', n); v.style.left = x + 40 + 'px'; v.style.top = 4 + line * 35 + 'px'; s.append(v); row.append(s); }); }
+    else { row.style.height = t.opts.length * 90 + 'px'; t.opts.forEach(([n, h], i) => { const a = el('div', 'opt-label', n), b = el('div', 'hint', h); a.style.top = 5 + i * 90 + 'px'; b.style.top = 50 + i * 90 + 'px'; row.append(a, b); box(row, 657, 7 + i * 90, i === t.on); }); }
+    list.append(row);
+  }
+}
+function paint() {
+  const pad = input === 'pad', now = view === 'new';
+  $('stage').className = 'stage ' + input; $('actions').hidden = pad; $('legend').hidden = !pad;
+  const names = pad ? ['Custom', 'Audio', 'Gameplay', 'Game Settings', 'Controls'] : ['Audio', 'Gameplay', 'Settings', 'Custom'];
+  $('tabs').replaceChildren(...names.map(n => el('div', 'tab' + (n === 'Custom' ? ' on' : ''), n)));
+  for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === view);
+  for (const b of document.querySelectorAll('[data-input]')) b.setAttribute('aria-pressed', b.dataset.input === input);
+  $('tip').textContent = !now ? 'Today’s page is a picture for comparison: scroll only.' : pad ? 'Arrow keys move and change values, Enter is A, X applies, Y resets.' : 'Click anywhere on a row to switch it. Click the arrows to change a value.';
+  for (const row of $('list').querySelectorAll('[data-id]')) {
+    const r = byId[row.dataset.id], v = pending[r.id], d = row.querySelector('.desc'), wait = r.restart && v !== booted[r.id];
+    row.classList.toggle('focused', r.id === focus);
+    if (r.values) row.querySelector('output').textContent = r.values[v][0]; else row.setAttribute('aria-checked', !!v);
+    const t = wait ? RESTART : r.values ? r.values[v][1] || r.desc : r.desc; if (d.textContent !== t) d.textContent = t;
+    d.classList.toggle('restart', !!wait);
+  }
+  const dirty = now && rows.some(r => pending[r.id] !== applied[r.id]); $('apply').disabled = $('discard').disabled = !dirty; thumb();
+}
+function thumb() { const l = $('list'), k = 624 / l.scrollHeight; $('thumb').style.top = l.scrollTop * k + 'px'; $('thumb').style.height = l.clientHeight * k + 'px'; }
+function move(d) {
+  const all = [...$('list').querySelectorAll('[data-id]')], i = Math.min(all.length - 1, Math.max(0, all.findIndex(e => e.dataset.id === focus) + d));
+  focus = all[i].dataset.id; const l = $('list'), e = all[i], top = e.offsetTop, need = e.previousElementSibling?.tagName === 'H2' ? top - 90 : top;   // show the section title with its first row
+  if (need < l.scrollTop) l.scrollTop = need; else if (top + 90 > l.scrollTop + l.clientHeight) l.scrollTop = top + 90 - l.clientHeight;
+  paint();
+}
+
+$('list').addEventListener('scroll', thumb);
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.view) { view = b.dataset.view; $('list').scrollTop = 0; build(); }
+  else if (b.dataset.input) { input = b.dataset.input; if (!shown(byId[focus])) focus = 'preset'; build(); b.blur(); if (input === 'pad' && view === 'new') move(0); }
+  else if (b.dataset.pad) act[b.dataset.pad]();
+  else if (act[b.id]) act[b.id]();
+});
+document.addEventListener('keydown', e => {
+  if (view !== 'new') return;
+  if (input === 'touch') { if ((e.key === ' ' || e.key === 'Enter') && e.target.getAttribute?.('role') === 'checkbox') { e.preventDefault(); e.target.click(); } return; }
+  if (e.target.closest?.('.bar')) return;
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, r = byId[focus];
+  if (k === 'ArrowDown') move(1); else if (k === 'ArrowUp') move(-1);
+  else if (k === 'ArrowLeft' || k === 'ArrowRight') { if (r.values) change(focus, k === 'ArrowLeft' ? -1 : 1); }
+  else if (k === 'Enter' || k === ' ') change(focus);
+  else if (k === 'x') act.apply(); else if (k === 'y') act.default(); else if (k === 'b' || k === 'Escape') act.back(); else return;
+  e.preventDefault();
+});
+// A narrow window crops the empty sides of the screen, so the menu stays readable
+function fit() { const f = document.querySelector('.fit'), s = Math.min(f.clientWidth / 1000, f.clientHeight / 1080); $('stage').style.transform = `scale(${s}) translateX(-50%)`; }
+new ResizeObserver(fit).observe(document.querySelector('.fit'));
+// Link to a state, for example #view=today or #input=pad&scroll=900
+const q = new URLSearchParams(location.hash.slice(1)); if (q.get('view') === 'today') view = 'today'; if (q.get('input') === 'pad') input = 'pad';
+fit(); build(); $('list').scrollTop = +q.get('scroll') || 0;
+</script>
+</body>
+</html>
