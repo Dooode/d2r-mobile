@@ -68,7 +68,7 @@ App and pack belong together. "Fingerprint" is the first line of the pack's `ove
 
 | Date | Code | Fingerprint | State |
 |---|---|---|---|
-| 2026-12-30 | branch `android/classic` | 58e4b7f7 | No Russian and the classic game first, on top of 15f402c (launch screens, save and sound, late frames). Own pack, 1.0.34 only so far. Not in the project folder and not on a device yet |
+| 2026-12-30 | 66de122, branch `android/classic` | 58e4b7f7 | No Russian and the classic game first, on top of 15f402c (launch screens, save and sound, late frames). Own packs for 1.0.34 and 1.0.35. Not in the project folder and not on a device yet |
 | 2026-12-30 | 0c1bae1, branch `android/late-frames` | dc72f599 | Contains 6d5e4da, plus the pipeline table (357), the faster hash (359), causes in the late-frame log, and stepping aside from a busy core (off). Same packs. In the project folder, not on a device yet |
 | 2026-12-30 | 6d5e4da, branch `android/pr-360` | dc72f599 | Contains c1678a7, plus the 30 FPS idle test switch (off) and vertex buffer batching. Same packs. In the project folder, not on a device yet |
 | 2026-12-30 | c1678a7 | dc72f599 | Left stick in the Custom tab. Same packs as below. In the project folder, not on a device yet |
