@@ -21,6 +21,15 @@
 - **A bad driver can't lock the player out.** Loading fails: the system driver starts at once. The game crashes: a marker written before loading is still there at the next start, so the system driver is used and the start screen says so. The marker goes away after 300 frames. One such start is enough: Rakanishu waits for two, and doesn't count a start that the player ended, so a frozen picture never blocks the driver there. Ours counts every start that ends before 300 frames, except when Android closed the app for memory. Loading also counts as failed when `vkCreateDevice` fails.
 - **Separate caches per driver** for finished pipelines and for the lists of pipelines that crashed a driver (`gfx-pipe-skip`, `-suspect`, `-inflight`). Rakanishu shares them, so effects that crash one driver stay hidden on the other. The warm-up list is shared.
 
+## State
+
+Steps 1 and 2 were built on 2026-12-30 on branch `android/drivers`. Nothing changes for the device's own driver: same workarounds, same file names.
+
+- The engine asks for the driver ID and writes it to the log: `NVN driver id=… name=… info=…`. With Turnip none of Qualcomm's workarounds is on by default; the marker files still work.
+- Turnip gets `vk-pipeline-cache-turnip.bin`, and crash lists named after its build, so an effect that crashes one version is tried again with the next. The warm-up list is shared.
+- `DM_GFX_DRIVER_ID=18` pretends Turnip, for tests. On the Thor's own driver that turns on the shader rewrites it can't take, so it will crash there.
+- **Checked:** `adreno_policy_test.cpp`; in an Android emulator, a pipeline that crashed the pretended Turnip twice was skipped with it and still drawn with the other driver. No Turnip driver has run yet.
+
 ## Steps
 
 1. Give the driver ID to the policy, with test cases for Turnip on 722 and 740. Nothing changes for today's players.

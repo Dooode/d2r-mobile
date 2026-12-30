@@ -972,7 +972,21 @@ void submit_slots(bool wait){
 // Pipelines persist across launches (the driver validates the header and
 // ignores incompatible data), so later launches skip shader compilation.
 size_t pipelines_unsaved=0;uint64_t pipeline_save_frame=0;constexpr uint64_t compile_ns=2000000;
-std::string pipeline_cache_path(){std::string dir=cfg.shader_directory;size_t cut=dir.find_last_of('/');return (cut==std::string::npos?dir:dir.substr(0,cut))+"/vk-pipeline-cache.bin";}
+uint32_t driver_id=0;char guard_tag[32]="";   // the driver that runs, and what its files are called (xbg_adreno_policy.h)
+// Called once the device properties are known and before any of those files is opened. For tests, DM_GFX_DRIVER_ID pretends another
+// driver, by its VkDriverId (18 = Turnip); the picture then gets that driver's workarounds.
+void find_driver(){
+    VkPhysicalDeviceDriverProperties d{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES};
+    bool known=properties.apiVersion>=VK_API_VERSION_1_2;
+    if(!known){uint32_t n=0;vkEnumerateDeviceExtensionProperties(cfg.physical,nullptr,&n,nullptr);std::vector<VkExtensionProperties> all(n);
+        if(n)vkEnumerateDeviceExtensionProperties(cfg.physical,nullptr,&n,all.data());
+        for(auto &e:all)if(!strcmp(e.extensionName,VK_KHR_DRIVER_PROPERTIES_EXTENSION_NAME))known=true;}
+    if(known){VkPhysicalDeviceProperties2 p{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};p.pNext=&d;vkGetPhysicalDeviceProperties2(cfg.physical,&p);}
+    driver_id=uint32_t(d.driverID);const char *test=getenv("DM_GFX_DRIVER_ID");if(test && *test)driver_id=uint32_t(atoi(test));
+    xbg_driver_guard_tag(guard_tag,sizeof guard_tag,driver_id,properties.pipelineCacheUUID);
+    xbg_logf("NVN driver id=%u%s name=\"%s\" info=\"%s\" files=\"%s\"",driver_id,test && *test?" (DM_GFX_DRIVER_ID)":"",d.driverName,d.driverInfo,guard_tag);
+}
+std::string pipeline_cache_path(){std::string dir=cfg.shader_directory;size_t cut=dir.find_last_of('/');return (cut==std::string::npos?dir:dir.substr(0,cut))+"/vk-pipeline-cache"+xbg_driver_cache_tag(driver_id)+".bin";}
 std::vector<uint8_t> load_pipeline_cache(){
     std::vector<uint8_t> data;FILE *f=fopen(pipeline_cache_path().c_str(),"rb");if(!f)return data;
     fseek(f,0,SEEK_END);long n=ftell(f);fseek(f,0,SEEK_SET);
@@ -2725,7 +2739,8 @@ void pstat_log(VkPipeline pl){
 namespace pipeguard{
 std::mutex mu,serial;std::unordered_set<std::string> skip,told,proven;bool loaded=false,careful=false,retry_uninlined=false;std::atomic<int> slots{0};std::string crash_test;
 std::string base(){std::string dir=cfg.shader_directory;size_t cut=dir.find_last_of('/');return cut==std::string::npos?dir:dir.substr(0,cut);}
-std::string marker(){thread_local const int slot=slots.fetch_add(1);return base()+"/gfx-pipe-inflight."+std::to_string(slot);}
+std::string marker(){thread_local const int slot=slots.fetch_add(1);return base()+"/gfx-pipe-inflight"+guard_tag+"."+std::to_string(slot);}
+std::string skip_path(){return base()+"/gfx-pipe-skip"+guard_tag;}
 // 有阶段认不出键（引擎自己的模块没登记）就返回空串：这条管线不进兜底，免得不同的管线撞成同一个条目。
 // An empty string when a stage has no known key (the engine's own modules are not registered): that pipeline is left out
 // of the guard, so different pipelines cannot collide into one entry.
@@ -2738,7 +2753,7 @@ std::string graphics_key(const std::vector<std::string> &keys){std::string k="g:
 // again with " i" and skipped from then on, so it is not retried on every boot.
 void record_locked(const std::string &key,const char *why){
     if(!skip.insert(key).second)return;
-    if(FILE *f=fopen((base()+"/gfx-pipe-skip").c_str(),"ab")){fprintf(f,"%s%s\n",key.c_str(),inline_helpers?" i":"");fclose(f);}
+    if(FILE *f=fopen(skip_path().c_str(),"ab")){fprintf(f,"%s%s\n",key.c_str(),inline_helpers?" i":"");fclose(f);}
     xbg_logf("NVN pipeline %s %s; it is skipped from now on (gfx-pipe-skip)",key.c_str(),why);
 }
 void record(const std::string &key,const char *why){if(key.empty())return;std::lock_guard<std::mutex> l(mu);record_locked(key,why);}
@@ -2749,17 +2764,17 @@ std::vector<std::string> lines(const std::string &path){std::vector<std::string>
 void load(){
     std::lock_guard<std::mutex> l(mu);if(loaded)return;loaded=true;const std::string b=base();
     size_t stale=0,retry=0;std::string kept;
-    for(auto &line:lines(b+"/gfx-pipe-skip")){
+    for(auto &line:lines(skip_path())){
         if(line.compare(0,2,"c:") && line.compare(0,2,"g:")){++stale;continue;}
         const size_t sp=line.find(' ');const std::string k=line.substr(0,sp);const bool inlined=sp!=std::string::npos && line.compare(sp,2," i")==0;
         if(retry_uninlined && !inlined){++retry;xbg_logf("NVN pipeline %s was skipped without inlining; retried with inlining (gfx-pipe-skip)",k.c_str());continue;}
         if(skip.insert(k).second)kept+=line+"\n";
     }
-    if(stale || retry){if(FILE *f=fopen((b+"/gfx-pipe-skip").c_str(),"wb")){fputs(kept.c_str(),f);fclose(f);}
+    if(stale || retry){if(FILE *f=fopen(skip_path().c_str(),"wb")){fputs(kept.c_str(),f);fclose(f);}
         if(stale)xbg_logf("NVN pipelines skipped by an older version dropped=%zu (gfx-pipe-skip)",stale);}
     std::unordered_set<std::string> now;
-    if(DIR *d=opendir(b.c_str())){while(dirent *e=readdir(d))if(!strncmp(e->d_name,"gfx-pipe-inflight",17)){const std::string path=b+"/"+e->d_name;for(auto &k:lines(path))if(!k.compare(0,2,"c:") || !k.compare(0,2,"g:"))now.insert(k);remove(path.c_str());}closedir(d);}
-    const std::string suspect=b+"/gfx-pipe-suspect";std::unordered_set<std::string> before;for(auto &k:lines(suspect))before.insert(k);
+    if(DIR *d=opendir(b.c_str())){while(dirent *e=readdir(d))if(xbg_driver_owns_inflight(e->d_name,guard_tag)){const std::string path=b+"/"+e->d_name;for(auto &k:lines(path))if(!k.compare(0,2,"c:") || !k.compare(0,2,"g:"))now.insert(k);remove(path.c_str());}closedir(d);}
+    const std::string suspect=b+"/gfx-pipe-suspect"+guard_tag;std::unordered_set<std::string> before;for(auto &k:lines(suspect))before.insert(k);
     std::string keep;
     for(auto &k:now){if(before.count(k))record_locked(k,"was being built when the last two boots ended");else{keep+=k+"\n";xbg_logf("NVN pipeline %s was being built when the last boot ended",k.c_str());}}
     if(keep.empty())remove(suspect.c_str());else if(FILE *f=fopen(suspect.c_str(),"wb")){fputs(keep.c_str(),f);fclose(f);}
@@ -4549,6 +4564,7 @@ extern "C" int xbg_game_initialize(const xbg_game_config *c,char *error,size_t b
     {std::string dir=c->shader_directory?c->shader_directory:"";size_t cut=dir.find_last_of('/');FILE *m=fopen(((cut==std::string::npos?dir:dir.substr(0,cut))+"/gfx-legacy-waitall").c_str(),"rb");if(m){legacy_waitall=fgetc(m)=='1';fclose(m);}}
     cfg=*c;xbg_logf("NVN completion_wait enabled=%d legacy_waitall=%d",int(completion_wait_enabled),int(legacy_waitall));vkGetPhysicalDeviceProperties(cfg.physical,&properties);vkGetPhysicalDeviceMemoryProperties(cfg.physical,&memories);{char line[512];int at=snprintf(line,sizeof line,"NVN caps memory types");for(uint32_t i=0;i<memories.memoryTypeCount && at<int(sizeof line)-24;i++)at+=snprintf(line+at,sizeof line-at," %u:%#x/h%u",i,unsigned(memories.memoryTypes[i].propertyFlags),memories.memoryTypes[i].heapIndex);xbg_logf("%s",line);}
     VkPhysicalDeviceProperties2 pp{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};pp.pNext=&subgroup;vkGetPhysicalDeviceProperties2(cfg.physical,&pp);
+    find_driver();
     VkPhysicalDeviceFeatures available;vkGetPhysicalDeviceFeatures(cfg.physical,&available);const VkBool32 *want=reinterpret_cast<const VkBool32*>(&cfg.enabled_core),*have=reinterpret_cast<const VkBool32*>(&available);for(size_t i=0;i<sizeof(available)/sizeof(VkBool32);i++)if(want[i]&&!have[i]){if(error&&bytes)snprintf(error,bytes,"Requested enabled feature %zu is unsupported",i);return -1;}
     uint32_t count;vkGetPhysicalDeviceQueueFamilyProperties(cfg.physical,&count,nullptr);std::vector<VkQueueFamilyProperties> queues(count);vkGetPhysicalDeviceQueueFamilyProperties(cfg.physical,&count,queues.data());if(cfg.queue_family>=count || (queues[cfg.queue_family].queueFlags&(VK_QUEUE_GRAPHICS_BIT|VK_QUEUE_COMPUTE_BIT))!=(VK_QUEUE_GRAPHICS_BIT|VK_QUEUE_COMPUTE_BIT)){if(error&&bytes)snprintf(error,bytes,"Graphics+compute queue family required");return -1;}
     timestamp_bits=queues[cfg.queue_family].timestampValidBits;
@@ -4563,7 +4579,8 @@ extern "C" int xbg_game_initialize(const xbg_game_config *c,char *error,size_t b
     VkCommandPoolCreateInfo cp{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO};cp.queueFamilyIndex=cfg.queue_family;cp.flags=VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;VkResult r=vkCreateCommandPool(cfg.device,&cp,nullptr,&command_pool);if(r!=VK_SUCCESS){if(error&&bytes)snprintf(error,bytes,"vkCreateCommandPool=%d",r);return r;}
     VkPipelineCacheCreateInfo cache{VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO};std::vector<uint8_t> cache_data=load_pipeline_cache();cache.initialDataSize=cache_data.size();cache.pInitialData=cache_data.empty()?nullptr:cache_data.data();r=vkCreatePipelineCache(cfg.device,&cache,nullptr,&pipeline_cache);if(r!=VK_SUCCESS){vkDestroyCommandPool(cfg.device,command_pool,nullptr);command_pool=VK_NULL_HANDLE;if(error&&bytes)snprintf(error,bytes,"vkCreatePipelineCache=%d",r);return r;}
     {std::string dir=cfg.shader_directory;size_t cut=dir.find_last_of('/');std::string base=cut==std::string::npos?dir:dir.substr(0,cut);
-     const bool rewrites_fault=xbg_adreno_rewrites_fault(properties.vendorID,properties.deviceName,properties.deviceID);
+     const uint32_t policy_vendor=xbg_adreno_policy_vendor(properties.vendorID,driver_id);
+     const bool rewrites_fault=xbg_adreno_rewrites_fault(policy_vendor,properties.deviceName,properties.deviceID);
      if(rewrites_fault)xbg_logf("NVN Adreno 720 / 740-799 (device \"%s\" id=%#x): the quad-derivative and warp32 rewrites default off; a marker file still turns either on",properties.deviceName,properties.deviceID);
      auto sw=[&](const char *marker,const char *env){FILE *q=fopen((base+marker).c_str(),"rb");const bool present=q!=nullptr;int c=-1;if(q){c=fgetc(q);fclose(q);}return xbg_adreno_rewrite_option(present,c,getenv(env),rewrites_fault);};
      quad_derivatives=sw("/gfx-quad-derivatives","DM_GFX_QUAD_DERIVATIVES");
@@ -4574,17 +4591,17 @@ extern "C" int xbg_game_initialize(const xbg_game_config *c,char *error,size_t b
      warp32=sw("/gfx-warp32","DM_GFX_WARP32");
      xbg_logf("NVN quad shuffles to fine derivatives=%d (marker gfx-quad-derivatives)",int(quad_derivatives));
      xbg_logf("NVN 32-lane warps in wider subgroups=%d subgroup=%u (marker gfx-warp32)",int(warp32),subgroup.subgroupSize);
-     {FILE *q=fopen((base+"/gfx-inline").c_str(),"rb");const bool marker=q!=nullptr;if(q){inline_helpers=fgetc(q)!='0';fclose(q);}else inline_helpers=xbg_adreno_inline_default(properties.vendorID,properties.deviceName,fragment_subgroups,properties.deviceID);
+     {FILE *q=fopen((base+"/gfx-inline").c_str(),"rb");const bool marker=q!=nullptr;if(q){inline_helpers=fgetc(q)!='0';fclose(q);}else inline_helpers=xbg_adreno_inline_default(policy_vendor,properties.deviceName,fragment_subgroups,properties.deviceID);
 #ifndef XBG_HAVE_SPIRV_OPT
       if(inline_helpers)xbg_logf("NVN helper inlining is not built into this package; shaders load as they are");inline_helpers=false;
 #endif
       // 内联是新打开的（这一版的新缺省机型，或标记文件开的）时，gfx-pipe-skip 里没内联时记的条目重试一次（见 pipeguard）。
       // When inlining is newly on (a model whose default is new in this version, or the marker file), gfx-pipe-skip entries
       // recorded without inlining are retried once (see pipeguard).
-      pipeguard::retry_uninlined=inline_helpers && (marker || xbg_adreno_inline_is_new(properties.vendorID,properties.deviceName,properties.deviceID,fragment_subgroups));
+      pipeguard::retry_uninlined=inline_helpers && (marker || xbg_adreno_inline_is_new(policy_vendor,properties.deviceName,properties.deviceID,fragment_subgroups));
       xbg_logf("NVN shaders with subgroup helpers are inlined at load=%d (marker gfx-inline)",int(inline_helpers));}
      {FILE *q=fopen((base+"/gfx-dispatch-guard").c_str(),"rb");const bool present=q!=nullptr;int c=-1;if(q){c=fgetc(q);fclose(q);}
-      dispatch_guard=xbg_adreno_dispatch_guard_option(present,c,getenv("DM_GFX_DISPATCH_GUARD"),xbg_adreno_dispatch_overruns(properties.vendorID,properties.deviceName,properties.deviceID,properties.driverVersion));
+      dispatch_guard=xbg_adreno_dispatch_guard_option(present,c,getenv("DM_GFX_DISPATCH_GUARD"),xbg_adreno_dispatch_overruns(policy_vendor,properties.deviceName,properties.deviceID,properties.driverVersion));
       xbg_logf("NVN compute shaders return at once outside the dispatched range=%d (marker gfx-dispatch-guard)",int(dispatch_guard));}}
     {std::string dir=cfg.shader_directory;size_t cut=dir.find_last_of('/');std::string base=cut==std::string::npos?dir:dir.substr(0,cut);
      auto dm=[&](const char *marker,const char *env){FILE *q=fopen((base+marker).c_str(),"rb");bool on=false;if(q){on=fgetc(q)!='0';fclose(q);}else if(const char *e=getenv(env))on=atoi(e)!=0;return on;};

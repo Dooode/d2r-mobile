@@ -1,6 +1,7 @@
 // 直接调用生产的 Adreno 机型判断与开关优先级；只做字符串/整数运算，不需要 Vulkan 或 GPU。
 // Call the production Adreno family check and switch precedence directly; string and integer work only, no Vulkan or GPU.
 #include "../xbg_adreno_policy.h"
+#include <initializer_list>
 #include <stdio.h>
 
 static int failures;
@@ -167,7 +168,42 @@ int main(){
     CHECK(!xbg_adreno_dispatch_guard_option(false,-1,"0",false));
     CHECK(!xbg_adreno_dispatch_guard_option(false,-1,nullptr,false));
 
+    // Turnip on the same GPUs: same vendor, name and ID as Qualcomm's driver, only the driver ID differs. 18 is
+    // VK_DRIVER_ID_MESA_TURNIP, 8 VK_DRIVER_ID_QUALCOMM_PROPRIETARY, 0 a driver that doesn't say.
+    const uint32_t turnip=xbg_adreno_policy_vendor(0x5143,18);
+    for(uint32_t own:{8u,0u})CHECK(xbg_adreno_policy_vendor(0x5143,own)==0x5143);
+    CHECK(xbg_adreno_policy_vendor(0x13b5,9)==0x13b5);
+    // The Thor's 740: both rewrites stay on (the app asks for them through the environment), nothing is inlined
+    const char *thor="Turnip Adreno (TM) 740";
+    CHECK(xbg_adreno_model(thor)==740);
+    CHECK(xbg_adreno_rewrites_fault(0x5143,thor));   // what would happen without the driver ID
+    CHECK(!xbg_adreno_rewrites_fault(turnip,thor));
+    CHECK(xbg_adreno_rewrite_option(false,-1,"1",xbg_adreno_rewrites_fault(turnip,thor)));
+    CHECK(!xbg_adreno_rewrite_option(false,-1,"1",xbg_adreno_rewrites_fault(xbg_adreno_policy_vendor(0x5143,8),"Adreno (TM) 740")));
+    CHECK(!xbg_adreno_inline_default(turnip,thor,true) && !xbg_adreno_inline_default(turnip,thor,false));
+    // The Duo's 722: no dispatch guard by default, whatever the version number; the marker file still turns it on
+    const char *duo="Turnip Adreno (TM) 722";
+    CHECK(!xbg_adreno_rewrites_fault(turnip,duo,0x43020100));
+    for(uint32_t version:{0x06001000u,0x06c00000u,0x80320049u})CHECK(!xbg_adreno_dispatch_overruns(turnip,duo,0x43020100,version));
+    CHECK(xbg_adreno_dispatch_overruns(xbg_adreno_policy_vendor(0x5143,8),"Adreno (TM) 722",0x43020100,0x80320049));
+    CHECK(xbg_adreno_dispatch_guard_option(true,'1',nullptr,xbg_adreno_dispatch_overruns(turnip,duo,0x43020100,0x06001000)));
+    CHECK(!xbg_adreno_dispatch_overruns(turnip,"Turnip Adreno (TM) 830"));
+    CHECK(!xbg_adreno_inline_is_new(turnip,"Turnip Adreno (TM) 660",0,false));
+
+    // The files a driver leaves: today's names for the device's own driver, names of its own for each build of Turnip
+    const uint8_t one[16]={'2','6','.','3',1},two[16]={'2','6','.','3',2};char a[32],b[32],again[32],own[32]="x";
+    xbg_driver_guard_tag(a,sizeof a,18,one);xbg_driver_guard_tag(b,sizeof b,18,two);xbg_driver_guard_tag(again,sizeof again,18,one);
+    CHECK(!strncmp(a,"-turnip-",8) && strlen(a)==16 && !strcmp(a,again) && strcmp(a,b));
+    for(uint32_t id:{0u,8u,9u,13u}){xbg_driver_guard_tag(own,sizeof own,id,one);CHECK(!*own && !*xbg_driver_cache_tag(id));}
+    CHECK(!strcmp(xbg_driver_cache_tag(18),"-turnip"));
+    // A marker one driver left when it crashed is no sign against another
+    CHECK(xbg_driver_owns_inflight("gfx-pipe-inflight.0","") && xbg_driver_owns_inflight("gfx-pipe-inflight","") && xbg_driver_owns_inflight("gfx-pipe-inflight.12",""));
+    char marker[64];snprintf(marker,sizeof marker,"gfx-pipe-inflight%s.0",a);
+    CHECK(xbg_driver_owns_inflight(marker,a) && !xbg_driver_owns_inflight(marker,"") && !xbg_driver_owns_inflight(marker,b));
+    CHECK(!xbg_driver_owns_inflight("gfx-pipe-inflight.0",a));
+    CHECK(!xbg_driver_owns_inflight("gfx-pipe-skip","") && !xbg_driver_owns_inflight("gfx-pipe",""));
+
     if(failures){printf("FAIL %d check(s)\n",failures);return 1;}
-    printf("PASS Adreno policy: 720 and 740-799 default off, 6xx, 735 and 750-799 inline helpers (6xx and 735 retry old skips), 8xx and 722 dispatch guard, other vendors unchanged, marker file still wins\n");
+    printf("PASS Adreno policy: 720 and 740-799 default off, 6xx, 735 and 750-799 inline helpers (6xx and 735 retry old skips), 8xx and 722 dispatch guard, other vendors and Turnip unchanged, own files for Turnip, marker file still wins\n");
     return 0;
 }

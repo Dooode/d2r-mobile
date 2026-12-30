@@ -9,6 +9,7 @@
 // still turns either one on (see the two switches in xbg_game_initialize).
 #pragma once
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -146,4 +147,31 @@ inline bool xbg_adreno_dispatch_guard_option(bool marker_present,int marker,cons
     if(marker_present)return marker!='0';
     if(driver_overruns)return true;
     return environment && atoi(environment)!=0;
+}
+
+// Which driver runs. Everything above is about the driver Qualcomm ships. Turnip, Mesa's open driver, can run on the same GPUs and
+// reports the same vendor, model and device ID, so only the driver ID (VkPhysicalDeviceDriverProperties) tells them apart. Qualcomm's
+// compiler and device faults are not in Turnip, and it needs both shader rewrites on the 740 too: its subgroups are up to 128 wide. Its
+// version numbers are Mesa's, so the 722's version check says nothing there. The checks above therefore get vendor 0 for Turnip,
+// which leaves every default alone; marker files and the environment still switch each workaround on. A driver that reports no ID
+// counts as Qualcomm's.
+constexpr uint32_t XBG_DRIVER_TURNIP=18;   // VK_DRIVER_ID_MESA_TURNIP
+inline uint32_t xbg_adreno_policy_vendor(uint32_t vendor_id,uint32_t driver_id){return driver_id==XBG_DRIVER_TURNIP?0:vendor_id;}
+
+// What a driver leaves in files/dm belongs to that driver: its finished pipelines, and the list of pipelines it crashed on. With one
+// set of files for all, changing the driver would throw the finished pipelines away each time, and an effect that crashes one driver
+// would stay hidden on the other. The device's own driver keeps the names without a tag. The warm-up list says what the game draws,
+// so all drivers share it.
+inline const char *xbg_driver_cache_tag(uint32_t driver_id){return driver_id==XBG_DRIVER_TURNIP?"-turnip":"";}
+// The crash lists are kept per build of Turnip, since the next one may have the fault corrected. Its pipeline cache UUID names the build;
+// all of it is hashed, because a driver may start it with its version number.
+inline void xbg_driver_guard_tag(char *out,size_t bytes,uint32_t driver_id,const uint8_t uuid[16]){
+    uint32_t hash=2166136261u;for(int i=0;i<16;i++)hash=(hash^uuid[i])*16777619u;   // FNV-1a
+    if(driver_id==XBG_DRIVER_TURNIP)snprintf(out,bytes,"-turnip-%08x",unsigned(hash));
+    else if(bytes)*out=0;
+}
+// Whether a file in files/dm is one of this driver's own "being built" markers: gfx-pipe-inflight<tag>.<slot>, or without a slot.
+inline bool xbg_driver_owns_inflight(const char *file,const char *tag){
+    static const char stem[]="gfx-pipe-inflight";const size_t n=sizeof stem-1,t=strlen(tag);
+    return !strncmp(file,stem,n) && !strncmp(file+n,tag,t) && (file[n+t]=='.' || !file[n+t]);
 }
