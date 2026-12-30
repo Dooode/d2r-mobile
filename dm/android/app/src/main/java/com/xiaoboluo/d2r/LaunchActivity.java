@@ -47,12 +47,13 @@ import java.util.concurrent.Executors;
 // the game is loaded before Play. It stays below the game in the same task, so the home screen icon returns to the running game.
 public final class LaunchActivity extends Activity implements DisplayManager.DisplayListener, InputManager.InputDeviceListener {
     private static final String TAG = "dm-launch", GUIDE = "https://github.com/Dooode/d2r-mobile#get-started";
-    static final int START = 0, FILES = 1, CHECK = 2, CUSTOM = 3;
+    static final int START = 0, FILES = 1, CHECK = 2, CUSTOM = 3, PICK = 4;
     private static final int FOLDER_WINDOW = 1;
 
     // What the pages show (LaunchPages)
     int page = START, situation = -1;     // situation: GameFolder.READY and so on, -1 = still looking
     GameFolder game, shown;               // the folder to play from, and the one on the check page
+    List<GameFolder> several = List.of(); // more than one = the player has to choose
     GameFolder.Pack app;                  // the built files already in the app
     boolean wasOnCard, busy; int waiting; // waiting = saves to import
     String exported; Ask dialog;
@@ -180,7 +181,8 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
     void open(int page) { this.page = page; fresh = true; paint(); refresh(); }
     void check(GameFolder f) { if (f == null) { open(FILES); return; } shown = f; open(CHECK); }
     boolean playable() { return situation == GameFolder.READY && !busy; }
-    String place() { return getString(Storages.onCard(game.data) ? R.string.dmLaunchReadyCard : R.string.dmLaunchReadyDevice, game.version); }
+    String place() { return place(game); }
+    String place(GameFolder f) { return getString(Storages.onCard(f.data) ? R.string.dmLaunchReadyCard : R.string.dmLaunchReadyDevice, f.version); }
 
     void back() {
         if (dialog != null) { close(null); return; }
@@ -196,13 +198,15 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
         WORK.execute(() -> {
             boolean access = Environment.isExternalStorageManager(); GameFolder.Pack in = Storages.imported(this); GameFolder f = access ? Storages.find(this) : null;
             int s = !access ? in == null ? GameFolder.FIRST : GameFolder.NO_ACCESS : GameFolder.situation(f, in, Storages.WANTED);
+            List<GameFolder> ready = s == GameFolder.READY ? Storages.several(this) : List.of(); if (ready.size() > 1) s = GameFolder.SEVERAL;
+            final int found = s;
             GameFolder again = shown == null ? null : GameFolder.look(shown.folder);
             if (access && at == CUSTOM && f != null) new File(f.folder, SaveTransfer.ZIP_IMPORT_DIR).mkdirs();
             int n = access ? SaveTransfer.waiting(Storages.home(f)) : 0; boolean card = f == null && lastOnCard();
             main.post(() -> {
-                boolean first = situation < 0, changed = first || s != situation || n != waiting || card != wasOnCard || page == CHECK || f != null && game != null && !f.folder.equals(game.folder);
-                situation = s; game = f; app = in; waiting = n; wasOnCard = card; if (again != null && shown != null && again.folder.equals(shown.folder)) shown = again;
-                if (first) Log.i(TAG, "situation " + s + (f == null ? "" : ", " + f.folder + ", version " + f.version + ", archives not right " + f.bad) + ", " + (SystemClock.uptimeMillis() - android.os.Process.getStartUptimeMillis()) + " ms after the start");
+                boolean first = situation < 0, changed = first || found != situation || ready.size() != several.size() || n != waiting || card != wasOnCard || page == CHECK || f != null && game != null && !f.folder.equals(game.folder);
+                situation = found; several = ready; if (page == PICK && found != GameFolder.SEVERAL) { page = START; fresh = true; } game = f; app = in; waiting = n; wasOnCard = card; if (again != null && shown != null && again.folder.equals(shown.folder)) shown = again;
+                if (first) Log.i(TAG, "situation " + found + (f == null ? "" : ", " + f.folder + ", version " + f.version + ", archives not right " + f.bad) + ", " + (SystemClock.uptimeMillis() - android.os.Process.getStartUptimeMillis()) + " ms after the start");
                 if (first && page == START) fresh = true;
                 if (changed && dialog == null) paint();
                 if (chooseNext && resumed) { chooseNext = false; if (access) { if (f != null) check(f); else choose(); } }
@@ -241,6 +245,7 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
         if (f == null) { tell(R.string.dmLaunchFolderNo, getString(R.string.dmLaunchFolderNoText)); return; }
         WORK.execute(() -> { GameFolder g = GameFolder.look(f); main.post(() -> check(g)); });
     }
+    void use(GameFolder f) { shown = f; use(); }
     void use() {
         try { Storages.choose(this, shown.folder); } catch (IOException e) { Log.e(TAG, "choice not saved: " + e); }
         game = shown; situation = GameFolder.situation(game, app, Storages.WANTED); open(START);

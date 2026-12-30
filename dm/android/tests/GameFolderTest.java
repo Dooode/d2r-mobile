@@ -143,6 +143,9 @@ public final class GameFolderTest {
             File g = new File(s, GameFolder.PLACES[i]); pack(new File(g, "android"), P, 1, "a"); data(new File(g, "data"), 1);
             check(GameFolder.find(all, null, null, P).folder.equals(g), "search order: " + GameFolder.PLACES[i] + (s == card ? " on the card" : ""));
         }
+        check(GameFolder.several(all, null, null, P).size() == 8 && GameFolder.several(all, null, null, P).get(0).folder.equals(new File(phone, GameFolder.PLACES[0])), "all are ready: the player is asked, in the search order");
+        check(GameFolder.several(all, new File(card, GameFolder.PLACES[1]), null, P).size() == 1, "chosen: not asked again");
+        check(GameFolder.several(List.of(fresh()), null, null, P).isEmpty() && GameFolder.several(all, new File(phone, "gone"), null, P).size() == 8, "none, and a choice that is gone");
         // The player's own choice, unless it can't be played and another can
         File own = new File(card, "My Games/D2"); pack(new File(own, "android"), P, 1, "a"); data(new File(own, "data"), 1);
         check(GameFolder.find(all, own, null, P).folder.equals(own) && GameFolder.find(all, new File(own, "data"), null, P).folder.equals(own), "own choice first");

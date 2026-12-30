@@ -44,6 +44,8 @@ final class Storages {
 
     static GameFolder find(Context c) { return GameFolder.find(new ArrayList<>(all(c).values()), chosen(c), imported(c), WANTED); }
 
+    static java.util.List<GameFolder> several(Context c) { return GameFolder.several(new ArrayList<>(all(c).values()), chosen(c), imported(c), WANTED); }
+
     // The built files in the app. Same rule as jni_android.c: internal storage when the game program is there, else the app's external folder
     static GameFolder.Pack imported(Context c) {
         File ext = c.getExternalFilesDir(null), in = new File(c.getFilesDir(), "dm");

@@ -15,7 +15,7 @@ import java.util.Map;
 // Builds the pages of the launch screens from the state in LaunchActivity: Start, Game Files, the check of a folder, Customize, and the dialog.
 // A page is made new on every change. It also tells which controls a controller can reach, in rows and columns (MenuFocus)
 final class LaunchPages {
-    static final int PLAY = 1, FIX = 2, CUSTOM = 3, BACK = 4, GUIDE = 5, CHOOSE = 6, USE = 7, OTHER = 8, EXPORT = 9, IMPORT = 10, FILES = 11, DIALOG = 20;
+    static final int PLAY = 1, FIX = 2, CUSTOM = 3, BACK = 4, GUIDE = 5, CHOOSE = 6, USE = 7, OTHER = 8, EXPORT = 9, IMPORT = 10, FILES = 11, PICK = 12, PICKS = 6, DIALOG = 20;   // PICK to PICK + PICKS - 1: one for each folder
 
     private final LaunchActivity a; private final LaunchLook l; private final boolean two; private final float width;   // width of the stage; its height is 1080
     private final FrameLayout stage;
@@ -28,7 +28,7 @@ final class LaunchPages {
         host.removeAllViews();
         host.setBackground(two || a.page != LaunchActivity.START ? l.plate() : null);
         host.addView(stage, new FrameLayout.LayoutParams(l.px(width), l.px(1080), Gravity.CENTER));
-        switch (a.page) { case LaunchActivity.FILES: files(); break; case LaunchActivity.CHECK: check(); break; case LaunchActivity.CUSTOM: custom(); break; default: start(); }
+        switch (a.page) { case LaunchActivity.FILES: files(); break; case LaunchActivity.CHECK: check(); break; case LaunchActivity.CUSTOM: custom(); break; case LaunchActivity.PICK: pick(); break; default: start(); }
         legend();
         if (a.dialog != null) dialog(a.dialog);
     }
@@ -81,10 +81,11 @@ final class LaunchPages {
                 : at == GameFolder.NO_ACCESS ? new int[] { R.string.dmLaunchAccess, R.string.dmLaunchAccessNote, R.string.dmLaunchAllow }
                 : at == GameFolder.MISSING ? new int[] { R.string.dmLaunchMissing, a.wasOnCard ? R.string.dmLaunchMissingCard : R.string.dmLaunchMissingDevice, R.string.dmLaunchGet }
                 : at == GameFolder.OLD ? new int[] { R.string.dmLaunchOld, R.string.dmLaunchOldNote, R.string.dmLaunchDetails }
+                : at == GameFolder.SEVERAL ? new int[] { R.string.dmLaunchSeveral, R.string.dmLaunchSeveralNote, R.string.dmLaunchSeveralGo }
                 : mixed ? new int[] { R.string.dmLaunchMixed, R.string.dmLaunchMixedNote, R.string.dmLaunchDetails }
                 : new int[] { R.string.dmLaunchBroken, R.string.dmLaunchBrokenNote, R.string.dmLaunchDetails };
-            head = strong(s(t[0]), at != GameFolder.FIRST); note = note(s(t[1]));
-            fix = button(FIX, 0, 0, s(t[2]), l.button, true, at == GameFolder.NO_ACCESS ? () -> a.askAccess(false) : at == GameFolder.FIRST || at == GameFolder.MISSING ? () -> a.open(LaunchActivity.FILES) : () -> a.check(a.game));
+            head = strong(s(t[0]), at != GameFolder.FIRST && at != GameFolder.SEVERAL); note = note(s(t[1]));
+            fix = button(FIX, 0, 0, s(t[2]), l.button, true, at == GameFolder.NO_ACCESS ? () -> a.askAccess(false) : at == GameFolder.FIRST || at == GameFolder.MISSING ? () -> a.open(LaunchActivity.FILES) : at == GameFolder.SEVERAL ? () -> a.open(LaunchActivity.PICK) : () -> a.check(a.game));
         }
         TextView play = button(PLAY, 1, 0, s(R.string.dmLaunchPlay), two ? 33 : 38, can, a::play), custom = button(CUSTOM, two ? 2 : 1, 1, s(R.string.dmLaunchCustomize), two ? 33 : 38, true, () -> a.open(LaunchActivity.CUSTOM));
         start = can ? PLAY : fix != null ? FIX : CUSTOM;
@@ -179,24 +180,35 @@ final class LaunchPages {
         y = row(panel, IMPORT, 1, R.string.dmLaunchImport, a.waiting > 0 ? s(R.string.dmLaunchImportReady, a.waiting) : s(R.string.dmLaunchImportText), false, a.busy ? wait : s(R.string.dmLaunchImportGo), on, a::askImport, y, w);
         y = section(panel, R.string.dmLaunchFiles, y + 10, w);
         boolean ready = a.situation == GameFolder.READY; int head = ready ? R.string.dmLaunchReady : a.situation == GameFolder.FIRST ? R.string.dmLaunchFirst : a.situation == GameFolder.NO_ACCESS ? R.string.dmLaunchAccess
-            : a.situation == GameFolder.MISSING ? R.string.dmLaunchMissing : a.situation == GameFolder.OLD ? R.string.dmLaunchOld : R.string.dmLaunchBroken;
-        y = row(panel, FILES, 2, R.string.dmLaunchFiles, ready ? a.place() : s(head), !ready, s(R.string.dmLaunchDetails), !a.busy, () -> { if (a.game != null) a.check(a.game); else a.open(LaunchActivity.FILES); }, y, w);
+            : a.situation == GameFolder.MISSING ? R.string.dmLaunchMissing : a.situation == GameFolder.OLD ? R.string.dmLaunchOld : a.situation == GameFolder.SEVERAL ? R.string.dmLaunchSeveral : R.string.dmLaunchBroken;
+        y = row(panel, FILES, 2, R.string.dmLaunchFiles, ready ? a.place() : s(head), !ready, s(R.string.dmLaunchDetails), !a.busy, () -> { if (a.situation == GameFolder.SEVERAL) a.open(LaunchActivity.PICK); else if (a.game != null) a.check(a.game); else a.open(LaunchActivity.FILES); }, y, w);
         put(stage, panel, (width - w) / 2, 112, w, y + 30);
         foot(button(BACK, 3, 0, s(R.string.dmLaunchBack), 33, true, a::back));
         start = on ? EXPORT : FILES;
     }
+    // Several folders are ready: which one?
+    private void pick() {
+        title(R.string.dmLaunchChoose);
+        float w = l.panel, y = 26; FrameLayout panel = new FrameLayout(a); panel.setBackground(l.frame(false)); panel.setClipChildren(false); int n = Math.min(PICKS, a.several.size());
+        for (int i = 0; i < n; i++) { GameFolder f = a.several.get(i); y = row(panel, PICK + i, i, Storages.shortPath(a, f.folder), a.place(f), false, s(R.string.dmLaunchSeveralUse), true, () -> a.use(f), y, w); }
+        put(stage, panel, (width - w) / 2, 112, w, y + 26);
+        foot(button(BACK, n, 0, s(R.string.dmLaunchBack), 33, true, a::back));
+        start = n > 0 ? PICK : BACK;
+    }
+
     private float section(FrameLayout panel, int name, float y, float w) {
         TextView t = left(l.text(s(name), 28, LaunchLook.TITLE, true)); put(panel, t, 50, y + 12, w - 100, 42);
         View line = new View(a); line.setBackgroundColor(0xff6f5a35); put(panel, line, 50, y + 58, w - 100, 2);
         return y + 66;
     }
     // The whole row can be tapped
-    private float row(FrameLayout panel, int id, int at, int name, String text, boolean warn, String act, boolean on, Runnable run, float y, float w) {
+    private float row(FrameLayout panel, int id, int at, int name, String text, boolean warn, String act, boolean on, Runnable run, float y, float w) { return row(panel, id, at, s(name), text, warn, act, on, run, y, w); }
+    private float row(FrameLayout panel, int id, int at, String name, String text, boolean warn, String act, boolean on, Runnable run, float y, float w) {
         float h = l.row + 14; LinearLayout in = column(Gravity.CENTER_VERTICAL);
-        add(in, left(l.text(s(name), l.label, on ? LaunchLook.LABEL : 0xff787570, true)), 0, -1, 0);
+        add(in, left(l.text(name, l.label, on ? LaunchLook.LABEL : 0xff787570, true)), 0, -1, 0);
         add(in, l.fit(left(l.text(text, l.desc, !on ? 0xff787570 : warn ? LaunchLook.WARN : LaunchLook.NOTE, false)), l.desc, 17), 0, l.desc * 1.4f, 2);
         put(panel, in, 50, y, w - 100 - 330, h);
-        TextView b = button(id, at, 0, act, l.button, on, run); b.setContentDescription(act + ": " + s(name)); put(panel, b, w - 50 - 300, y + (h - 76) / 2, 300, 76);
+        TextView b = button(id, at, 0, act, l.button, on, run); b.setContentDescription(act + ": " + name); put(panel, b, w - 50 - 300, y + (h - 76) / 2, 300, 76);
         if (on) in.setOnClickListener(v -> run.run());
         in.setFocusable(false); in.setSoundEffectsEnabled(false);
         return y + h;

@@ -21,6 +21,10 @@ dmLaunchBroken	游戏文件不完整	Game files are incomplete	Los archivos del 
 dmLaunchBrokenNote	检查页会显示缺了什么。	The check shows what is missing.	La comprobación muestra lo que falta.		A verificação mostra o que falta.	Проверка покажет, чего не хватает.	검사 화면에서 빠진 항목을 볼 수 있습니다.	Start: message
 dmLaunchMixed	游戏文件版本不一致	Game files don't match	Los archivos del juego no coinciden		Os arquivos do jogo não combinam	Файлы игры не подходят друг к другу	게임 파일 버전이 서로 다릅니다	Start: message
 dmLaunchMixedNote	它们来自两个不同的游戏版本。	They are from two versions of the game.	Son de dos versiones distintas del juego.		São de duas versões diferentes do jogo.	Они от двух разных версий игры.	서로 다른 두 게임 버전의 파일입니다.	Start: message
+dmLaunchSeveral	找到多个游戏文件夹	Several game folders found	Hay varias carpetas del juego		Várias pastas do jogo encontradas	Найдено несколько папок с игрой	게임 폴더가 여러 개 있습니다	Start: message
+dmLaunchSeveralNote	请选择要使用的那一个。	Choose the one to play from.	Elige cuál quieres usar.		Escolha qual usar.	Выберите, какую использовать.	사용할 폴더를 선택하세요.	Start: message
+dmLaunchSeveralGo	选择	Choose	Elegir		Escolher	Выбрать	선택	Start: button
+dmLaunchSeveralUse	使用	Use	Usar		Usar	Выбрать	사용	choose folder: button in each row
 dmLaunchDetails	查看详情	Show Details	Ver detalles		Ver detalhes	Подробнее	자세히 보기	Start: button
 dmLaunchAccess	需要文件访问权限	File access needed	Se necesita acceso a los archivos		Acesso aos arquivos necessário	Нужен доступ к файлам	파일 접근 권한이 필요합니다	Start: message
 dmLaunchAccessNote	App 要从存储里读取游戏文件。	The app reads the game files from your storage.	La app lee los archivos del juego desde tu almacenamiento.		O app lê os arquivos do jogo do seu armazenamento.	Приложение читает файлы игры из хранилища.	앱이 저장소에서 게임 파일을 읽습니다.	Start: message

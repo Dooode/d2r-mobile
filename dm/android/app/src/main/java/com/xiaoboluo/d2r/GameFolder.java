@@ -15,7 +15,7 @@ import java.util.Map;
 // Plain Java without Android classes: dm/android/tests/GameFolderTest.java
 final class GameFolder {
     static final int NOTHING = 0, SOURCE = 1, BUILT = 2;                                       // kind
-    static final int READY = 0, FIRST = 1, MISSING = 2, OLD = 3, BROKEN = 4, NO_ACCESS = 5;    // situation. NO_ACCESS is decided by the caller
+    static final int READY = 0, FIRST = 1, MISSING = 2, OLD = 3, BROKEN = 4, NO_ACCESS = 5, SEVERAL = 6;    // situation. NO_ACCESS is decided by the caller
 
     // Searched on every storage in this order, internal storage first. The first one is where the app creates its folders
     static final String[] PLACES = {"Download/Diablo 2 Mobile", "Diablo 2 Mobile", "Download/S2X/D2R Mobile", "S2X/D2R Mobile"};
@@ -138,6 +138,14 @@ final class GameFolder {
             if (rank < bestRank) { best = f; bestRank = rank; }
         }
         return best;
+    }
+
+    // Folders that are all ready to play, in the search order: with more than one the player is asked, once. A choice that is ready needs no question
+    static List<GameFolder> several(List<File> storages, File chosen, Pack imported, String wanted) {
+        List<GameFolder> out = new ArrayList<>();
+        if (chosen != null) { GameFolder c = look(chosen); if (situation(c, imported, wanted) == READY) return List.of(c); }
+        for (File s : storages) for (String p : PLACES) { GameFolder f = lookAt(new File(s, p)); if (situation(f, imported, wanted) == READY) out.add(f); }
+        return out;
     }
 
     // The built files Play would use: those in the folder when they are newer to the app, else those already in it. null = none that fit this app
