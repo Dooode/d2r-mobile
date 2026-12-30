@@ -24,6 +24,7 @@ typedef struct input_job {
     // 高价值掉落震动的档位（1 重 / 2 中 / 3 轻，dm_drophaptic.c）；0 = 不是震动请求
     // Tier of a valuable-drop vibration (1 heavy / 2 medium / 3 light, dm_drophaptic.c); 0 = not a vibration request
     int haptic;
+    int haptic_strength;   // 1 light / 2 medium / 3 strong, chosen by the player
     int rumble;   // the game's own rumble: strength + 1; 0 = not a rumble request
     int second_screen;   // 2 = on, 1 = off; 0 = not about the second screen
 } input_job;
@@ -93,7 +94,7 @@ static void *input_worker(void *unused) {
             if (path && !(*env)->ExceptionCheck(env)) (*env)->CallStaticVoidMethod(env, activity_class, share_log, path);
             if (path) (*env)->DeleteLocalRef(env, path);
         } else if (job->haptic) {
-            (*env)->CallStaticVoidMethod(env, activity_class, drop_haptic, job->haptic);
+            (*env)->CallStaticVoidMethod(env, activity_class, drop_haptic, job->haptic, job->haptic_strength);
         } else if (job->rumble) {
             (*env)->CallStaticVoidMethod(env, activity_class, rumble, job->rumble - 1);
         } else if (job->second_screen) {
@@ -143,7 +144,7 @@ JNIEXPORT jint JNI_OnLoad(JavaVM *java_vm, void *reserved) {
     }
     // 掉落震动同样可有可无：找不到 DmActivity.dropHaptic 时只是不震
     // Drop vibration is optional too: without DmActivity.dropHaptic the phone just does not vibrate
-    drop_haptic = (*env)->GetStaticMethodID(env, activity_class, "dropHaptic", "(I)V");
+    drop_haptic = (*env)->GetStaticMethodID(env, activity_class, "dropHaptic", "(II)V");
     if (!drop_haptic) {
         (*env)->ExceptionClear(env);
         __android_log_print(ANDROID_LOG_ERROR, "dm-input", "DmActivity.dropHaptic not found: drop vibration is off");
@@ -248,11 +249,12 @@ JNIEXPORT void JNICALL Java_com_xiaoboluo_d2r_DmActivity_nativeTextResult(
 // Valuable-drop vibration (#289): hands the tier to the worker thread, which calls Java (DmActivity.dropHaptic), without waiting. Called on
 // the game thread from the per-frame input hook (touch_android.c dm_android_touch_step takes the tier from dm_drop_haptic_take) and only
 // when there is a tier; it takes no touch lock and sends no UI messages
-void front_android_drop_haptic(int tier) {
-    if (!drop_haptic || tier < 1 || tier > 3) return;
+void front_android_drop_haptic(int tier, int strength) {
+    if (!drop_haptic || tier < 1 || tier > 3 || strength < 1 || strength > 3) return;
     input_job *job = calloc(1, sizeof *job);
     if (!job) return;
     job->haptic = tier;
+    job->haptic_strength = strength;
     pthread_mutex_lock(&input_lock);
     if (worker_state > 0) { enqueue(job); job = NULL; }
     pthread_mutex_unlock(&input_lock);

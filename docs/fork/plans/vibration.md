@@ -11,8 +11,8 @@ Custom tab, User Interface: **Vibration Strength**, OFF / LIGHT / MEDIUM / STRON
 | Value | Combat | Sent for: being hit / own hit / light damage / cast | Valuable drop |
 |---|---|---|---|
 | Off | none | – | none |
-| Light | 30% | 104 / 78 / 58 / 56 | TICK |
-| Medium | 60% | 169 / 117 / 76 / 72 | CLICK |
+| Light | 30% | 104 / 78 / 58 / 55 | TICK |
+| Medium | 60% | 169 / 117 / 76 / 71 | CLICK |
 | Strong (default) | 100% | 255 / 169 / 100 / 93 | HEAVY_CLICK |
 
 - Below 40 most motors don't turn, so only the part above it is scaled: `40 + (level - 40) * percent / 100`, on the value `dm_rumble_step` returns.
@@ -20,6 +20,14 @@ Custom tab, User Interface: **Vibration Strength**, OFF / LIGHT / MEDIUM / STRON
 - Off is needed: the game's own Controller Vibration switch is hidden in touch mode, so touch players can't turn combat vibration off today.
 
 The percentages are guesses, to be tuned by feel.
+
+## State
+
+Built on 2026-12-30 on branch `android/vibration`: steps 3 and 4. The row itself came with the pack of the second screen, so no new pack was needed.
+
+- **Checked:** the tests below. In an Android emulator with the real game: the row with its four values, saving, the value still there after a restart. The same fight with a zombie, three times: Strong asked Android for 100 with light damage and 255 when hit hard, Light for 58, Off for nothing.
+- **Open:** steps 1 and 2, and how each value feels on the Thor and on the Duo. An emulator has no motor to feel. If Light can't be felt on one of them, raise its 30% in `scaled` in `dm_rumble.c`; `t_rumble.c` then needs the new numbers.
+- An external controller vibrates only if Android passes the vibration on to it. The app always uses the motor of the device, before and after this change.
 
 ## Steps
 

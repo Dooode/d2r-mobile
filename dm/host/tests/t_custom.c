@@ -70,7 +70,12 @@ int main(void) {
     change(K("second_screen"), 0); CHECK(second == 1); press("AcceptChanges"); CHECK(second == 0 && has("second_screen=0") && preset_of() == PS_NONE); second = -1; boot(); CHECK(!dm_custom_get("second_screen") && second == 0);
     change(PRESET, PS_ALL); CHECK(!shown(K("second_screen"))); press("CancelChanges"); press("ResetToDefaults"); press("AcceptChanges"); CHECK(second == 1 && has("second_screen=1"));
     // Rows the pack has before the app can do it: never shown, never written
-    CHECK(left_out(K("rumble")) && left_out(K("driver")) && !left_out(K("free_tp")) && !has("rumble=3") && !has("driver=0") && dm_custom_get("rumble") == 3);
+    CHECK(left_out(K("driver")) && !left_out(K("free_tp")) && !has("driver=0") && dm_custom_get("driver") == 0);
+    // Vibration strength: strong unless the player wants less, all four values survive a restart, and the presets leave it alone. "Default" is strong again
+    CHECK(!left_out(K("rumble")) && has("rumble=3"));
+    for (int v = 0; v < 4; v++) { change(K("rumble"), v); press("AcceptChanges"); boot(); char l[16]; snprintf(l, sizeof l, "rumble=%d", v); CHECK(has(l) && dm_custom_get("rumble") == v && preset_of() == PS_NONE); }
+    change(K("rumble"), 1); press("AcceptChanges"); change(PRESET, PS_ALL); CHECK(shown(K("rumble")) == 1); press("CancelChanges"); press("ResetToDefaults"); press("AcceptChanges"); CHECK(dm_custom_get("rumble") == 3);
+    put("classic=1\nrumble=4\n"); boot(); CHECK(dm_custom_get("rumble") == 3); unlink(file); boot();
     CHECK(left_out(K("item_notes"))); group = DM_LG_ES; CHECK(!left_out(K("item_notes"))); group = DM_LG_EN;
 
     // A file from before this page: its values keep their meaning, new rows get their defaults, bad lines are ignored, merc_pot=0 does not count without merc_pot_v2

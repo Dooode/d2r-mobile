@@ -465,19 +465,21 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     // uses the system's predefined heavy click: on a OnePlus 13 even the heavy click is one short tap, and the click / tick of the medium
     // and light tiers are barely noticeable, so the tiers are not told apart (iOS still uses Heavy / Medium / Light by tier). The tier only
     // goes into the log. It counts as media (game) vibration, so it still vibrates when the system's touch feedback is off
-    private static void dropHaptic(int tier) {
+    // strength: "Vibration Strength" of the Custom tab. The heavy click is for 3 = strong, the default; who wants less gets the weaker ones
+    private static void dropHaptic(int tier, int strength) {
         DmActivity activity = current.get();
         if (activity == null) return;
         android.os.VibratorManager manager = activity.getSystemService(android.os.VibratorManager.class);
         android.os.Vibrator vibrator = manager != null ? manager.getDefaultVibrator() : null;
         if (vibrator == null || !vibrator.hasVibrator()) { android.util.Log.i("dm", "drop haptic tier=" + tier + ": no vibrator"); return; }
-        android.os.VibrationEffect effect = android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_HEAVY_CLICK);
+        android.os.VibrationEffect effect = android.os.VibrationEffect.createPredefined(
+                strength == 1 ? android.os.VibrationEffect.EFFECT_TICK : strength == 2 ? android.os.VibrationEffect.EFFECT_CLICK : android.os.VibrationEffect.EFFECT_HEAVY_CLICK);
         stopRumble();   // here and not when the rumble ends, which would cut the click short
         if (android.os.Build.VERSION.SDK_INT >= 33)
             vibrator.vibrate(effect, android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_MEDIA));
         else
             vibrator.vibrate(effect, new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).build());
-        android.util.Log.i("dm", "drop haptic tier=" + tier);
+        android.util.Log.i("dm", "drop haptic tier=" + tier + " strength=" + strength);
         dropUntil = android.os.SystemClock.uptimeMillis() + 150;
     }
 
