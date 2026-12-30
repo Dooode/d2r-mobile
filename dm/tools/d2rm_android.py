@@ -36,10 +36,43 @@
 # It does the same as d2rm_pack.py (the iOS shell): the game program is rewritten for the Android target, and the shaders become the bundles Vulkan uses (dm/gfx/tools/dmsh_vk.py) instead of a Metal library.
 # HarmonyOS: d2rm_android.py --target ohos <game files directory> <output directory> writes <output directory>/harmony/dm/: the game program is rewritten for HarmonyOS (out/ cannot be shared with Android), the shader bundles are the same as Android's,
 #   plus ui-art/ (9 skill-button labels lbl_* and 9 skill silhouettes sil_*, taken from the bottom-bar art generator's output); copy the dm folder into a "D2R Mobile" folder on the phone next to the data folder with the game resources, and pick that folder when the app asks to import.
-import hashlib, os, shutil, struct, subprocess, sys, time
+import glob, hashlib, os, shutil, struct, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__)); DM = os.path.dirname(HERE); IOS = os.path.join(DM, 'ios'); GT = os.path.join(DM, 'gfx', 'tools')
 sys.path.insert(0, HERE); from d2rm_pack import ROOT, PY, MODS, say, die, run, step, game_layout, place_xlate, xlate_ready, xlate_prebuilt, read_shell, plat, place_deswizzle   # 共用 iOS 壳工具的执行与跳步框架（含 Windows 换行处理） | the run-and-skip framework shared with the iOS shell tool (including the Windows line-ending handling)
+import pack_tools
+
+
+def report_tools(dotnet):
+    """Name the tools whose version isn't the pinned one (pack_tools.py). Not an error: the pack works, but some files may differ from other people's"""
+    bad = pack_tools.differences(pack_tools.found(dotnet=bool(dotnet)))
+    if not dotnet: bad.append('shader translator: a finished one is used, its .NET version is unknown')
+    for b in bad: say('Not the pinned version: ' + b)
+    return bad
+
+
+def inputs_key(files, *settings):
+    """SHA-256 over the names and contents of the files a step reads, and over its settings"""
+    h = hashlib.sha256(repr(settings).encode())
+    for f in files:
+        with open(f, 'rb') as o: data = o.read()
+        h.update(('\0%s\0%d\0' % (os.path.basename(f), len(data))).encode()); h.update(data)
+    return h.hexdigest()
+
+
+def keyed_step(name, folder, key, complete, fn):
+    """step() for a cached folder: reuse it only when it is complete and was made from the same inputs. Otherwise empty it and make it again.
+    The key is next to the folder, not inside, because everything in out/ goes into the pack. It is written last, so a step that broke off doesn't count"""
+    record = folder + '.inputs.sha256'
+    def done():
+        try:
+            with open(record) as f: return f.read().strip() == key and complete()
+        except OSError: return False
+    def make():
+        if os.path.exists(record): os.remove(record)
+        shutil.rmtree(folder, ignore_errors=True); os.makedirs(folder); fn()
+        with open(record, 'w') as f: f.write(key + '\n')
+    step(name, done, make)
 
 
 # 有预编的着色器翻译工具（--shell 给的壳 zip 里这个平台的那份，或环境变量 DM_XLATE_PREBUILT）就不用 .NET SDK：
@@ -50,7 +83,7 @@ def check_env(game, z=None):
     bad = []
     for m in ('PIL', 'numpy', 'lz4', 'capstone'):
         try: __import__(m)
-        except Exception: bad.append('Python 包 %s：%s -m pip install pillow numpy lz4 capstone' % (m, PY))
+        except Exception: bad.append('Python 包 %s：%s -m pip install %s' % (m, PY, ' '.join('%s==%s' % (n, pack_tools.PINS[n]) for n in pack_tools.PIP)))
     dotnet = None
     if not xlate_prebuilt(z):
         dotnet = shutil.which('dotnet') or (os.path.expanduser('~/.dotnet/dotnet') if os.path.exists(os.path.expanduser('~/.dotnet/dotnet')) else None)
@@ -160,33 +193,31 @@ def main():
     game = game_layout(game)
     P = open(os.path.join(DM, 'PRODUCT')).readline().strip()
     z = open_shell_tools(shell, P) if shell else None
-    dotnet = check_env(game, z)
+    dotnet = check_env(game, z); odd_tools = report_tools(dotnet)
     romfs = os.path.join(game, 'RomFS'); stage = os.path.join(ROOT, 'build', 'pack', T); shutil.rmtree(stage, ignore_errors=True); os.makedirs(stage)
     final = os.path.join(dst, 'android') if T == 'android' else os.path.join(dst, 'harmony', 'dm')
     say('产物代号 %s；做好的文件夹放在 %s' % (P, final))
 
     # 一、改写游戏程序（安卓 / 鸿蒙目标）
     # 1. Rewrite the game program (Android / HarmonyOS target)
-    out = os.path.join(ROOT, 'build', 'cache', 'dm', 'out', P + '-' + T); os.makedirs(out, exist_ok=True)
+    out = os.path.join(ROOT, 'build', 'cache', 'dm', 'out', P + '-' + T); settings = {'DM_TARGET': T, 'DM_RULESET': 'touch-run-v4'}
     def patch():
-        for m in MODS: run([PY, os.path.join(HERE, 'patch_nso.py'), os.path.join(game, 'ExeFS', m), out, m], env={'DM_TARGET': T, 'DM_RULESET': 'touch-run-v4'},
+        for m in MODS: run([PY, os.path.join(HERE, 'patch_nso.py'), os.path.join(game, 'ExeFS', m), out, m], env=settings,
                            log=os.path.join(out, m + '.patch.log'), what='改写 ' + m)
-    # 做过的标准：产物齐，且产物记下的改写器指纹（build_src.sha256）就是这份源码的 patch_nso.py——改写器更新过（产物代号可能没变）就重做
-    # Done means: the products are complete and the rewriter fingerprint they record (build_src.sha256) is this source's patch_nso.py -- redo it when the rewriter was updated (the product code may not have changed)
-    src = hashlib.sha256(open(os.path.join(HERE, 'patch_nso.py'), 'rb').read()).hexdigest()
-    def patched():
-        try: rec = open(os.path.join(out, 'build_src.sha256')).read().split()[0]
-        except (OSError, IndexError): return False
-        return rec == src and all(os.path.isfile(os.path.join(out, m + '.patched.bin')) and os.path.isfile(os.path.join(out, m + '.gates.tsv')) for m in MODS)
-    step('改写游戏程序', patched, patch)
+    # The key covers everything patch_nso.py reads: the game program, its own sources, the address tables of newer game versions, the optional boot block list
+    rewriter = [os.path.join(HERE, f) for f in ('patch_nso.py', 'port_addr.py')] + sorted(glob.glob(os.path.join(DM, 'host', 'dm_port_*.h')) + glob.glob(os.path.join(DM, 'data', 'bootlist_*.tsv')))
+    key = inputs_key([os.path.join(game, 'ExeFS', m) for m in MODS] + rewriter, settings, os.environ.get('DM_PRIVATE_GATES'), pack_tools.package('capstone'), pack_tools.package('lz4'))
+    keyed_step('改写游戏程序', out, key, lambda: all(os.path.isfile(os.path.join(out, m + x)) for m in MODS for x in ('.patched.bin', '.gates.tsv')), patch)
     os.makedirs(os.path.join(stage, 'out'))
     for f in sorted(os.listdir(out)):
         if not f.endswith('.log'): shutil.copyfile(os.path.join(out, f), os.path.join(stage, 'out', f))
 
     # 二、界面素材、技能图标索引与几张数据表
     # 2. UI art, the skill icon index and a few data tables
-    say('从游戏文件生成界面素材（输入没变会自己跳过）')
-    run([PY, os.path.join(IOS, 'tools', 'gen_assets.py'), romfs], cwd=IOS, env={'DM_ROMFS_SRC': romfs}, log=os.path.join(stage, 'gen_assets.log'), what='生成界面素材')
+    say('从游戏文件生成界面素材')
+    # Always made fresh, in the staging folder. In dm/ios/Gen gen_assets.py would skip itself, and it doesn't notice another Pillow, ui_text.tsv or texture code
+    art = os.path.join(stage, 'art'); art_env = {'DM_ROMFS_SRC': romfs, 'DM_GEN_ASSETS': art}
+    run([PY, os.path.join(IOS, 'tools', 'gen_assets.py'), romfs], cwd=IOS, env=art_env, log=os.path.join(stage, 'gen_assets.log'), what='生成界面素材')
     gen = os.path.join(stage, 'gen'); os.makedirs(gen)
     run([PY, os.path.join(IOS, 'tools', 'native_art', 'generate.py'), romfs, '--output-dir', gen], what='生成技能图标')
     for name, gen_py in (('dm_vault_tab.h', 'gen_vault_table.py'), ('dm_hud_exp.h', 'gen_hud_exp.py')):
@@ -199,9 +230,9 @@ def main():
     say('生成覆盖层')
     # 安卓没有 iCloud（自定义页那一行只有 iOS / Mac 的 cloud_ios.m 读）：DM_OVERLAY_NO_ICLOUD=1 让 touch_layout.py 不出这一行
     # Android has no iCloud (only iOS / Mac cloud_ios.m reads that Custom page row): DM_OVERLAY_NO_ICLOUD=1 makes touch_layout.py leave the row out
-    run([PY, os.path.join(IOS, 'tools', 'gen_romfs_overlay.py'), romfs, os.path.join(stage, 'overlay')], cwd=IOS, env=dict({'DM_ROMFS_SRC': romfs}, **({'DM_OVERLAY_NO_ICLOUD': '1'} if T == 'android' else {})), log=os.path.join(stage, 'gen_overlay.log'), what='生成覆盖层')
+    run([PY, os.path.join(IOS, 'tools', 'gen_romfs_overlay.py'), romfs, os.path.join(stage, 'overlay')], cwd=IOS, env=dict(art_env, **({'DM_OVERLAY_NO_ICLOUD': '1'} if T == 'android' else {})), log=os.path.join(stage, 'gen_overlay.log'), what='生成覆盖层')
     sys.path.insert(0, os.path.join(DM, 'android', 'tools')); import stage_touch_assets
-    hud = os.path.join(IOS, 'Gen', 'assets', 'NativeHUD', 'v4', 'hud_v4_ui')
+    hud = os.path.join(art, 'NativeHUD', 'v4', 'hud_v4_ui')
     stage_touch_assets.stage(os.path.join(gen, 'TouchArt'), hud, os.path.join(stage, 'overlay'))
     if T == 'ohos':   # 鸿蒙前端从 ui-art/ 取技能键标签与技能剪影（剪影是彩色原图，银灰在绘制时做，同 iOS） | the HarmonyOS front end takes the skill-button labels and skill silhouettes from ui-art/ (the silhouettes are the colour originals; the silver is applied when drawing, as on iOS)
         os.makedirs(os.path.join(stage, 'ui-art'))
@@ -213,14 +244,19 @@ def main():
     # 4. Shaders: get the packages → translation tool → translate into the bundles Vulkan uses; then add the 4 query kernels (written by the project, compiled here)
     packs = os.path.join(ROOT, 'build', 'cache', 'dm', 'dmsh')
     def get_packs():
-        os.makedirs(packs, exist_ok=True); e = {'DMX_ROOT': os.path.join(romfs, 'data')}
+        e = {'DMX_ROOT': os.path.join(romfs, 'data')}
         for line in run([PY, os.path.join(HERE, 'dmx.py'), 'list', 'data:data/hd/shaders/*.bin'], env=e, what='列着色器包').splitlines():
             p = line.split('\t')[0]
             if p: run([PY, os.path.join(HERE, 'dmx.py'), 'get', p, os.path.join(packs, os.path.basename(p))], env=e, what='取着色器包 ' + p)
-    step('取着色器包（162 个）', lambda: os.path.isdir(packs) and len(os.listdir(packs)) == 162, get_packs)
+    # The manifest holds the MD5 of every file in the archives, and dmx.py checks it when it takes a file out. So the manifest stands for the 5.6 GB behind it
+    keyed_step('取着色器包（162 个）', packs, inputs_key([os.path.join(romfs, 'data', 'build_manifest.psv'), os.path.join(HERE, 'dmx.py')]), lambda: len(os.listdir(packs)) == 162, get_packs)
     xl = os.path.join(ROOT, 'build', 'gfx', 'dmsh_xlate'); exe = os.path.join(xl, 'dmsh_xlate.exe' if os.name == 'nt' else 'dmsh_xlate')
-    step('编译着色器翻译工具', lambda: os.path.isfile(exe) and xlate_ready(xl, z),
-         lambda: place_xlate(xl, z) or run([dotnet, 'publish', os.path.join(GT, 'dmsh_xlate'), '-c', 'Release', '-o', xl, '-v', 'quiet'], what='编译着色器翻译工具'))
+    if xlate_prebuilt(z): step('编译着色器翻译工具', lambda: os.path.isfile(exe) and xlate_ready(xl, z), lambda: place_xlate(xl, z))
+    else:
+        sources = sorted(os.path.join(d, f) for top in (os.path.join(GT, 'dmsh_xlate'), os.path.join(DM, 'third_party', 'ryujinx')) for d, _, fs in os.walk(top) for f in fs
+                         if not {'bin', 'obj'} & set(os.path.relpath(d, top).split(os.sep)))
+        keyed_step('编译着色器翻译工具', xl, inputs_key(sources, subprocess.run([dotnet, '--version'], stdout=subprocess.PIPE).stdout), lambda: os.path.isfile(exe),
+                   lambda: run([dotnet, 'publish', os.path.join(GT, 'dmsh_xlate'), '-c', 'Release', '-o', xl, '-v', 'quiet'], what='编译着色器翻译工具'))
     sh = os.path.join(stage, 'shaders'); t0 = time.time(); say('翻译全部着色器（约 2 分钟）')
     run([PY, os.path.join(GT, 'dmsh_vk.py'), packs, sh], env={'XLATE': exe, 'MAIN': os.path.join(game, 'ExeFS', 'main'), 'WORK': stage}, log=os.path.join(stage, 'shaders.log'), what='翻译着色器')
     q = os.path.join(stage, 'queries'); run([PY, os.path.join(GT, 'pack_builtin_queries.py'), '--output', q], what='编查询核')
@@ -251,6 +287,8 @@ def main():
                         '打开应用按提示选「D2R Mobile」导入。这里面有游戏内容，请只自己用' % (final, size / 1048576, os.path.join(romfs, 'data')))
     else: say('好了：%s（%.0f MB）。把这个 android 文件夹整个拷到手机的 Download/S2X/D2R Mobile/ 下（游戏资源放在同一处的 data 文件夹：%s 整个拷过去），'
               '打开 App 会自己导入。这里面有游戏内容，请只自己用' % (final, size / 1048576, os.path.join(romfs, 'data')))
+
+    if odd_tools: say('This pack was made with other tool versions than pinned, so some files may differ from other builds:\n  ' + '\n  '.join(odd_tools))
 
 
 if __name__ == '__main__': main()

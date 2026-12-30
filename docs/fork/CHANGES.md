@@ -31,6 +31,9 @@ Everything this fork changed compared with [jhaizhou-ops/d2r-mobile](https://git
 
 | Date | Change |
 |---|---|
+| 2026-12-30 | Import pack: a work folder that has built one game version no longer hands its old program and shaders to a pack for the other. Same for a changed translator or Pillow. The pack itself is unchanged, no new one is needed ([phase 0](plans/on-device-build.md#phase-0-done-2026-12-30)) |
+| 2026-12-30 | Import pack: tool versions are pinned in `dm/tools/pack_tools.py`, and the build names what differs. `dm/tools/pack_list.py` lists a pack's files with SHA-256 and compares two packs. Two clean builds are identical, for 1.0.34 and for 1.0.35 |
+| 2026-12-30 | `scripts/check.sh` also tests the pack cache and the pack list: 43 parts |
 | 2026-12-30 | `scripts/check.sh` also runs the two frame pacing tests: 41 parts |
 | 2026-12-29 | `scripts/bench.sh` takes one measurement on a connected device, `scripts/perf_report.py` prints the difference with its standard error |
 

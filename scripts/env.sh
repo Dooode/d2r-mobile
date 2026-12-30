@@ -22,7 +22,7 @@ dm_env_missing() {
   [ -d "$ANDROID_HOME/ndk/29.0.14206865" ] || { echo "missing NDK:          sdkmanager 'ndk;29.0.14206865'"; bad=1; }
   [ -d "$ANDROID_HOME/platforms/android-36" ] || { echo "missing SDK platform: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'cmake;3.31.6' platform-tools"; bad=1; }
   command -v gradle >/dev/null || { echo "missing Gradle 9.8.1: unpack it to $DM_ROOT/tools/gradle-9.8.1"; bad=1; }
-  "$DM_PYTHON" -c 'import PIL, numpy, lz4, capstone, unicorn' 2>/dev/null || { echo "missing Python packages: python3.12 -m venv $DM_ROOT/build/cache/dm/venv, then pip install pillow numpy lz4 capstone unicorn"; bad=1; }
+  "$DM_PYTHON" -c 'import PIL, numpy, lz4, capstone, unicorn' 2>/dev/null || { echo "missing Python packages: python3.12 -m venv $DM_ROOT/build/cache/dm/venv, then $DM_ROOT/build/cache/dm/venv/bin/python -m pip install \$(python3 dm/tools/pack_tools.py --pip)"; bad=1; }
   [ -f "$DM_ROOT/data/switch/3.3.94012/Update/RomFS/data/build_manifest.psv" ] || { echo "missing game files:   $DM_ROOT/data/switch/3.3.94012/Update (attach the drive it links to)"; bad=1; }
   return $bad
 }
