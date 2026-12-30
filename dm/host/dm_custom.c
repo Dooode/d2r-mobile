@@ -13,6 +13,7 @@
 #include "dm_fps_options.h"
 #include "dm_has_character.h"
 #include "dm_companion.h"
+#include "dm_rumble.h"
 #include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -58,7 +59,7 @@ static const struct { const char *key; uint8_t def, n, flags; } k_row[] = {
     { "quick_restart", 0, 0, F_PRESET },  // the pause menu's button: dm_extras_ui_pump below, dm_cursor.c
     { "runeword", 0, 0, F_PRESET },       // the list of runewords an item can become (dm_runeword.c)
     { "second_screen", 1, 0, 0 },         // map, belt and portal on a second screen (dm_companion.c). On: it shows what the game shows
-    { "rumble", 3, 4, F_LATER },          // vibration strength: 0 off, 1 light, 2 medium, 3 strong as today (docs/fork/plans/vibration.md)
+    { "rumble", 3, 4, 0 },                // vibration strength, combat and loot: 0 off, 1 light, 2 medium, 3 strong (dm_rumble.c, touch_android.c)
     { "driver", 0, 2, F_RESTART | F_LATER },   // 0 the device's graphics driver, 1 the player's own (docs/fork/plans/drivers.md)
 };
 // The languages in the order of the page, as stored: 0 Chinese, 1 English, 2 Spanish, 4 Korean, 5 Portuguese (touch_layout.py _LANG_VALUES). 3 was Russian, which this fork no longer has:
@@ -125,6 +126,7 @@ static void apply_value(int i, int v) {
     else if (!strcmp(k, "q3d")) dm_3d_quality_mode_set(v);
     else if (!strcmp(k, "scale3d")) dm_3d_scale_level_set(v);
     else if (!strcmp(k, "second_screen")) dm_companion_want(v);
+    else if (!strcmp(k, "rumble")) dm_rumble_strength(v);
 }
 static void save(void);
 static void load_once(void) {
@@ -188,7 +190,7 @@ static int offered(int i, int v) { return i == PRESET ? v != PS_MIX || g_mix_ok 
 static int step_to(int i, int d) { int n = count_of(i), v = shown(i); do v = (v + d + n) % n; while (!offered(i, v)); return v; }
 static void change(int i, int to) {      // the player set row i to the shown value `to`
     if (i == PRESET) for (int k = 0; k < NK; k++) { if (k_row[k].flags & F_PRESET) atomic_store(&g_pend[k], to == PS_MIX ? g_mix[k] : to == PS_ALL); }
-    else { atomic_store(&g_pend[i], to_stored(i, to)); if (k_row[i].flags & F_PRESET) remember_mix(); }
+    else { atomic_store(&g_pend[i], to_stored(i, to)); if (k_row[i].flags & F_PRESET) remember_mix(); if (!strcmp(k_row[i].key, "rumble")) dm_rumble_try(to); }
     LOG("custom: %s -> %d (not applied yet)", i == PRESET ? "preset" : k_row[i].key, i == PRESET ? to : to_stored(i, to));
 }
 static int waits_restart(int i) {

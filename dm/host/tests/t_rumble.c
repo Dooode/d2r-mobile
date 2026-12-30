@@ -61,7 +61,19 @@ int main(void) {
     // Values the game never sends must not start the motor or go out of range
     { result r = { 0 }; float bad[4] = { 1, NAN, 1, NAN }; clock_ns += FRAME; dm_rumble_send(bad); look(&r, 0); CHECK(!r.starts, "NaN started it");
       float big[4] = { 1, 1e9f, 1, 1e9f }; clock_ns += FRAME; dm_rumble_send(big); look(&r, 0); CHECK(r.first == 255, "%d", r.first); }
+    // "Vibration Strength". What is sent for being hit, an own hit, light damage and a cast: more with each setting, never less than a motor needs
+    { static const int want[4][4] = { { 0, 0, 0, 0 }, { 104, 78, 58, 55 }, { 169, 117, 76, 71 }, { 255, 169, 100, 93 } };
+      for (int s = 0; s < 4; s++) { dm_rumble_strength(s); clock_ns += 60 * FRAME; dm_rumble_step(clock_ns);
+        result r[4] = { play(.15f, .2f, 1, 0, 0), play(.10f, 0, 0, 1, 0), play(.12f, .2f, .28f, 0, 0), play(.10f, .10f, .25f, .2f, 0) };
+        for (int k = 0; k < 4; k++) { CHECK(r[k].peak == want[s][k], "setting %d, rumble %d: %d", s, k, r[k].peak); CHECK(r[k].stops == (s > 0) && (!s || r[k].last >= 40), "setting %d, rumble %d: %d stops, last %d", s, k, r[k].stops, r[k].last); } } }
+    // Turned off, and up again, in the middle of a rumble
+    { result r = { 0 }; dm_rumble_strength(1); for (int f = 0; f < 30; f++) { if (f == 10) dm_rumble_strength(0); if (f == 20) dm_rumble_strength(3); game_send(1, 0); look(&r, 0); clock_ns += FRAME; }
+      CHECK(r.first == 104 && r.stops == 1 && r.last == 255, "%d, %d stops, %d", r.first, r.stops, r.last); clock_ns += 60 * FRAME; dm_rumble_step(clock_ns); }
+    // The sample while the player chooses, without a word from the game: each value at once, about 0.2 s, and off is silent
+    { result r = { 0 }; uint64_t t0 = clock_ns; dm_rumble_try(1); look(&r, t0); CHECK(r.first == 104, "%d", r.first); clock_ns += 3 * FRAME; dm_rumble_try(2); look(&r, t0); CHECK(r.last == 169, "%d", r.last);
+      t0 = clock_ns; for (int f = 0; f < 60; f++) { clock_ns += FRAME; look(&r, t0); } CHECK(r.stops == 1 && r.stop_ms > 150 && r.stop_ms < 220 && r.starts == 2, "%d stops after %.0f ms, %d starts", r.stops, r.stop_ms, r.starts);
+      dm_rumble_try(3); look(&r, t0); clock_ns += FRAME; dm_rumble_try(0); look(&r, t0); CHECK(r.last == 255 && r.stops == 2, "%d, %d stops", r.last, r.stops); clock_ns += 60 * FRAME; look(&r, t0); CHECK(r.starts == 3 && r.stops == 2, "%d %d", r.starts, r.stops); }
     if (fails) return 1;
-    puts("RUMBLE OK: hits, damage, casts, fade-out, long rumble, switched off, bad values");
+    puts("RUMBLE OK: hits, damage, casts, fade-out, long rumble, switched off, bad values, four strengths, the sample");
     return 0;
 }

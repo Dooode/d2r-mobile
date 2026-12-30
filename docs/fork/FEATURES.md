@@ -60,7 +60,7 @@ Unless the last column says otherwise, an extra was built by [jhaizhou-ops](http
 ## Always there, and not in the original
 
 - **More storage.** The stash is 14 columns wide, with 5 personal and 5 shared pages, the Trove, the Pouch and a Chronicle stash with a place for every Unique and Set item. It has no switch: the original has no place for what is in there, so turning it off could put your items out of reach. By jhaizhou-ops, with fixes by [vertanom, 152](https://github.com/jhaizhou-ops/d2r-mobile/pull/152), [n2ray, 158](https://github.com/jhaizhou-ops/d2r-mobile/pull/158) and [rhotov, 200](https://github.com/jhaizhou-ops/d2r-mobile/pull/200).
-- **What brings the game to a handheld:** touch controls, controller layouts, frame rate and resolution settings, vibration in combat, saving when you leave the app, export and import of saves.
+- **What brings the game to a handheld:** touch controls, controller layouts, frame rate and resolution settings, vibration in combat with a strength you choose, saving when you leave the app, export and import of saves.
 
 ## For everything new
 
