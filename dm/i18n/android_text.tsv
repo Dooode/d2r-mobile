@@ -163,3 +163,4 @@ dmLaunchFailSpace	可用空间用完了。腾出一些空间，再试一次。	T
 dmLaunchFailFiles	读不到游戏文件了。SD 卡插好了吗？	The game files can't be read any more. Is the SD card inserted?	Ya no se pueden leer los archivos del juego. ¿Está insertada la tarjeta SD?		Não é mais possível ler os arquivos do jogo. O cartão SD está inserido?		게임 파일을 읽을 수 없습니다. SD 카드가 삽입되어 있나요?	after an error
 dmLaunchFailError	出了错。	Something went wrong.	Algo salió mal.		Algo deu errado.		문제가 발생했습니다.	after an error
 dmLaunchAgain	再试一次	Try Again	Reintentar		Tentar de novo		다시 시도	after an error: button
+dmAndroidFilmSkip	按住屏幕或 A 键跳过	Hold the screen or A to skip	Mantén pulsada la pantalla o A para saltar		Segure a tela ou A para pular		화면이나 A 버튼을 길게 눌러 건너뛰기	over a cutscene

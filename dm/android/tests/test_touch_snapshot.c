@@ -15,7 +15,7 @@
 #include "dm/android/touch_android.c"
 #include "dm/ios/Sources/dm_touch_controls.c"
 
-_Static_assert(DM_ANDROID_TOUCH_DRAW_FLOATS == 185, "Review the Java/native ABI before changing this test");
+_Static_assert(DM_ANDROID_TOUCH_DRAW_FLOATS == 186, "Review the Java/native ABI before changing this test");
 enum { DRAW_JOY = 12, DRAW_SWAP = 13, DRAW_DIFF = 14, DRAW_PICK0 = 15 };
 static const char *case_name = "startup";
 static unsigned checks, cases;
@@ -71,6 +71,8 @@ int dm_swapskill_slot(int slot,int *charges) { (void)slot; *charges=0; return 0;
 int dm_ui_minimap_rect(float r[4]) { (void)r; return 0; }
 int dm_ui_map_is_full(void) { return 0; }
 int dm_cam_mode(void) { return 0; }
+static int test_film;
+int dm_movie_film(void) { return test_film; }
 int dm_cam_style(void) { return 0; }
 void dm_cam_tilt(float rad) { (void)rad; }
 void dm_cam_turn(float rad) { (void)rad; }
@@ -374,6 +376,23 @@ static void test_android_cancelled_latch(void) {
     REQUIRE((queue_sample() & DM_BTN_A)==0);
 }
 
+/* During a cutscene a finger is the A button and nothing else, and one that is still down when the film ends does nothing in the game. */
+static void test_android_film(void) {
+    fixture(0); float a[DM_ANDROID_TOUCH_DRAW_FLOATS]; dm_tc_target main=tc.layout.target[DM_TC_MAIN]; const int hint=DM_ANDROID_TOUCH_HUD+18;
+    read_twice(a); REQUIRE(a[hint]==0 && a[4+DM_TC_MAIN*5+3]!=0);
+    test_film=1; REQUIRE(queue_sample()==0); read_twice(a);
+    REQUIRE(a[hint]!=0); for (int i=0;i<23;++i) REQUIRE(a[4+i*5+3]==0);
+    test_clock_ns+=UINT64_C(6000000000); REQUIRE(queue_sample()==0); read_twice(a); REQUIRE(a[hint]==0);
+    dm_android_touch_event(0,2,tc.layout.joy_x,tc.layout.joy_y); REQUIRE(queue_sample()==DM_BTN_A && tc.buttons==0 && tc.joy_slot<0);
+    read_twice(a); REQUIRE(a[hint]!=0);
+    dm_android_touch_event(1,2,tc.layout.joy_x+40,tc.layout.joy_y); REQUIRE(queue_sample()==DM_BTN_A && tc.lx==0);
+    dm_android_touch_event(2,2,tc.layout.joy_x+40,tc.layout.joy_y); REQUIRE(queue_sample()==0);
+    dm_android_touch_event(0,0,main.x,main.y); REQUIRE(queue_sample()==DM_BTN_A);
+    test_film=0; REQUIRE(queue_sample()==0); dm_android_touch_event(1,0,main.x+1,main.y); REQUIRE(queue_sample()==0);
+    dm_android_touch_event(2,0,main.x,main.y); REQUIRE(queue_sample()==0); read_twice(a); REQUIRE(a[hint]==0);
+    dm_android_touch_event(0,0,main.x,main.y); REQUIRE((queue_sample()&DM_BTN_A)!=0);
+}
+
 /* 换组只在原位松手时触发；滑出去再回来的手势仍取消。
    Switching commits on release inside the original target; leaving and returning still cancels. */
 static void test_android_swap_release_cancel(void) {
@@ -491,6 +510,7 @@ int main(void) {
     run_case("android_queue_ten_short_taps", test_android_queue_ten_short_taps);
     run_case("android_focus_cancel", test_android_focus_cancel);
     run_case("android_cancelled_latch", test_android_cancelled_latch);
+    run_case("android_film", test_android_film);
     run_case("android_swap_release_cancel", test_android_swap_release_cancel);
     run_case("android_panel_observation", test_android_panel_observation);
     printf("RESULT PASS cases=%u assertions=%u; game_quick_taps_10_of_10=NOT_TESTED\n", cases, checks);

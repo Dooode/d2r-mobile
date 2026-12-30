@@ -57,6 +57,10 @@ static unsigned seen_world, seen_mouse, seen_tab, seen_use, seen_ident, seen_lon
    Only with the touch overlay (DM_ROMFS_OVERLAY): it turns character select into the keyboard-and-mouse page ("Play", "Create New" are tapped);
    without it the front end is the original controller page and keeps the navigation keys. */
 static int frontend, fe_slot = -1, fe_drag;
+/* A cutscene plays (hle_movie.c): there is nothing to tap, so a finger on the screen is the A button, and the game's own rule skips the film once
+   it has been held for most of a second. Such a finger does nothing else until it lifts, also when the film ends under it. */
+int dm_movie_film(void);
+static int film; static unsigned film_fingers; static double film_hint;
 static float fe_x0, fe_y0;
 /* 面板态的五个虚拟手柄圆钮：缺省不给（同 iOS front_ios.m navigationMode：点按 / 双击 / 拖放 / 点页签 / 面板外点按已全部替代）；DM_TOUCH_NAV_PAD=1 调试时叫回来
    The five virtual pad buttons in panel state: off by default (as iOS front_ios.m navigationMode: tap / double tap / drag / tab tap / tap outside
@@ -93,7 +97,7 @@ static void cancel_locked(void) {
     dm_tc_cancel_all(&tc);
     if (ui_drag) dm_ui_drag_end();
     ui_drag = 0;
-    fe_end_locked();
+    fe_end_locked(); film_fingers = 0;
     pulse_epoch = pulse_sample = resume_sample = 0;
     pulse_hold_start = 0;
     memset(direct,0,sizeof direct); selected_point=0; stat_next=skill_add_at=0; map_world_pending=0;
@@ -367,8 +371,11 @@ void dm_android_touch_step(uint64_t guest_now, uint64_t *buttons, int32_t *lx, i
     /* 批内锁存按手指归属；滑出取消只撤销该手指，保留其他手指的快按。
        Attribute batch latches to each finger; slide cancellation revokes only that finger's quick tap. */
     uint64_t latched[DM_TC_MAX_TOUCH] = {0};
+    if (film != dm_movie_film()) { film = !film; film_hint = film ? now_ns()/1e9 + 5 : 0; }
     while (head != tail) {
         touch_event e = queue[head++ % 1024];
+        if (film && e.phase == 0) { film_fingers |= 1u << e.slot; film_hint = now_ns()/1e9 + 3; continue; }
+        if (film_fingers >> e.slot & 1) { if (e.phase >= 2) film_fingers &= ~(1u << e.slot); continue; }
         if (frontend) { fe_event_locked(&e); continue; }
         if (direct_event(&e) || (e.phase==0 && direct_begin(&e))) continue;
         dm_tc_finger *f = &tc.finger[e.slot];
@@ -453,6 +460,7 @@ void dm_android_touch_step(uint64_t guest_now, uint64_t *buttons, int32_t *lx, i
     int active = 0; for (int i=0;i<DM_TC_MAX_TOUCH;++i) active |= tc.finger[i].active;
     dm_ui_hand_idle(!active && !tc.pulse_button && !dm_tc_pulse_pending(&tc) && !dm_cursor_pending() && !dm_ui_touch_active());
     *buttons |= tc.buttons;
+    if (film && film_fingers) *buttons |= DM_BTN_A;
     for (int i=0;i<DM_TC_MAX_TOUCH;++i) *buttons |= latched[i];
     if (!*lx && !*ly) { *lx = tc.lx; *ly = tc.ly; }
     if (!*rx && !*ry) { *rx = tc.rx; *ry = tc.ry; }
@@ -483,7 +491,7 @@ void dm_android_touch_layout(float out[DM_ANDROID_TOUCH_DRAW_FLOATS]) {
                 if (i>=14 && f->target==DM_TC_DIFF && hypotf(f->x-t.x,f->y-t.y)<=t.r) p[4]=1;
             }
         }
-        if (frontend) p[3]=0;   /* 前端页面不画控件（见 frontend） | No controls drawn on front-end pages (see frontend) */
+        if (frontend || film) p[3]=0;   /* 前端页面不画控件（见 frontend） | No controls drawn on front-end pages (see frontend) */
     }
     dm_tg_snapshot native; dm_touch_game_snapshot(&native);
     for (int i=0;i<6;++i) {
@@ -499,11 +507,12 @@ void dm_android_touch_layout(float out[DM_ANDROID_TOUCH_DRAW_FLOATS]) {
     }
     dm_hud_info h; dm_hud_get(&h);
     float *hud=out+DM_ANDROID_TOUCH_HUD;
-    hud[0]=!frontend && dm_hud_bar_visible(&h,tc.navigation_mode && !dm_tc_scene_dialog_only(&scene),hud_blocked>0);
+    hud[0]=!frontend && !film && dm_hud_bar_visible(&h,tc.navigation_mode && !dm_tc_scene_dialog_only(&scene),hud_blocked>0);
     hud[1]=h.level; hud[2]=h.exp_permille;
     for (int i=0;i<4;++i) hud[3+i]=h.belt[i];
     hud[7]=h.players; hud[8]=h.hp; hud[9]=h.hp_max; hud[10]=h.mp; hud[11]=h.mp_max;
     hud[12]=h.points; hud[13]=h.quest_unread; hud[14]=h.dead; hud[15]=tc.map_cancel_active;
     hud[16]=tc.lx; hud[17]=tc.ly;   /* 摇杆推量（−32767..32767），画摇杆头用，同 iOS DmTouchOverlay | stick deflection (−32767..32767) for drawing the thumb, as iOS DmTouchOverlay */
+    hud[18]=film && now_ns()/1e9<film_hint;   /* show how to skip the film: at its start and after a tap */
     pthread_mutex_unlock(&lock);
 }

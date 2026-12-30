@@ -97,6 +97,7 @@ set(ANDROID_SRCS
   ${CMAKE_CURRENT_SOURCE_DIR}/front_android.c
   ${CMAKE_CURRENT_SOURCE_DIR}/touch_android.c
   ${CMAKE_CURRENT_SOURCE_DIR}/vulkan_present.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/movie_android.c
   ${CMAKE_CURRENT_SOURCE_DIR}/compat/clonefile.c
   ${CMAKE_CURRENT_SOURCE_DIR}/compat/digest.c
   ${CMAKE_CURRENT_SOURCE_DIR}/compat/mach_thread.c
@@ -114,6 +115,8 @@ list(APPEND ANDROID_SRCS
   ${DM}/ios/Sources/dm_touch_game_bridge.c
   ${DM_GEN_DIR}/dm_touch_native_art.c)
 
+# The game's videos are decoded by Android (movie_android.c)
+set_source_files_properties(${HOST}/hle_movie.c PROPERTIES COMPILE_DEFINITIONS DM_MOVIE_ANDROID=1)
 add_library(dmcore STATIC ${HOST_SRCS} ${HLE_SRCS} ${GFX_SRCS} ${LIBDEFLATE_SRCS} ${ASM_SRCS} ${ANDROID_SRCS})
 list(REMOVE_DUPLICATES HOST_SRCS)
 target_include_directories(dmcore PUBLIC ${HOST} ${DM}/gfx/nvn/include ${CMAKE_CURRENT_SOURCE_DIR}/compat/include ${DM_GEN_DIR})
@@ -122,7 +125,7 @@ target_include_directories(dmcore PUBLIC ${DM}/ios/Sources)
 # Same optimization level as the Makefile (-O1 -g); dm_android_compat.h force-included; -fno-strict-aliasing matches the host's habit of reading and writing guest memory under Apple clang's default behaviour
 set(DM_CFLAGS -O1 -g -Wall -Wno-unused-function -fno-strict-aliasing -include ${CMAKE_CURRENT_SOURCE_DIR}/compat/include/dm_android_compat.h)
 target_compile_options(dmcore PUBLIC $<$<COMPILE_LANGUAGE:C>:${DM_CFLAGS} -std=gnu17>)
-target_link_libraries(dmcore PUBLIC dm_vulkan_engine aaudio android log m dl)
+target_link_libraries(dmcore PUBLIC dm_vulkan_engine aaudio android mediandk log m dl)
 
 # 命令行宿主：main.c 原样 | Command-line host: main.c as is
 add_executable(dmhost ${HOST}/main.c)

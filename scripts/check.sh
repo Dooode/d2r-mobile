@@ -56,6 +56,7 @@ run native_write_scan python3 dm/host/tests/native_write_scan.py dm/host
 run lifecycle c $A/tests/lifecycle_dispatch_test.c lifecycle
 run romfs_link c $A/tests/test_romfs_link.c romfs_link
 run debug_env c $A/tests/test_debug_env.c debug_env
+run webm c $A/tests/test_webm.c webm -fsanitize=address,undefined -fno-sanitize-recover=all
 run log_trim c $A/tests/test_log_trim.c log_trim
 run audio_reopen c $A/tests/test_audio_reopen.c audio_reopen -w -I$A/tests/fake_aaudio -Idm/host -lpthread
 run pin_policy c $A/tests/pin_policy_test.c pin_policy

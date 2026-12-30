@@ -1,4 +1,4 @@
-#ifndef DM_MOVIE_FFMPEG
+#if !defined DM_MOVIE_FFMPEG && !defined DM_MOVIE_ANDROID
 // 过场 / 背景视频剪口（movie:: = subsdk0 任天堂 movie 库；视频内容在复刻排除范围内，不解码、不出画面）。
 // 语义：每段视频按容器里的真实时长「空播」，时序与原版一致——一次性视频到时长走游戏自己的「播完」路径（按键跳过照常生效），
 // 循环视频（选角背景 logoloop）由游戏自己 SeekTo 回开头、按原时长空转。排除的是内容，状态机不剪。
@@ -307,12 +307,13 @@ HLE_FORCE("_ZNK5movie6Buffer4SizeEv", "过场空播：Buffer 长度", int, mv_Bu
 HLE_FORCE("_ZN5movie6Buffer8SetRangeEii", "过场空播：Buffer 设范围", void, mv_BufSetRange, mvbuf *b, int off, int size) { b->off = off; b->size = size; }
 HLE_FORCE("_ZN5movie6Buffer18SetDataAndCapacityEPvm", "过场空播：Buffer 设数据", void, mv_BufSetData, mvbuf *b, void *p, uint64_t cap) { b->data = p; b->cap = cap; b->off = b->size = 0; }
 #else
-/* Optional macOS VP8 -> NV12 through the original movie:: reader and vtables.
+/* VP8 -> NV12 through the original movie:: reader and vtables: on Android (movie_android.c), and optionally on macOS (FFmpeg).
    Based on main 3.3.94012: setup 0x8996d0, decode thread 0x899270,
    frame fetch 0x89a4b0. Audio, subtitles, clock, skip, and loops stay in the guest. */
 #include "hle.h"
 #include "dm_movie_decode.h"
 #include <errno.h>
+#include <unistd.h>
 
 #define ST_OK 0
 #define ST_EOS 0x2000
@@ -327,7 +328,7 @@ typedef struct {
     dm_movie_decode *decode;
     dm_movie_info info;
     void *in, *out;
-    int refs, started, eos;
+    int refs, started, eos, skip, film, showing;
     int64_t pts;
     uint64_t sequence;
     mvframe frames[MV_SLOTS];
@@ -338,6 +339,19 @@ static void (*movie_signal)(void *);
 static void (*movie_free)(void *, void *);
 static void *movie_user;
 static mvreal *movie(void *self) { return ((mvreal **)self)[1]; }
+/* Films on screen now, for the touch code: a held finger skips one. Repeating background videos (global/video/logoloop.webm) don't count. */
+static _Atomic int movie_films;
+int dm_movie_film(void) { return movie_films > 0; }
+static void movie_show(mvreal *m, int on) {   /* with movie_lock held */
+    on = on && m->film && !m->skip;
+    if (on != m->showing) { m->showing = on; movie_films += on ? 1 : -1; }
+}
+/* A video is never a reason to end the game. One that can't be read or decoded is over at once, by the same way as at its real end:
+   the reader reports the end of the file. The game goes on after it, as it did when every video was skipped. */
+static void movie_give_up(mvreal *m, const char *what, int r) {
+    if (!m->skip) LOG("Movie: %s (%d), the rest of this video is skipped", what, r);
+    m->skip = 1;
+}
 static int64_t movie_read(void *opaque, int64_t offset, void *buf, size_t count) {
     mvreal *m = opaque; void **vt = *(void ***)m->reader;
     return ((int64_t (*)(void *, void *, int64_t, void *, size_t))vt[3])(m->reader, m->handle, offset, buf, count);
@@ -368,6 +382,7 @@ static void movie_release(void *self) {
     pthread_mutex_lock(&movie_lock);
     if (movie_pending == m) movie_pending = NULL;
     if (--m->refs == 0) {
+        movie_show(m, 0);
         dm_movie_decode_close(m->decode);
         if (m->handle) {
             void **vt = *(void ***)m->reader;
@@ -394,14 +409,18 @@ static int movie_source(void *self, void **reader, const char *path) {
     if (!m) die("Movie: out of memory");
     m->reader = reader; m->refs = 1;
     void **vt = *(void ***)reader;
-    if (!(((uint32_t (*)(void *, const char *, void **))vt[2])(reader, path, &m->handle) & 1))
-        die("Movie: cannot open %s", path);
-    char error[160];
-    m->decode = dm_movie_decode_open(movie_read, m, &m->info, error, sizeof error);
-    if (!m->decode) die("Movie: %s: %s", path, error);
+    char error[160] = "file not found";
+    static int off = -1; if (off < 0) { const char *e = getenv("DM_MOVIE_SKIP"); off = e && e[0] == '1'; }   /* DM_MOVIE_SKIP=1: skip every video */
+    if (!off && ((uint32_t (*)(void *, const char *, void **))vt[2])(reader, path, &m->handle) & 1)
+        m->decode = dm_movie_decode_open(movie_read, m, &m->info, error, sizeof error);
+    if (!m->decode) {
+        LOG("Movie: %s is skipped: %s", path, off ? "DM_MOVIE_SKIP" : error);
+        m->skip = 1; m->info = (dm_movie_info){1280, 720, 100000};
+    }
+    m->film = !strstr(path, "loop");
     ((void **)self)[1] = m;
     pthread_mutex_lock(&movie_lock); movie_pending = m; pthread_mutex_unlock(&movie_lock);
-    LOG("VP8 movie: %s, %d×%d, %.3f s", path, m->info.width, m->info.height, m->info.duration_us / 1e6);
+    if (!m->skip) LOG("VP8 movie: %s, %d×%d, %.3f s", path, m->info.width, m->info.height, m->info.duration_us / 1e6);
     return ST_OK;
 }
 static int movie_tracks(void *self, int *count) { (void)self; *count = 1; return ST_OK; }
@@ -418,21 +437,22 @@ static int movie_select(void *self, int index) { (void)self; return index ? ST_T
 static int movie_seek(void *self, int64_t pts) {
     mvreal *m = movie(self);
     pthread_mutex_lock(&movie_lock);
-    int r = dm_movie_decode_seek(m->decode, pts);
+    int r = m->skip ? 0 : dm_movie_decode_seek(m->decode, pts);
+    if (r < 0) movie_give_up(m, "seek failed", r);
     m->eos = 0; m->pts = pts;
     movie_wake_input(m);
     pthread_mutex_unlock(&movie_lock);
-    if (r < 0) die("Movie: seek failed (%d)", r);
     return ST_OK;
 }
 static int movie_read_packet(void *self, mvbuf *buf) {
     mvreal *m = movie(self); const uint8_t *data = NULL; int size = 0;
+    if (m->skip) usleep(100000);   /* a repeating video starts again at once: not faster than this */
     pthread_mutex_lock(&movie_lock);
-    int r = dm_movie_decode_read(m->decode, &data, &size, &m->pts);
+    int r = m->skip ? 0 : dm_movie_decode_read(m->decode, &data, &size, &m->pts);
+    if (r < 0) { movie_give_up(m, "WebM read failed", r); r = 0; data = NULL; size = 0; }
     if (!r) m->pts = m->info.duration_us;
     buf->data = (void *)data; buf->cap = (uint64_t)size; buf->off = 0; buf->size = size;
     pthread_mutex_unlock(&movie_lock);
-    if (r < 0) die("Movie: WebM read failed (%d)", r);
     return r ? ST_OK : ST_EOS;
 }
 static int movie_advance(void *self) { (void)self; return ST_OK; }
@@ -449,11 +469,12 @@ static int movie_start(void *self) {
     mvreal *m = movie(self);
     if (!movie_signal) movie_signal = guest_sym("_ZN2nn2os11SignalEventEPNS0_9EventTypeE");
     if (!movie_signal || !m->in || !m->out) die("Movie: missing guest events");
-    pthread_mutex_lock(&movie_lock); m->started = 1; movie_wake_input(m); pthread_mutex_unlock(&movie_lock);
+    pthread_mutex_lock(&movie_lock); m->started = 1; movie_show(m, 1); movie_wake_input(m); pthread_mutex_unlock(&movie_lock);
     return ST_OK;
 }
 static int movie_stop(void *self) {
-    pthread_mutex_lock(&movie_lock); movie(self)->started = 0; pthread_mutex_unlock(&movie_lock); return ST_OK;
+    mvreal *m = movie(self);
+    pthread_mutex_lock(&movie_lock); m->started = 0; movie_show(m, 0); pthread_mutex_unlock(&movie_lock); return ST_OK;
 }
 static int movie_input_index(void *self, int *index, int *remaining) {
     mvreal *m = movie(self);
@@ -469,11 +490,12 @@ static int movie_send(void *self, int index, int off, int size, int64_t pts, uns
     pthread_mutex_lock(&movie_lock);
     if (!m->started) { pthread_mutex_unlock(&movie_lock); return ST_TRY_AGAIN; }
     /* Loop restart submits an empty EOS buffer without flag 4. */
-    int r = size || (flags & 4) ? dm_movie_decode_send(m->decode, !!(flags & 4), movie_enqueue, m) : 0;
-    if (r >= 0 && (flags & 4)) { m->eos = 1; r = movie_enqueue(m, NULL, 0, m->info.duration_us); }
-    if (r >= 0) { movie_signal(m->out); movie_wake_input(m); }
+    int r = !m->skip && (size || (flags & 4)) ? dm_movie_decode_send(m->decode, !!(flags & 4), movie_enqueue, m) : 0;
+    if (r < 0) movie_give_up(m, "VP8 decode failed", r);
+    /* The game only sends while a frame is free, so the end always finds one, unless the decoder has just filled the last. */
+    if (flags & 4) { m->eos = 1; r = movie_enqueue(m, NULL, 0, m->info.duration_us); if (r < 0) die("Movie: no room for the end (%d)", r); }
+    movie_signal(m->out); movie_wake_input(m);
     pthread_mutex_unlock(&movie_lock);
-    if (r < 0) die("Movie: VP8 decode failed (%d)", r);
     return ST_OK;
 }
 static int movie_output_index(void *self, int *index, int64_t *pts, unsigned *flags, int *remaining) {

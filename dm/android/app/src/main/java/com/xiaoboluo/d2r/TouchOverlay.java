@@ -44,7 +44,7 @@ public final class TouchOverlay extends View {
     private static native void nativeView(float x, float y, float width, float height);
     private final float density;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private static final int GLYPHS=119, HUD=167, DRAW_FLOATS=185;
+    private static final int GLYPHS=119, HUD=167, DRAW_FLOATS=186;
     private final float[] layout = new float[DRAW_FLOATS];
     // 每个刷新周期比较完整绘图快照；坐标、可见性、按下状态与技能组任一变化才重画。
     // The native layout is checked once per refresh; the view redraws only when it differs from what was last drawn
@@ -107,7 +107,7 @@ public final class TouchOverlay extends View {
     private final Bitmap[] skillAtlases=new Bitmap[9], silAtlases=new Bitmap[9];
     private Bitmap mapArt, circleArt, socketArt;
     private final Paint bitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-    private final String lifeFormat, manaFormat, levelFormat, cancelLabel;
+    private final String lifeFormat, manaFormat, levelFormat, cancelLabel, skipFilm;
     private JSONObject hudUi;
     private float safeLeft, safeRight, safeBottom;
     private boolean running, inputEnabled;
@@ -120,7 +120,7 @@ public final class TouchOverlay extends View {
         gameLabels = labels == null ? new String[15] : labels.clone();
         this.menuLabels = menuLabels == null ? new String[5] : menuLabels.clone();
         lifeFormat=context.getString(R.string.dmHudLife); manaFormat=context.getString(R.string.dmHudMana);
-        levelFormat=context.getString(R.string.dmAndroidHudLevel); cancelLabel=context.getString(R.string.dmTcCancel);
+        levelFormat=context.getString(R.string.dmAndroidHudLevel); cancelLabel=context.getString(R.string.dmTcCancel); skipFilm=context.getString(R.string.dmAndroidFilmSkip);
         overlayRoot=new File(context.getFilesDir(),"dm/overlay");
         setWillNotDraw(false);
         setFocusable(false);
@@ -611,5 +611,7 @@ public final class TouchOverlay extends View {
             caption(canvas,text,x,y-ts*.6f,ts,held?1:.84f);
         }
         hud(canvas);
+        // In the black bar below a cutscene, where the subtitles don't reach
+        if (layout[HUD+18]!=0) caption(canvas,skipFilm,viewW()/2,viewH()*.93f,viewH()*.034f,.9f);
     }
 }

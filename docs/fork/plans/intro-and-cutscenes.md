@@ -4,7 +4,35 @@
 
 **Verdict:** all possible, and small. Do the cutscenes first: without a video decoder each logo is a 0.1 second blank.
 
+## State
+
+Steps 1 to 3 are built on `android/cutscenes` (2026-12-30), without a new pack and with the same `dm/PRODUCT`. The intro (steps 4 to 6) is not started.
+
+- **Step 1, with Android's decoder instead of FFmpeg.** `dm/android/movie_android.c` uses Android's own VP8 software decoder, so there is no LGPL library to ship. `dm/android/webm.h` reads the files. It read all 18 films of the player's files to the end: 1280×720, 30 pictures a second, one picture in every packet.
+- **Step 2.** A film that can't be read or decoded is skipped with a log line that starts with `Movie:`. `DM_MOVIE_SKIP=1` skips all of them, as before.
+- **Step 3.** During a film a finger on the screen counts as the A button. The game itself skips a film once A is held for 0.8 seconds, so touch and controller work the same way. A short hint shows this at the start and after a tap, because the pack removes the game's own text. The touch controls are hidden.
+
+Seen in the Android emulator, from the game's Cinematics window and inside a game: picture and colours right, subtitles, a short tap does nothing, holding the screen or A skips, and after Home and back the film goes on where it was. A 10-second film ended by itself after 10.3 seconds, and the game went on.
+
+To start a film without finishing an act, put these two lines into `files/dm/env` of the debug app; it plays 10 seconds after entering a game:
+
+```
+DM_UI_TAPS_AT=UnloadPanel:LoadScreenPanel
+DM_DBG_FE_SEND=10:MoviePlayerMessage:Play:data/hd/global/video/act2/act02start.webm
+```
+
+(`DM_DBG_FE_SEND` with `ProgressionMessage:PlayVideo` crashes the game: that message needs more than a name.)
+
+Open:
+
+- **On a device:** sound, sync, heat, and a real change of act. The emulator has no sound we can judge and is slow.
+- The Cinematics button in the main menu needs a pack built with `MOVIE_FFMPEG=1` (step 6). Until then the films only play where the story shows them.
+- The decoder's pictures are copied once on the processor. If a film stutters or heats, look there first.
+
 ## What happens today
+
+This describes the app before the steps above.
+
 
 - The game still asks for every video. The port answers "finished" after 0.1 seconds (`dm/host/hle_movie.c`, `MV_SKIP_NS`). A real decoder sits in the same file behind `DM_MOVIE_FFMPEG`; Android only lacks the FFmpeg libraries and the switch.
 - The player's files already contain the videos: 18 WebM files (VP8, 1280×720), 2.2 GB, inside the archives the app needs anyway. Nothing more to copy.
