@@ -47,6 +47,7 @@ Everything this fork changed compared with [jhaizhou-ops/d2r-mobile](https://git
 | 2026-12-30 | Vertex buffers that change together are bound in one call (upstream PR 360, moon). Nothing to see for a player; the gain is not measured yet, A/B target `vbbatch` |
 | 2026-12-30 | `scripts/cool.sh` keeps a handheld cool during tests: fan at full speed from 60 °C on, the game to the background at 77 °C, closed if that doesn't help. `scripts/bench.sh` starts it by itself and writes the temperatures into its report. Fan switched on and back on the Thor; the stop is only tested with invented readings. `scripts/check.sh`: 42 parts |
 | 2026-12-30 | `scripts/check.sh` also tests the folder search, the save lock, the links to the archives, and the controller navigation: 46 parts. Texts of the launch screens are in `dm/i18n/android_text.tsv`: unlike `ui_text.tsv`, a change there needs no new import pack |
+| 2026-12-30 | Roadmap with one plan per update, approved drafts of the launch screens and the second screen, a start page for new computers, and `scripts/test_build.py`, which keeps a matching app and packs ([roadmap](ROADMAP.md)) |
 | 2026-12-30 | `scripts/check.sh` also runs the two frame pacing tests: 41 parts |
 | 2026-12-29 | `scripts/bench.sh` takes one measurement on a connected device, `scripts/perf_report.py` prints the difference with its standard error |
 

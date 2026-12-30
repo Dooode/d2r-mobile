@@ -82,4 +82,4 @@ Left out, with the reason:
 
 ## After the five
 
-Look at what still costs most in `boot.log`, and search `docs/android-notes/` before trying anything: many ideas were already measured there. 351 stays out.
+Look at what still costs most in `boot.log`, and search `docs/android-notes/` before trying anything: many ideas were already measured there. 351 stays out. D2R-Rakanishu was compared on 2026-12-30 and has no speed change that we lack ([RAKANISHU.md](RAKANISHU.md#speed)).
