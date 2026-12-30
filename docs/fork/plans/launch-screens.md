@@ -8,7 +8,7 @@ Draft, approved 2026-12-30: [launcher-v2.html](../drafts/launcher-v2.html). The 
 
 Branch `android/launch-screens`. All tests pass, and every page was looked at in an Android emulator with stand-in files.
 
-**On the AYN Thor since 13:55,** in a test build together with save and sound and `android/late-frames`. Seen there: the logo on the upper screen and the controls on the lower one, version 1.0.35 found and ready 0.24 s after the start, one press of A starts the game with the saved character. The rest of the list below is open.
+**On the AYN Thor since 13:55, as 15f402c since 14:02,** in a test build together with save and sound and `android/late-frames`. Seen there: the logo on the upper screen and the controls on the lower one, version 1.0.35 found and ready 0.24 s after the start, one press of A starts the game with the saved character. Home and the icon bring the running game back. The rest of the list below is open.
 
 **Look:** the owner asked for the style of Blizzard's Diablo II site instead of the draft's fire: "DIABLO 2" in white, "MOBILE" in grey, on dark stone. Our own letters come from `dm/android/tools/gen_title.py`, the text is Alegreya Sans, which that site uses too. The site's heading font is Blizzard's and can't be in a public repository.
 
