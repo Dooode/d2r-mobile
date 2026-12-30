@@ -286,6 +286,9 @@ void membench(){
     vkDestroyCommandPool(device,pool,nullptr);
 }
 int has_window(void*){std::lock_guard<std::mutex> l(window_mutex);return desired!=nullptr;}
+// While the game saves on leaving, a frame without a window is dropped: waiting for a window here would stop the game and the save with it.
+bool drop_without_window=false;
+bool wait_window_or_drop(){std::unique_lock<std::mutex> lock(window_mutex);window_cv.wait(lock,[]{return desired!=nullptr||drop_without_window;});return desired!=nullptr;}
 void wait_window(){std::unique_lock<std::mutex> lock(window_mutex);window_cv.wait(lock,[]{return desired!=nullptr;});}
 bool window_changed(){std::lock_guard<std::mutex> lock(window_mutex);return !desired||generation!=active_generation;}
 void wait_window_change(uint64_t bad){std::unique_lock<std::mutex> lock(window_mutex);window_cv.wait(lock,[bad]{return generation!=bad;});}
@@ -312,7 +315,7 @@ int present(void*,void*,VkImage source,VkFormat source_format,uint32_t width,uin
         vlog("Present at the window size %dx%d (picture %dx%d keeps its aspect; marker gfx-present-native) result=%d",win_w,win_h,w,h,g);}
     // 后台等待释放UI锁；保留同一源帧，恢复并真正呈现后才返回成功。
     // Suspend without the UI lock; keep this source frame until it is presented.
-    wait_window();
+    if(!wait_window_or_drop()){usleep(16000);return VK_SUCCESS;}   // the display no longer paces the game, so sleep for about a frame
     VkResult r;
     if(!surface||window_changed()){
         if((r=vkQueueWaitIdle(queue)))return r;
@@ -409,6 +412,7 @@ int present(void*,void*,VkImage source,VkFormat source_format,uint32_t width,uin
 }
 }
 extern "C" void dm_android_vk_set_window(ANativeWindow *window){if(window)ANativeWindow_acquire(window);{std::lock_guard<std::mutex> l(window_mutex);if(desired)ANativeWindow_release(desired);desired=window;++generation;}window_cv.notify_all();}
+extern "C" void dm_android_vk_drop_without_window(int on){{std::lock_guard<std::mutex> l(window_mutex);drop_without_window=on!=0;}window_cv.notify_all();}
 extern "C" int dm_android_vk_has_window(){return has_window(nullptr);}
 extern "C" int dm_android_vk_initialize(const char *path,char *error,size_t bytes){
     if(path){std::string dir=path;size_t cut=dir.find_last_of('/');std::string base=cut==std::string::npos?dir:dir.substr(0,cut);

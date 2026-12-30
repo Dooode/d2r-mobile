@@ -36,6 +36,55 @@ static void *ui_resume(void *unused) {
     pthread_mutex_lock(&mock_mutex); post_finished = 1; pthread_cond_broadcast(&mock_changed); pthread_mutex_unlock(&mock_mutex);
     return NULL;
 }
+// Saving when the player leaves: before anything is suspended, once per leave, again after a failed try, never on the way back.
+static int save_calls, save_result, save_blocks, save_entered;
+static int save(void) {
+    pthread_mutex_lock(&mock_mutex);
+    assert(!graphics_paused && !audio_paused);   // the game must still run, or it cannot save
+    save_calls++; record(40); save_entered = 1; pthread_cond_broadcast(&mock_changed);
+    while (save_blocks) pthread_cond_wait(&mock_changed, &mock_mutex);
+    int r = save_result;
+    pthread_mutex_unlock(&mock_mutex);
+    return r;
+}
+static void settle(void) {
+    struct timespec until = deadline();
+    pthread_mutex_lock(&dispatcher.mutex);
+    while (dispatcher.completed != dispatcher.requested) assert(!pthread_cond_timedwait(&dispatcher.changed, &dispatcher.mutex, &until));
+    pthread_mutex_unlock(&dispatcher.mutex);
+}
+static int saves_after(int event) { int before = save_calls; dm_lifecycle_post(&dispatcher, event); settle(); return save_calls - before; }
+static void test_save(void) {
+    dm_lifecycle_ops ops = {focus, audio, graphics, save};
+    order_count = 0; surface_restored = 1; graphics_paused = audio_paused = 0; save_result = 1;
+    assert(!dm_lifecycle_start(&dispatcher, ops));
+    assert(saves_after(3) == 0);                            // start of the app
+    assert(saves_after(0) == 1 && saves_after(1) == 0);     // Home: paused, then stopped
+    assert(graphics_paused && audio_paused);
+    assert(saves_after(2) == 0 && saves_after(3) == 0 && !graphics_paused);
+    assert(saves_after(0) == 1 && saves_after(3) == 0);     // a dialog over the game, then back
+    save_result = 0;
+    assert(saves_after(0) == 1 && saves_after(1) == 1);     // the first try failed: one more before suspending
+    assert(saves_after(0) == 0);                            // suspended: the game can't save
+    save_result = 1;
+    saves_after(2); saves_after(3);
+    assert(saves_after(1) == 1);                            // stopped without a pause before it
+    saves_after(2); saves_after(3);
+
+    // The player is back before the save is done: nothing gets suspended
+    order_count = 0; save_entered = 0; save_blocks = 1;
+    dm_lifecycle_post(&dispatcher, 0); dm_lifecycle_post(&dispatcher, 1);
+    struct timespec until = deadline();
+    pthread_mutex_lock(&mock_mutex);
+    while (!save_entered) assert(!pthread_cond_timedwait(&mock_changed, &mock_mutex, &until));
+    pthread_mutex_unlock(&mock_mutex);
+    dm_lifecycle_post(&dispatcher, 2); dm_lifecycle_post(&dispatcher, 3);
+    pthread_mutex_lock(&mock_mutex); save_blocks = 0; pthread_cond_broadcast(&mock_changed); pthread_mutex_unlock(&mock_mutex);
+    settle();
+    for (int i = 0; i < order_count; i++) assert(order[i] != 31 && order[i] != 21);
+    assert(final_focus == 1);
+    dm_lifecycle_stop(&dispatcher);
+}
 int main(void) {
     dm_lifecycle_ops ops = {focus, audio, graphics};
     assert(!dm_lifecycle_start(&dispatcher, ops));
@@ -62,5 +111,6 @@ int main(void) {
     int resumed = -1;
     for (int i = 0; i < order_count; i++) if (order[i] == 30) resumed = i;
     assert(resumed >= 0 && resumed + 2 < order_count && order[resumed + 1] == 20 && order[resumed + 2] == 11);
+    test_save();
     return 0;
 }

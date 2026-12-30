@@ -301,26 +301,44 @@ static aaudio_data_callback_result_t aa_render(AAudioStream *st, void *ctx, void
     render(ctx, data, (uint32_t)frames * (uint32_t)AAudioStream_getChannelCount(st) * 2u);
     return AAUDIO_CALLBACK_RESULT_CONTINUE;
 }
-static void *null_sink(void *p);
 static int au_open(aout *a);
+static void dev_close(aout *a);
+static void null_start(aout *a);
+static void null_stop(aout *a);
+static int dev_play(aout *a);
+#ifndef AA_RETRY_US
+#define AA_RETRY_US 1000000
+#endif
+#define AA_TRIES 20
+// Bring a lost output back: close the dead stream and open a new one. While the system is still switching devices (Bluetooth going away) opening can
+// fail, so keep trying for a while with the silent sink running. After that, the next return to the app tries again (dm_audio_suspend).
 static void *aa_reopen(void *p) {
     aout *a = p;
-    pthread_mutex_lock(&g_aos_lock);
-    if (a->au) {
-        int playing = !g_suspended && atomic_load_explicit(&a->state, memory_order_acquire) == STATE_STARTED;
-        AAudioStream_close(a->au); a->au = NULL;
-        if (au_open(a)) { LOG("【红】音频流断开后重开失败：这一路改用静音接收端（不出声）");
-                          if (playing) { atomic_store_explicit(&a->null_run, 1, memory_order_release); pthread_create(&a->null_th, NULL, null_sink, a); } }
-        else if (playing && AAudioStream_requestStart(a->au) != AAUDIO_OK) LOG("【红】音频流重开后启动失败");
-        else LOG("audio：音频流断开（输出设备变化），已重开");
+    for (int i = 0; i < AA_TRIES; i++) {
+        if (i) usleep(AA_RETRY_US);
+        pthread_mutex_lock(&g_aos_lock);
+        int known = 0; for (int k = 0; k < AOMAX; k++) known |= g_aos[k] == a;   // the game may have closed (freed) it meanwhile
+        if (!known) { pthread_mutex_unlock(&g_aos_lock); return NULL; }
+        if (!i && a->au) dev_close(a);
+        int sink = atomic_load_explicit(&a->null_run, memory_order_acquire), done = 1;
+        // Stopped or in the background: starting it again opens a new stream
+        if (!g_suspended && atomic_load_explicit(&a->state, memory_order_acquire) == STATE_STARTED && (sink || !a->au)) {
+            if (sink) null_stop(a);
+            done = !dev_play(a);
+            if (!done) null_start(a);
+            if (done) LOG("audio: lost output is back (try %d)", i + 1);
+            else LOG("【红】audio: lost output could not be opened (try %d), silent for now", i + 1);
+        }
+        pthread_mutex_unlock(&g_aos_lock);
+        if (done) return NULL;
     }
-    pthread_mutex_unlock(&g_aos_lock);
     return NULL;
 }
+static void aa_reopen_start(aout *a) { pthread_t th; if (!pthread_create(&th, NULL, aa_reopen, a)) pthread_detach(th); }
 static void aa_error(AAudioStream *st, void *ctx, aaudio_result_t err) {
     (void)st;
     if (err != AAUDIO_ERROR_DISCONNECTED) { LOG("【红】音频流错误 %d（%s）", (int)err, AAudio_convertResultToText(err)); return; }
-    pthread_t th; if (!pthread_create(&th, NULL, aa_reopen, ctx)) pthread_detach(th);
+    aa_reopen_start(ctx);
 }
 static int au_open(aout *a) {   // 0 = 声卡开好了；-1 = 开不了（a->au 置空，调用方走静音接收端） | 0 = the sound card is open; -1 = it cannot be opened (a->au set to null, the caller uses the silent sink)
     a->mix = a->ch == 6; if (a->mix && !a->mixbuf) a->mixbuf = malloc(MIXMAX * 12);   // 5.1：我们自己下混，声卡只收双声道 | 5.1: we downmix ourselves, the sound card only takes stereo
@@ -370,6 +388,19 @@ static void *null_sink(void *p) {
     return NULL;
 }
 static int real_audio(void) { const char *e = getenv("DM_AUDIO"); return e ? atoi(e) != 0 : DM_PHONE; }
+static void null_start(aout *a) { atomic_store_explicit(&a->null_run, 1, memory_order_release); pthread_create(&a->null_th, NULL, null_sink, a); }
+static void null_stop(aout *a) { atomic_store_explicit(&a->null_run, 0, memory_order_release); pthread_join(a->null_th, NULL); }
+// Play through the sound card: 0 = it plays, -1 = it doesn't and a->au is NULL. Opens the card when that failed before, and replaces a stream that
+// was lost while it stood still (it exists but doesn't start). The silent sink must not be running.
+static int dev_play(aout *a) {
+    for (int fresh = 0;;) {
+        if (!a->au) { if (!real_audio() || au_open(a)) return -1; fresh = 1; }
+        if (!dev_start(a)) return 0;
+        LOG("【红】audio: output did not start%s", fresh ? "" : ", opening a new one");
+        dev_close(a);
+        if (fresh) return -1;
+    }
+}
 
 // AudioOutParameter = { int32 sampleRate; uint16 channelCount; uint16 _r; ... }，0 = 系统默认（48 kHz / 2 声道）
 // AudioOutParameter = { int32 sampleRate; uint16 channelCount; uint16 _r; ... }, 0 = system default (48 kHz / 2 channels)
@@ -408,17 +439,19 @@ HLE_FORCE("_ZN2nn5audio13StartAudioOutEPNS0_8AudioOutE", "开始播放", Result,
     aout *a = ao(g);
     pthread_mutex_lock(&a->m); int was = atomic_load_explicit(&a->state, memory_order_relaxed); atomic_store_explicit(&a->state, STATE_STARTED, memory_order_release); pthread_mutex_unlock(&a->m);
     if (was == STATE_STARTED) return RES_OK;
-    if (a->au && !g_suspended && dev_start(a)) { LOG("【红】声卡启动失败：这一路改用静音接收端（不出声）"); dev_close(a); }
-    if (!a->au || g_suspended) { atomic_store_explicit(&a->null_run, 1, memory_order_release); pthread_create(&a->null_th, NULL, null_sink, a); }
+    pthread_mutex_lock(&g_aos_lock);
+    if (g_suspended || dev_play(a)) null_start(a);
+    pthread_mutex_unlock(&g_aos_lock);
     return RES_OK;
 }
 HLE_FORCE("_ZN2nn5audio12StopAudioOutEPNS0_8AudioOutE", "停止播放", void, h_au_Stop, void *g) {
     aout *a = ao(g);
     pthread_mutex_lock(&a->m); int was = atomic_load_explicit(&a->state, memory_order_relaxed); atomic_store_explicit(&a->state, STATE_STOPPED, memory_order_release); pthread_mutex_unlock(&a->m);
     if (was != STATE_STARTED) return;
-    pthread_mutex_lock(&g_aos_lock); int susp = g_suspended; pthread_mutex_unlock(&g_aos_lock);
-    if (a->au && !susp) dev_stop(a);
-    else { atomic_store_explicit(&a->null_run, 0, memory_order_release); pthread_join(a->null_th, NULL); }   // 静音接收端（含暂停期间接手的） | Silent sink (including one that took over during suspension)
+    pthread_mutex_lock(&g_aos_lock);
+    if (atomic_load_explicit(&a->null_run, memory_order_acquire)) null_stop(a);   // 静音接收端（含暂停期间接手的） | Silent sink (including one that took over during suspension)
+    else if (a->au) dev_stop(a);
+    pthread_mutex_unlock(&g_aos_lock);
 }
 HLE_FORCE("_ZN2nn5audio13CloseAudioOutEPNS0_8AudioOutE", "关闭音频输出", void, h_au_Close, void *g) {
     h_au_Stop(g);
@@ -479,17 +512,25 @@ void dm_audio_suspend(int on) {
         g_suspended = on; int failed = 0;
         for (int i = 0; i < AOMAX; i++) {
             aout *a = g_aos[i];
-            if (!a || !a->au || atomic_load_explicit(&a->state, memory_order_acquire) != STATE_STARTED) continue;
+            if (!a || atomic_load_explicit(&a->state, memory_order_acquire) != STATE_STARTED) continue;
+            int sink = atomic_load_explicit(&a->null_run, memory_order_acquire);
             // 暂停期间改由静音接收端按实时消耗：否则缓冲不再释放，FMOD 输出线程永久等待、游戏音频节奏卡死（来电打断同理）
             // While suspended the silent sink consumes in real time instead: otherwise buffers are no longer released, the FMOD output thread waits forever and the game's audio pacing stalls (same for an incoming call interruption)
-            if (on) { dev_stop(a); atomic_store_explicit(&a->null_run, 1, memory_order_release); pthread_create(&a->null_th, NULL, null_sink, a); }
-            else { atomic_store_explicit(&a->null_run, 0, memory_order_release); pthread_join(a->null_th, NULL);
-                   int st = dev_start(a);
-                   if (st) {   // 会话还被别人占着（通话没挂就切回游戏、打断结束时人还在别的 App）：不致命，继续由静音接收端顶着，等下一次恢复再试 | The session is still held by someone else (switched back to the game with a call not yet hung up, or the user is still in another app when the interruption ends): not fatal, the silent sink keeps covering, and we retry at the next resume
-                       LOG("【红】声卡恢复失败（状态 %d）：保持静音接收端，等下次恢复重试", st);
-                       atomic_store_explicit(&a->null_run, 1, memory_order_release); pthread_create(&a->null_th, NULL, null_sink, a); failed = 1; } }
+            if (on) { if (!sink) { if (a->au) dev_stop(a); null_start(a); } }
+            // A stream without a sound card gets one here too: opening it may have failed earlier, or it was lost while the player was away
+            else if (sink && real_audio()) {
+                null_stop(a);
+                if (dev_play(a)) {   // 会话还被别人占着（通话没挂就切回游戏、打断结束时人还在别的 App）：不致命，继续由静音接收端顶着，等下一次恢复再试 | The session is still held by someone else (switched back to the game with a call not yet hung up, or the user is still in another app when the interruption ends): not fatal, the silent sink keeps covering, and we retry at the next resume
+                    LOG("【红】声卡恢复失败：保持静音接收端，等下次恢复重试");
+                    null_start(a); failed = 1;
+#ifdef __ANDROID__
+                    aa_reopen_start(a);   // and retry on its own for a while, the player may stay in the app
+#endif
+                } }
         }
+#ifndef __ANDROID__
         if (failed) g_suspended = 1;   // 没恢复成：状态留在「暂停」，下次调 0 会再试 | Resume did not succeed: the state stays "suspended", and the next call with 0 will retry
+#endif
         LOG("audio %s", on ? "暂停（切后台 / 被打断）" : failed ? "恢复未成" : "恢复（回前台 / 打断结束）");
     }
     pthread_mutex_unlock(&g_aos_lock);

@@ -9,6 +9,7 @@ typedef struct dm_lifecycle_ops {
     void (*focus)(int);
     void (*audio)(int);
     void (*graphics)(int);
+    int (*save)(void);   // optional: save the running game and wait for it; 1 = saved
 } dm_lifecycle_ops;
 
 typedef struct dm_lifecycle_dispatch {
@@ -18,18 +19,31 @@ typedef struct dm_lifecycle_dispatch {
     dm_lifecycle_ops ops;
     uint64_t requested, completed;
     int background, focus, stopping, started;
+    int leaving, returned;   // posted since the thread last looked: the player left (0 / 1), the player is back (3)
 } dm_lifecycle_dispatch;
 
 static void *dm_lifecycle_run(void *arg) {
     dm_lifecycle_dispatch *d = arg;
-    int applied_background = 0;
+    int applied_background = 0, saved = 0;
     for (;;) {
         pthread_mutex_lock(&d->mutex);
         while (!d->stopping && d->requested == d->completed) pthread_cond_wait(&d->changed, &d->mutex);
         if (d->stopping) { pthread_mutex_unlock(&d->mutex); return NULL; }
         uint64_t request = d->requested;
         int background = d->background, focus = d->focus;
+        if (d->returned) saved = 0;
+        // Once per leave, while the game still runs: Home posts 0 and then 1, and 1 only saves again when the first try failed.
+        int save = d->leaving && !saved && !applied_background && d->ops.save;
+        d->leaving = d->returned = 0;
         pthread_mutex_unlock(&d->mutex);
+
+        if (save) {
+            saved = d->ops.save();
+            pthread_mutex_lock(&d->mutex);
+            int newer = request != d->requested;
+            pthread_mutex_unlock(&d->mutex);
+            if (newer) continue;   // saving takes time: act on where the player is now, not on where they were
+        }
 
         // GPU挂起可等Surface；这个锁必须已经释放，UI才能继续提供新Surface和前台状态。
         // Graphics suspend can wait for a Surface; release this lock so UI can supply it and post foreground state.
@@ -70,6 +84,8 @@ static void dm_lifecycle_post(dm_lifecycle_dispatch *d, int event) {
     if (event == 1) d->background = 1;
     else if (event == 2 || event == 3) d->background = 0;
     d->focus = event == 1 ? 3 : event == 3 ? 1 : 2;
+    if (event == 3) { d->leaving = 0; d->returned = 1; }
+    else if (event != 2) d->leaving = 1;
     ++d->requested;
     pthread_cond_signal(&d->changed);
     pthread_mutex_unlock(&d->mutex);

@@ -44,6 +44,8 @@ run mode_scan python3 dm/host/tests/mode_scan.py dm
 run native_write_scan python3 dm/host/tests/native_write_scan.py dm/host
 run lifecycle c $A/tests/lifecycle_dispatch_test.c lifecycle
 run debug_env c $A/tests/test_debug_env.c debug_env
+run log_trim c $A/tests/test_log_trim.c log_trim
+run audio_reopen c $A/tests/test_audio_reopen.c audio_reopen -w -I$A/tests/fake_aaudio -Idm/host -lpthread
 run touch_assets python3 $A/tests/test_touch_assets.py
 run touch_snapshot touch_snapshot
 for t in cam writeback_skip adreno_policy; do run "$t" cpp "${t}_test"; done
