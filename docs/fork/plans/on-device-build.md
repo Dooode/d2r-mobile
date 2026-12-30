@@ -64,7 +64,7 @@ The time left comes from the device's own speed so far, not from a fixed table. 
 | 0. Pin every tool version, write a list of all 7,074 files with SHA-256, and fix the cache fault below | Two clean builds on a computer match. **Passed 2026-12-30**, see below |
 | 1. Only the shaders, on the Thor, started by adb, no app. Uses Rakanishu's translator build with our sources. **[Passed on the Thor](on-device-build-phase-1.md) 2026-12-30** | 6,927 of 6,927 identical. Time and peak memory written down |
 | 2. Python part on the device | Files match. Pictures may differ only as files, not in pixels, and with a known cause. **[Passed on the Thor](on-device-build-phase-2.md) 2026-12-30: all 7,074 files identical, 7:13.** The Duo is open |
-| 3. In the app: the screens above, resume, heat, free space | Survives leaving the screen, screen off, a kill and a full disk on both devices, and checks itself against the list |
+| 3. In the app: the screens above, resume, heat, free space | Survives leaving the screen, screen off, a kill and a full disk on both devices, and checks itself against the list. **[Built](on-device-build-phase-3.md) 2026-12-30, passed in an emulator** for both game versions. Both devices are open, and so is the list |
 
 Phase 1 is cheap and settles the largest risk: shaders are 87% of the output.
 

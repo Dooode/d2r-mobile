@@ -81,6 +81,7 @@ if [ -x "${JAVA_HOME:-/nonexistent}/bin/javac" ]; then
   run java_text_input java_test TextInputRulesTest $J/TextInputRules.java
   run java_save_transfer java_test SaveTransferTest $J/SaveTransfer.java
   run java_game_folder java_test GameFolderTest $J/GameFolder.java
+  run java_pack_job java_test PackJobTest $J/PackJob.java $J/PackParts.java $J/PackProgress.java $J/GameLock.java $J/GameFolder.java
   run java_game_lock java_test GameLockTest $J/GameLock.java
   run java_pad_nav java_test PadNavTest $J/PadNav.java $J/MenuFocus.java
   run java_menu_focus java_test MenuFocusTest $J/MenuFocus.java $J/PadNav.java

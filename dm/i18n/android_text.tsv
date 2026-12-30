@@ -123,3 +123,43 @@ dmCompanionPotions	投掷药水	Potions	Pociones		Poções		물약	second screen
 dmCompanionNoPotions	没有投掷药水	No Potions	Sin pociones		Sem poções		물약 없음	the same, none left
 dmCompanionPortal	城镇传送门	Town Portal	Portal		Portal da Cidade		마을 차원문	second screen, under the portal button; the game's own word
 dmCompanionNoScrolls	没有卷轴	No Scrolls	Sin pergaminos		Sem pergaminhos		두루마리 없음	the same, neither tome nor scroll
+dmLaunchSourceHead	在这台设备上生成	Build the game on this device	Crea el juego en este dispositivo		Crie o jogo neste dispositivo		이 기기에서 게임 만들기	Game Files
+dmLaunchSourceText	来自你自己那份游戏的源文件。	The source files from your own copy of the game.	Los archivos de origen de tu propia copia del juego.		Os arquivos de origem da sua própria cópia do jogo.		직접 소유한 게임의 원본 파일입니다.	Game Files
+dmLaunchTreeFolder	你的文件夹	Your folder	Tu carpeta		Sua pasta		내 폴더	Game Files: above the folders ExeFS and RomFS
+dmLaunchTreeProgram	游戏程序	game program	programa del juego		programa do jogo		게임 프로그램	Game Files: explains the folder ExeFS
+dmLaunchSourcePlace	需要几分钟，以及约 %1$s GB 可用空间。	Takes several minutes and about %1$s GB of free space.	Tarda varios minutos y necesita unos %1$s GB libres.		Leva alguns minutos e precisa de cerca de %1$s GB livres.		몇 분이 걸리며 약 %1$s GB의 여유 공간이 필요합니다.	Game Files
+dmLaunchBuild	游戏文件可以生成了	Game files can be built	Se pueden crear los archivos del juego		Os arquivos do jogo podem ser criados		게임 파일을 만들 수 있습니다	Start: message
+dmLaunchBuildNote	已找到 Nintendo Switch 文件。	Your Nintendo Switch files were found.	Se encontraron tus archivos de Nintendo Switch.		Seus arquivos do Nintendo Switch foram encontrados.		Nintendo Switch 파일을 찾았습니다.	Start: message
+dmLaunchPaused	生成尚未完成	Building isn't finished	La creación no ha terminado		A criação não terminou		만들기가 끝나지 않았습니다	Start: message
+dmLaunchPausedNote	从停下的地方继续：%1$s。	It continues where it stopped, at %1$s.	Continúa donde se detuvo, en el %1$s.		Continua de onde parou, em %1$s.		멈춘 곳(%1$s)부터 계속합니다.	Start: message, with a percentage
+dmLaunchRowSpace	可用空间	Free Space	Espacio libre		Espaço livre		여유 공간	check: row
+dmLaunchSpaceOk	可用 %1$s GB。生成约需 %2$s GB。	%1$s GB free. Building needs about %2$s GB.	%1$s GB libres. Se necesitan unos %2$s GB.		%1$s GB livres. São necessários cerca de %2$s GB.		%1$s GB 사용 가능. 약 %2$s GB가 필요합니다.	check
+dmLaunchSpaceBad	只有 %1$s GB 可用。生成约需 %2$s GB。	Only %1$s GB free. Building needs about %2$s GB.	Solo %1$s GB libres. Se necesitan unos %2$s GB.		Só %1$s GB livres. São necessários cerca de %2$s GB.		%1$s GB만 사용 가능. 약 %2$s GB가 필요합니다.	check
+dmLaunchManifest	缺少 build_manifest.psv。请重新复制 RomFS 文件夹。	build_manifest.psv is missing. Copy the folder RomFS again.	Falta build_manifest.psv. Copia otra vez la carpeta RomFS.		Falta build_manifest.psv. Copie a pasta RomFS de novo.		build_manifest.psv가 없습니다. RomFS 폴더를 다시 복사하세요.	check
+dmLaunchProgramOther	来自 %1$s，而游戏数据是 %2$s。	From %1$s, but the game data is %2$s.	Es de la %1$s, pero los datos del juego son de la %2$s.		É da %1$s, mas os dados do jogo são da %2$s.		%1$s 버전이지만 게임 데이터는 %2$s입니다.	check
+dmLaunchBuildable	可以在这台设备上生成。	These files can be built on this device.	Estos archivos se pueden crear en este dispositivo.		Estes arquivos podem ser criados neste dispositivo.		이 기기에서 만들 수 있습니다.	check: verdict
+dmLaunchBuildableNote	需要几分钟。请先接上充电器。	It takes several minutes. Connect the charger first.	Tarda varios minutos. Conecta antes el cargador.		Leva alguns minutos. Conecte o carregador antes.		몇 분이 걸립니다. 먼저 충전기를 연결하세요.	check: verdict
+dmLaunchNotBuildable	这些文件还不能生成。	These files can't be built yet.	Estos archivos aún no se pueden crear.		Estes arquivos ainda não podem ser criados.		아직 만들 수 없습니다.	check: verdict
+dmLaunchBuildGo	生成游戏文件	Build Game Files	Crear archivos		Criar arquivos		게임 파일 만들기	check: button
+dmLaunchBuilding	正在生成游戏文件	Building Game Files	Creando los archivos del juego		Criando os arquivos do jogo		게임 파일 만드는 중	screen title, and the message in Android's list while it builds
+dmLaunchStepPictures	图片与文字	Pictures and Texts	Imágenes y textos		Imagens e textos		그림과 글	building: the second of three steps
+dmLaunchStepGraphics	画面	Graphics	Gráficos		Gráficos		그래픽	building: the third step
+dmLaunchStepOf	第 %1$d 步，共 3 步：%2$s	Step %1$d of 3: %2$s	Paso %1$d de 3: %2$s		Etapa %1$d de 3: %2$s		3단계 중 %1$d단계: %2$s	building
+dmLaunchMinutes	大约还要 %1$d 分钟	About %1$d minutes left	Quedan unos %1$d minutos		Faltam cerca de %1$d minutos		약 %1$d분 남음	building
+dmLaunchMinute	不到一分钟	Less than a minute left	Queda menos de un minuto		Falta menos de um minuto		1분 미만 남음	building
+dmLaunchPreparing	正在准备	Getting ready	Preparando		Preparando		준비 중	building
+dmLaunchCooling	暂停降温	Paused to cool down	En pausa para enfriarse		Em pausa para esfriar		식히는 중	building: the device is hot
+dmLaunchStoring	正在存入应用	Moving the files into the app	Pasando los archivos a la app		Movendo os arquivos para o app		앱으로 옮기는 중	building: the end
+dmLaunchStay	生成完成前请停留在这个画面。	Stay on this screen until the game files are built.	No salgas de esta pantalla hasta que termine.		Fique nesta tela até terminar.		완료될 때까지 이 화면에 머무르세요.	building
+dmLaunchStop	停止	Stop	Detener		Parar		중지	building: button, dialog button
+dmLaunchStopAsk	停止生成？	Stop Building?	¿Detener la creación?		Parar a criação?		만들기를 중지할까요?	dialog title
+dmLaunchStopText	已完成的部分会保留，以后可以继续。	Finished parts are kept. You can continue later.	Lo que ya está hecho se conserva. Puedes continuar más tarde.		O que já foi feito fica guardado. Você pode continuar depois.		완료된 부분은 보관됩니다. 나중에 계속할 수 있습니다.	dialog
+dmLaunchKeep	继续生成	Keep Building	Seguir creando		Continuar criando		계속 만들기	dialog button
+dmLaunchDone	游戏文件已就绪	Game Files Ready	Archivos del juego listos		Arquivos do jogo prontos		게임 파일 준비 완료	screen title after building
+dmLaunchDoneNote	现在可以开始游戏。	You can play now.	Ya puedes jugar.		Você já pode jogar.		이제 플레이할 수 있습니다.	after building
+dmLaunchHome	回到开始	Back to Start	Volver al inicio		Voltar ao início		처음으로	after building: button
+dmLaunchFailed	生成已停止	Building Stopped	La creación se detuvo		A criação parou		만들기가 중단되었습니다	screen title after an error
+dmLaunchFailSpace	可用空间用完了。腾出一些空间，再试一次。	There is no free space left. Make some room, then try again.	No queda espacio libre. Libera espacio e inténtalo de nuevo.		Não há mais espaço livre. Libere espaço e tente de novo.		여유 공간이 없습니다. 공간을 확보한 뒤 다시 시도하세요.	after an error
+dmLaunchFailFiles	读不到游戏文件了。SD 卡插好了吗？	The game files can't be read any more. Is the SD card inserted?	Ya no se pueden leer los archivos del juego. ¿Está insertada la tarjeta SD?		Não é mais possível ler os arquivos do jogo. O cartão SD está inserido?		게임 파일을 읽을 수 없습니다. SD 카드가 삽입되어 있나요?	after an error
+dmLaunchFailError	出了错。	Something went wrong.	Algo salió mal.		Algo deu errado.		문제가 발생했습니다.	after an error
+dmLaunchAgain	再试一次	Try Again	Reintentar		Tentar de novo		다시 시도	after an error: button

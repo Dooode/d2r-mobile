@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """dm/android/shaders/dmsh_run.cpp without the translator: reading the jobs file, and above all that it stops by itself when the handheld gets hot.
 A stand-in for dmsh_shaders.cpp hands every job back unchanged after a while, and the temperatures come from files."""
+import concurrent.futures
 import json
 import os
 from pathlib import Path
 import struct
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -47,15 +49,21 @@ def jobs_file(count, bad=()):
     return d
 
 
+def build(folder):
+    (folder / "stand_in.cpp").write_text(STAND_IN)
+    subprocess.run(["clang++", "-std=c++17", "-O1", "-Wall", "-Wextra", "-pthread", '-DDMSH_THERMAL="thermal"', "-I", SHADERS, SHADERS / "dmsh_run.cpp", folder / "stand_in.cpp",
+                    "-o", folder / "run"], check=True)
+    return folder / "run"
+
+
 class RunTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.dir = Path(cls.tmp.name)
         cls.heat = cls.dir / "thermal"
-        (cls.dir / "stand_in.cpp").write_text(STAND_IN)
-        subprocess.run(["clang++", "-std=c++17", "-O1", "-Wall", "-Wextra", "-pthread", '-DDMSH_THERMAL="%s"' % cls.heat, "-I", SHADERS,
-                        SHADERS / "dmsh_run.cpp", cls.dir / "stand_in.cpp", "-o", cls.dir / "run"], check=True)
+        cls.program = Path(os.environ.get("DMSH_RUN_TEST") or build(cls.dir))
+        os.chdir(cls.dir)
 
     @classmethod
     def tearDownClass(cls):
@@ -80,7 +88,7 @@ class RunTest(unittest.TestCase):
         if later:
             threading.Timer(0.6, later).start()
         start = time.monotonic()
-        r = subprocess.run([self.dir / "run", "unused", out / "jobs.bin", out, "4"], env={**os.environ, "JOB_US": str(us)}, capture_output=True, text=True, timeout=30)
+        r = subprocess.run([self.program, "unused", out / "jobs.bin", out, "4"], env={**os.environ, "JOB_US": str(us)}, capture_output=True, text=True, timeout=30)
         return r, out, time.monotonic() - start
 
     def test_all_jobs_come_back(self):
@@ -90,6 +98,20 @@ class RunTest(unittest.TestCase):
         for i in range(500):
             self.assertEqual((out / ("%016x.spv" % i)).read_bytes(), bytes([i % 256]) * (i % 7))
             self.assertEqual(json.loads((out / ("%016x.res.json" % i)).read_text()), {"key": "%016x" % i})
+
+    def test_goes_on_where_it_was_stopped(self):
+        r, out, _ = self.run_jobs(jobs_file(21))
+        before = {i: (out / ("%016x.spv" % i)).stat().st_mtime_ns for i in range(21)}
+        (out / ("%016x.res.json" % 3)).unlink()          # stopped between the two files
+        (out / ("%016x.res.json" % 5)).write_text("")    # the power went off
+        r = subprocess.run([self.program, "unused", out / "jobs.bin", out, "4"], env={**os.environ, "JOB_US": "0"}, capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("5 shaders, 0 failed", r.stdout)   # these two, and three without any code
+        self.assertEqual({i for i in range(21) if (out / ("%016x.spv" % i)).stat().st_mtime_ns != before[i]}, {0, 3, 5, 7, 14})
+        self.assertEqual(sorted(p.suffix for p in out.iterdir()), [".bin"] + [".json"] * 21 + [".spv"] * 21)
+        good = jobs_file(21)
+        (out / "jobs.bin").write_bytes(good[:-1])
+        self.assertEqual(subprocess.run([self.program, "unused", out / "jobs.bin", out, "4"], capture_output=True, timeout=30).returncode, 2)
 
     def test_failed_shader_is_named(self):
         r, out, _ = self.run_jobs(jobs_file(20, bad={7}))
@@ -121,7 +143,7 @@ class RunTest(unittest.TestCase):
         if later:
             threading.Timer(0.6, later).start()
         start = time.monotonic()
-        r = subprocess.run([self.dir / "run", "--guard", "/bin/sh", "-c", script], capture_output=True, text=True, timeout=30)
+        r = subprocess.run([self.program, "--guard", "/bin/sh", "-c", script], capture_output=True, text=True, timeout=30)
         return r, time.monotonic() - start
 
     def test_guard_passes_the_result_on(self):
@@ -141,12 +163,12 @@ class RunTest(unittest.TestCase):
                 seen.append(len(count.read_text()))
                 time.sleep(0.4)
                 seen.append(len(count.read_text()))
-        r, _ = self.guarded("(for i in $(seq 60); do printf x >> '%s'; sleep 0.05; done) & wait" % count, later)
+        r, _ = self.guarded("(for i in $(seq 40); do printf x >> '%s'; sleep 0.05; done) & wait" % count, later)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertGreater(seen[0], 0)
         self.assertEqual(seen[0], seen[3], "it went on while it was hot")
         self.assertGreater(seen[5], seen[3])
-        self.assertEqual(len(count.read_text()), 60)
+        self.assertEqual(len(count.read_text()), 40)
         self.assertIn("1 pauses", r.stdout)
 
     def test_guard_ends_a_paused_program(self):
@@ -170,12 +192,112 @@ class RunTest(unittest.TestCase):
     def test_guard_ends_everything_when_it_is_ended(self):
         mark = self.dir / "still_running"
         mark.unlink(missing_ok=True)
-        p = subprocess.Popen([self.dir / "run", "--guard", "/bin/sh", "-c", "(sleep 1.5; touch '%s') & sleep 20" % mark], stdout=subprocess.DEVNULL)
+        p = subprocess.Popen([self.program, "--guard", "/bin/sh", "-c", "(sleep 1.5; touch '%s') & sleep 20" % mark], stdout=subprocess.DEVNULL)
         time.sleep(0.7)
         p.terminate()
         self.assertEqual(p.wait(5), 3)
         time.sleep(1.2)
         self.assertFalse(mark.exists())
+
+    def app(self, script):
+        return subprocess.Popen([self.program, "--app", "/bin/sh", "-c", script], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+
+    def counting(self):
+        """A program that counts to 25 in more than a second, in a child of its own, and how far it is"""
+        count = self.dir / "count"
+        count.write_text("")
+        return "(for i in $(seq 25); do printf x >> '%s'; sleep 0.05; done) & wait; exit 7" % count, lambda: len(count.read_text())
+
+    def until(self, p, line):
+        for x in p.stdout:
+            if x.strip() == line:
+                return
+        self.fail("it ended without " + line)
+
+    def send(self, p, letter, answer=None):
+        p.stdin.write(letter)
+        p.stdin.flush()
+        if answer:
+            self.until(p, answer)
+            time.sleep(0.2)   # a program that was just being started is caught at the second look
+
+    def test_app_pauses_and_goes_on(self):
+        script, count = self.counting()
+        p = self.app(script)
+        while not count():
+            time.sleep(0.01)
+        self.send(p, "p", "@paused")
+        first = count()
+        time.sleep(0.3)
+        self.assertEqual(count(), first, "it went on while paused")
+        self.send(p, "gpg", "@running")
+        self.assertEqual((p.wait(20), count()), (7, 25))   # communicate() would close stdin first, and that ends everything
+        self.assertNotIn("@", p.communicate()[0])
+
+    def test_app_letter_and_heat_both_count(self):
+        script, count = self.counting()
+        p = self.app(script)
+        self.send(p, "p", "@paused")
+        self.zone(1, 70000)
+        self.send(p, "g")
+        first = count()
+        time.sleep(0.4)
+        self.assertEqual(count(), first, "it went on while it was hot")
+        self.zone(1, 85000)   # over the limit it stays paused and isn't ended
+        time.sleep(0.4)
+        self.assertIsNone(p.poll())
+        self.assertEqual(count(), first)
+        self.zone(1, 50000)
+        self.assertEqual((p.wait(20), count()), (7, 25))
+        p.communicate()
+
+    def test_app_without_sensors(self):
+        for i in (1, 2):
+            self.zone(i, 0)
+        script, count = self.counting()
+        p = self.app(script)
+        self.send(p, "p", "@paused")
+        first = count()
+        time.sleep(0.3)
+        self.assertEqual(count(), first)
+        self.send(p, "g", "@running")
+        self.assertEqual(p.wait(20), 7)
+        p.communicate()
+
+    def test_app_sensors_that_stop_answering(self):
+        script, count = self.counting()
+        self.zone(1, 70000)
+        p = self.app(script)
+        self.until(p, "@paused")
+        for i in (1, 2):
+            self.zone(i, 0)
+        self.until(p, "no temperature reading any more")
+        self.until(p, "@running")
+        self.assertEqual((p.wait(20), count()), (7, 25))
+        p.communicate()
+
+    def test_everything_ends_with_the_app(self):
+        for paused in (False, True):
+            mark = self.dir / "still_running"
+            p = self.app("(sleep 1; touch '%s') & sleep 20" % mark)
+            if paused:
+                self.send(p, "p", "@paused")
+            else:
+                time.sleep(0.3)
+            p.stdin.close()
+            self.assertEqual(p.wait(5), 3)
+            p.stdout.close()
+            time.sleep(1.2)
+            self.assertFalse(mark.exists())
+
+    def test_translator_under_the_app_leaves_the_heat_to_it(self):
+        out = Path(tempfile.mkdtemp(dir=self.dir))
+        (out / "jobs.bin").write_bytes(jobs_file(60))
+        self.zone(1, 0), self.zone(2, 0)   # alone it would refuse to run
+        p = subprocess.Popen([self.program, "--app", self.program, "unused", out / "jobs.bin", out, "4"], env={**os.environ, "JOB_US": "1000"}, stdin=subprocess.PIPE,
+                             stdout=subprocess.PIPE, text=True)
+        self.assertEqual(p.wait(20), 0)
+        self.assertIn("60 shaders, 0 failed", p.communicate()[0])
 
     def test_no_reading(self):
         for i in (1, 2):
@@ -187,5 +309,14 @@ class RunTest(unittest.TestCase):
         self.assertEqual(r.returncode, 3, "a sensor that stops answering has to end the run")
 
 
+# The tests mostly wait, so each runs in a process and a folder of its own, eight at once
+def one(name, program):
+    return subprocess.run([sys.executable, "-m", "unittest", "-q", "test_dmsh_run.RunTest." + name], cwd=Path(__file__).parent, env={**os.environ, "DMSH_RUN_TEST": str(program)},
+                          stderr=subprocess.STDOUT, stdout=subprocess.PIPE, text=True)
+
+
 if __name__ == "__main__":
-    unittest.main()
+    with tempfile.TemporaryDirectory() as t, concurrent.futures.ThreadPoolExecutor(8) as pool:
+        names, program = unittest.defaultTestLoader.getTestCaseNames(RunTest), build(Path(t))
+        bad = [r.stdout for r in pool.map(lambda n: one(n, program), names) if r.returncode]
+    sys.exit("".join(bad) or print(len(names), "tests passed"))

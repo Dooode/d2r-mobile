@@ -20,6 +20,8 @@ final class Storages {
     // The built files this app version works with: the product code and the code of the touch pictures' sources
     static final String WANTED = BuildConfig.DM_PRODUCT + " " + BuildConfig.DM_OVERLAY;
 
+    static final boolean BUILDS = !BuildConfig.DM_BUILDER.isEmpty();   // this app can build the import pack itself (PackJob)
+
     // Android's folder window calls internal storage "primary" and a card by its id. Internal storage comes first
     static Map<String, File> all(Context c) {
         Map<String, File> out = new LinkedHashMap<>();
@@ -42,7 +44,7 @@ final class Storages {
         if (!part.renameTo(file(c))) throw new IOException("game-folder");
     }
 
-    static GameFolder find(Context c) { return GameFolder.find(new ArrayList<>(all(c).values()), chosen(c), imported(c), WANTED); }
+    static GameFolder find(Context c) { return GameFolder.find(new ArrayList<>(all(c).values()), chosen(c), imported(c), WANTED, BUILDS); }
 
     static java.util.List<GameFolder> several(Context c) { return GameFolder.several(new ArrayList<>(all(c).values()), chosen(c), imported(c), WANTED); }
 

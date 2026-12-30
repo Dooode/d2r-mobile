@@ -115,6 +115,41 @@ public final class GameFolderTest {
         check(GameFolder.look(m).kind == GameFolder.NOTHING, "only a Mac's extra files: nothing");
     }
 
+    private static void program(File exe, int version) throws IOException {
+        byte[] b = new byte[200]; String id = GameFolder.PROGRAMS[version]; for (int i = 0; i < 16; i++) b[64 + i] = (byte) Integer.parseInt(id.substring(2 * i, 2 * i + 2), 16);
+        write(new File(exe, "sdk"), "x"); Files.write(new File(exe, "main").toPath(), b);
+    }
+    private static File source(File d, int version) throws IOException { program(new File(d, "ExeFS"), version); data(new File(d, "RomFS/data"), version); write(new File(d, "RomFS/data/build_manifest.psv"), "x"); return d; }
+
+    // Nintendo Switch files: the app builds from them, and then plays from them
+    static void building() throws IOException {
+        String ports = new String(Files.readAllBytes(new File("dm/tools/port_addr.py").toPath()), StandardCharsets.UTF_8);
+        for (String id : GameFolder.PROGRAMS) check(ports.contains("'" + id + "'"), "the build knows this program too: " + id);
+        File s = source(fresh(), 1); GameFolder f = GameFolder.look(s); GameFolder.Pack in = GameFolder.Pack.at(pack(fresh(), P, 1, "a")), old = GameFolder.Pack.at(pack(fresh(), OLD, 1, "a")), other = GameFolder.Pack.at(pack(fresh(), P, 0, "a"));
+        check(f.buildable() && f.programVersion.equals("1.0.35") && at(f, null) == GameFolder.BUILD, "complete: can be built");
+        check(at(f, in) == GameFolder.READY && GameFolder.use(f, in, P) == in, "built: ready, with the archives in RomFS");
+        check(at(f, old) == GameFolder.BUILD && at(f, other) == GameFolder.BUILD, "app updated, or built from the other version: build again");
+        for (String n : new String[] { "ExeFS/main", "ExeFS/sdk", "RomFS/data/build_manifest.psv", "RomFS/data/.build.config", "RomFS/data/00-00000004.data" }) {
+            File h = source(fresh(), 1); delete(new File(h, n)); f = GameFolder.look(h);
+            check(!f.buildable() && at(f, null) == GameFolder.BROKEN, "can't be built without " + n);
+            check((at(f, in) == GameFolder.READY) == (n.startsWith("ExeFS") || n.endsWith("psv")), "but played, once it is built, unless the game needs it: " + n);
+        }
+        File m = source(fresh(), 1); program(new File(m, "ExeFS"), 0); f = GameFolder.look(m);
+        check(!f.buildable() && f.programVersion.equals("1.0.34") && f.version.equals("1.0.35"), "program and archives of two versions");
+        write(new File(m, "ExeFS/main"), "short"); f = GameFolder.look(m); check(f.program && f.programVersion == null && !f.buildable(), "a program this app doesn't know");
+        File half = source(fresh(), 1); for (int i = 1; i < GameFolder.ARCHIVES.length; i++) delete(new File(half, "RomFS/data/" + GameFolder.ARCHIVES[i]));
+        f = GameFolder.look(half); check(f.bad == 17 && f.version.equals("1.0.35"), "the first archive is the same in both versions, so the program decides");
+        // The search
+        File phone = fresh(), card = fresh(); List<File> all = List.of(phone, card); File g = source(new File(phone, GameFolder.PLACES[2]), 1);
+        check(GameFolder.find(all, null, null, P, false) == null, "an app that can't build doesn't mention them");
+        check(GameFolder.find(all, null, null, P, true).folder.equals(g) && GameFolder.find(all, null, in, P, false).folder.equals(g), "found: to build, or built");
+        File b = new File(card, GameFolder.PLACES[3]); pack(new File(b, "android"), OLD, 1, "a"); data(new File(b, "data"), 1);
+        check(GameFolder.find(all, null, null, P, true).folder.equals(g) && GameFolder.find(all, null, null, P, false).folder.equals(b), "building goes before files for an older app");
+        pack(new File(b, "android"), P, 1, "a"); check(GameFolder.find(all, null, null, P, true).folder.equals(b), "ready goes before building");
+        delete(new File(g, "ExeFS/main")); delete(b); check(at(GameFolder.find(all, null, null, P, true), null) == GameFolder.BROKEN, "incomplete ones are mentioned too");
+        check(GameFolder.several(all, null, in, P).size() == 1, "one folder that is ready");
+    }
+
     static void kinds() throws IOException {
         File s = fresh(); write(new File(s, "ExeFS/main"), "x"); write(new File(s, "ExeFS/sdk"), "x"); data(new File(s, "RomFS/data"), 0);
         GameFolder f = GameFolder.look(s);
@@ -130,28 +165,28 @@ public final class GameFolderTest {
     static void search() throws IOException {
         File phone = fresh(), card = fresh(); List<File> all = List.of(phone, card);
         GameFolder.Pack in = GameFolder.Pack.at(pack(fresh(), P, 1, "a"));
-        check(GameFolder.find(all, null, null, P) == null && GameFolder.find(all, new File(phone, "gone"), in, P) == null, "nothing to find");
+        check(GameFolder.find(all, null, null, P, false) == null && GameFolder.find(all, new File(phone, "gone"), in, P, false) == null, "nothing to find");
         // From the last place to the first: each one found wins over those before it
         data(new File(phone, "Download/data"), 1);
-        GameFolder f = GameFolder.find(all, null, in, P);
+        GameFolder f = GameFolder.find(all, null, in, P, false);
         check(f.data.equals(new File(phone, "Download/data")) && f.folder.equals(new File(phone, "Download/Diablo 2 Mobile")) && at(f, in) == GameFolder.READY, "the data folder alone, as in early versions");
         new File(phone, "Download/S2X/D2R Mobile").mkdirs();
-        check(GameFolder.find(all, null, in, P).folder.equals(new File(phone, "Download/S2X/D2R Mobile")), "with the folder that exists");
+        check(GameFolder.find(all, null, in, P, false).folder.equals(new File(phone, "Download/S2X/D2R Mobile")), "with the folder that exists");
         pack(new File(phone, "Download/S2X/D2R Mobile/android"), P, 1, "b");
-        f = GameFolder.find(all, null, null, P); check(at(f, null) == GameFolder.READY && f.data.equals(new File(phone, "Download/data")), "built files there, data in the early place");
+        f = GameFolder.find(all, null, null, P, false); check(at(f, null) == GameFolder.READY && f.data.equals(new File(phone, "Download/data")), "built files there, data in the early place");
         for (File s : List.of(card, phone)) for (int i = GameFolder.PLACES.length - 1; i >= 0; i--) {
             File g = new File(s, GameFolder.PLACES[i]); pack(new File(g, "android"), P, 1, "a"); data(new File(g, "data"), 1);
-            check(GameFolder.find(all, null, null, P).folder.equals(g), "search order: " + GameFolder.PLACES[i] + (s == card ? " on the card" : ""));
+            check(GameFolder.find(all, null, null, P, false).folder.equals(g), "search order: " + GameFolder.PLACES[i] + (s == card ? " on the card" : ""));
         }
         check(GameFolder.several(all, null, null, P).size() == 8 && GameFolder.several(all, null, null, P).get(0).folder.equals(new File(phone, GameFolder.PLACES[0])), "all are ready: the player is asked, in the search order");
         check(GameFolder.several(all, new File(card, GameFolder.PLACES[1]), null, P).size() == 1, "chosen: not asked again");
         check(GameFolder.several(List.of(fresh()), null, null, P).isEmpty() && GameFolder.several(all, new File(phone, "gone"), null, P).size() == 8, "none, and a choice that is gone");
         // The player's own choice, unless it can't be played and another can
         File own = new File(card, "My Games/D2"); pack(new File(own, "android"), P, 1, "a"); data(new File(own, "data"), 1);
-        check(GameFolder.find(all, own, null, P).folder.equals(own) && GameFolder.find(all, new File(own, "data"), null, P).folder.equals(own), "own choice first");
+        check(GameFolder.find(all, own, null, P, false).folder.equals(own) && GameFolder.find(all, new File(own, "data"), null, P, false).folder.equals(own), "own choice first");
         new File(own, "data/00-00000001.data").delete();
-        check(GameFolder.find(all, own, null, P).folder.equals(new File(phone, GameFolder.PLACES[0])), "own choice incomplete, another one ready");
-        check(GameFolder.find(List.of(fresh()), own, null, P).folder.equals(own), "own choice incomplete, nothing else");
+        check(GameFolder.find(all, own, null, P, false).folder.equals(new File(phone, GameFolder.PLACES[0])), "own choice incomplete, another one ready");
+        check(GameFolder.find(List.of(fresh()), own, null, P, false).folder.equals(own), "own choice incomplete, nothing else");
     }
 
     static void window() {
@@ -165,7 +200,7 @@ public final class GameFolderTest {
     public static void main(String[] a) throws IOException {
         if (a.length > 0) { for (String p : a) { GameFolder f = GameFolder.look(new File(p)); System.out.println(p + ": kind " + f.kind + ", version " + f.version + ", bad " + f.bad + ", program " + f.program); } return; }   // look at real folders
         base = Files.createTempDirectory("dm-game-folder").toFile();
-        try { tables(); situations(); archives(); kinds(); search(); window(); } finally { delete(base); }
+        try { tables(); situations(); archives(); kinds(); building(); search(); window(); } finally { delete(base); }
         System.out.println("GameFolderTest OK, checks=" + checks);
     }
 }

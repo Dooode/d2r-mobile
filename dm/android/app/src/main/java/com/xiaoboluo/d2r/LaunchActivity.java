@@ -47,7 +47,7 @@ import java.util.concurrent.Executors;
 // the game is loaded before Play. It stays below the game in the same task, so the home screen icon returns to the running game.
 public final class LaunchActivity extends Activity implements DisplayManager.DisplayListener, InputManager.InputDeviceListener {
     private static final String TAG = "dm-launch", GUIDE = "https://github.com/Dooode/d2r-mobile#get-started";
-    static final int START = 0, FILES = 1, CHECK = 2, CUSTOM = 3, PICK = 4;
+    static final int START = 0, FILES = 1, CHECK = 2, CUSTOM = 3, PICK = 4, BUILD = 5;
     private static final int FOLDER_WINDOW = 1;
 
     // What the pages show (LaunchPages)
@@ -56,6 +56,7 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
     List<GameFolder> several = List.of(); // more than one = the player has to choose
     GameFolder.Pack app;                  // the built files already in the app
     boolean wasOnCard, busy; int waiting; // waiting = saves to import
+    int percent;                          // of a build that was stopped
     String exported; Ask dialog;
 
     static final class Ask { final String title, text; final String[] buttons; final Runnable[] actions; Ask(String title, String text, String[] buttons, Runnable... actions) { this.title = title; this.text = text; this.buttons = buttons; this.actions = actions; } }
@@ -64,7 +65,7 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
     private final Handler main = new Handler(Looper.getMainLooper());
     private final MenuFocus focus = new MenuFocus(); private PadNav nav = new PadNav(this::onPad); private boolean pad;
     private final Runnable repeat = this::repeat;
-    private FrameLayout controls; private LogoView logo; private LaunchPages pages; private Lower lower;
+    private FrameLayout controls; private LogoView logo; private GateView gate; private int built = -1; private LaunchPages pages; private Lower lower;
     private DisplayManager displays; private boolean playing, resumed, chooseNext, fresh = true; private int runningChecks;
     private final StorageManager.StorageVolumeCallback cards = new StorageManager.StorageVolumeCallback() { @Override public void onStateChanged(StorageVolume v) { refresh(); } };
 
@@ -72,8 +73,8 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
         super.onCreate(b);
         if (b != null) { page = b.getInt("page"); chooseNext = b.getBoolean("choose"); String s = b.getString("shown"); if (s != null) shown = GameFolder.look(new File(s)); if (page == CHECK && shown == null) page = START; }
         getWindow().getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
-        FrameLayout root = new FrameLayout(this); logo = new LogoView(this); controls = new FrameLayout(this);
-        root.addView(logo, new FrameLayout.LayoutParams(-1, -1)); root.addView(controls, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout root = new FrameLayout(this); logo = new LogoView(this); gate = new GateView(this); controls = new FrameLayout(this);
+        root.addView(logo, new FrameLayout.LayoutParams(-1, -1)); root.addView(gate, new FrameLayout.LayoutParams(-1, -1)); root.addView(controls, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
         controls.addOnLayoutChangeListener((v, l, t, r, bt, ol, ot, or, ob) -> { if (r - l != or - ol || bt - t != ob - ot) main.post(this::paint); });
         for (int id : InputDevice.getDeviceIds()) { InputDevice d = InputDevice.getDevice(id); pad |= d != null && d.supportsSource(InputDevice.SOURCE_GAMEPAD); }
@@ -89,9 +90,9 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
 
     @Override protected void onResume() { super.onResume(); resumed = true; logo.setMoving(true); runningChecks = 0; running(); refresh(); }
     @Override protected void onPause() { super.onPause(); resumed = false; logo.setMoving(false); stopRepeat(); }
-    @Override protected void onStart() { super.onStart(); main.removeCallbacks(END); playing = false; findLower(); }
+    @Override protected void onStart() { super.onStart(); main.removeCallbacks(END); playing = false; PackService.watcher = this::building; if (PackService.active()) page = BUILD; else if (page == BUILD && PackService.job == null) page = START; findLower(); building(); }
     @Override protected void onStop() {
-        super.onStop();
+        super.onStop(); PackService.watcher = null; main.removeCallbacks(tick);
         if (lower != null) { lower.dismiss(); lower = null; }
         if (playing) main.postDelayed(END, 1500);   // after Android has saved the state of this screen, so that it can come back
     }
@@ -102,11 +103,11 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
     }
     @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); if (has) immersive(getWindow()); else stopRepeat(); }
 
-    private static final Runnable END = () -> { if (android.app.Application.getProcessName().endsWith(":launch")) android.os.Process.killProcess(android.os.Process.myPid()); };
+    private static final Runnable END = () -> { if (!PackService.active() && android.app.Application.getProcessName().endsWith(":launch")) android.os.Process.killProcess(android.os.Process.myPid()); };
 
     // The game runs already, for example when a home screen widget opened this: go there. It may also just be ending, so look a few times first
     private void running() {
-        if (busy || !resumed || playing) return;
+        if (busy || !resumed || playing || PackService.active()) return;   // a build takes the lock too, at its end
         if (GameLock.take(getFilesDir())) { GameLock.release(); return; }
         if (++runningChecks < 5) main.postDelayed(this::running, 250); else openGame();
     }
@@ -166,7 +167,9 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
     // ---- Pages ----
     private void paint() {
         boolean two = lower != null; FrameLayout host = two ? lower.host : controls; float w = host.getWidth(), h = host.getHeight();
-        logo.setAbove(!two); logo.setVisibility(two || page == START ? View.VISIBLE : View.INVISIBLE);
+        logo.setAbove(!two); logo.setVisibility(page == START || two && page != BUILD ? View.VISIBLE : View.INVISIBLE);
+        gate.setAbove(!two); gate.setVisibility(page == BUILD ? View.VISIBLE : View.INVISIBLE);
+        if (PackService.active()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (two) { controls.removeAllViews(); controls.setBackground(null); }
         if (w == 0 || h == 0) return;
         float k = Math.min(h / 1080, w / (two ? 1240 : 1920)), width = two ? Math.min(1920, w / k) : 1920;
@@ -180,12 +183,13 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
 
     void open(int page) { this.page = page; fresh = true; paint(); refresh(); }
     void check(GameFolder f) { if (f == null) { open(FILES); return; } shown = f; open(CHECK); }
-    boolean playable() { return situation == GameFolder.READY && !busy; }
+    boolean playable() { return situation == GameFolder.READY && !busy && !PackService.active(); }
     String place() { return place(game); }
     String place(GameFolder f) { return getString(Storages.onCard(f.data) ? R.string.dmLaunchReadyCard : R.string.dmLaunchReadyDevice, f.version); }
 
     void back() {
         if (dialog != null) { close(null); return; }
+        if (page == BUILD) { if (PackService.active()) askStop(); else open(START); return; }
         if (page == START) moveTaskToBack(true); else open(page == CHECK && situation != GameFolder.READY && game == null ? FILES : START);
     }
     private void ask(Ask d) { dialog = d; fresh = true; paint(); }
@@ -199,13 +203,16 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
             boolean access = Environment.isExternalStorageManager(); GameFolder.Pack in = Storages.imported(this); GameFolder f = access ? Storages.find(this) : null;
             int s = !access ? in == null ? GameFolder.FIRST : GameFolder.NO_ACCESS : GameFolder.situation(f, in, Storages.WANTED);
             List<GameFolder> ready = s == GameFolder.READY ? Storages.several(this) : List.of(); if (ready.size() > 1) s = GameFolder.SEVERAL;
-            final int found = s;
+            PackJob.Left left = s == GameFolder.BUILD ? PackJob.left(PackService.work(this)) : null; if (left != null && left.game.equals(f.folder)) s = GameFolder.PAUSED; else left = null;
+            if (s == GameFolder.READY && !PackService.active()) try { PackParts.delete(PackService.work(this)); } catch (IOException e) { Log.w(TAG, "old build: " + e); }   // stopped, and no longer needed
+            final int found = s, done = left == null ? 0 : left.percent;
             GameFolder again = shown == null ? null : GameFolder.look(shown.folder);
             if (access && at == CUSTOM && f != null) new File(f.folder, SaveTransfer.ZIP_IMPORT_DIR).mkdirs();
             int n = access ? SaveTransfer.waiting(Storages.home(f)) : 0; boolean card = f == null && lastOnCard();
             main.post(() -> {
-                boolean first = situation < 0, changed = first || found != situation || ready.size() != several.size() || n != waiting || card != wasOnCard || page == CHECK || f != null && game != null && !f.folder.equals(game.folder);
-                situation = found; several = ready; if (page == PICK && found != GameFolder.SEVERAL) { page = START; fresh = true; } game = f; app = in; waiting = n; wasOnCard = card; if (again != null && shown != null && again.folder.equals(shown.folder)) shown = again;
+                boolean first = situation < 0, changed = first || found != situation || done != percent || ready.size() != several.size() || n != waiting || card != wasOnCard || page == CHECK || f != null && game != null && !f.folder.equals(game.folder);
+                if (page == BUILD && found == GameFolder.READY && situation != found) fresh = true;   // now Play works: select it
+                situation = found; percent = done; several = ready; if (page == PICK && found != GameFolder.SEVERAL) { page = START; fresh = true; } game = f; app = in; waiting = n; wasOnCard = card; if (again != null && shown != null && again.folder.equals(shown.folder)) shown = again;
                 if (first) Log.i(TAG, "situation " + found + (f == null ? "" : ", " + f.folder + ", version " + f.version + ", archives not right " + f.bad) + ", " + (SystemClock.uptimeMillis() - android.os.Process.getStartUptimeMillis()) + " ms after the start");
                 if (first && page == START) fresh = true;
                 if (changed && dialog == null) paint();
@@ -213,6 +220,34 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
             });
         });
     }
+    // ---- Building the import pack on this device (PackService) ----
+    private final Runnable tick = this::building;
+    // Called on every change while this screen is visible, and once a second, because some steps have nothing to report
+    private void building() {
+        main.removeCallbacks(tick); PackJob j = PackService.job; if (j == null || page != BUILD) return;
+        gate.setOpen(j.state == PackJob.DONE ? 1 : j.progress.fraction(j.now()));
+        int now = j.state * 10 + j.progress.shown();
+        if (now != built) {
+            boolean ended = built >= 0 && !j.active() && built / 10 != j.state; built = now;
+            if (j.state == PackJob.STOPPED) { PackService.job = null; dialog = null; open(START); return; }
+            if (ended) { dialog = null; fresh = true; refresh(); }
+            paint();
+        } else if (pages != null) pages.progress(j);
+        if (j.active()) main.postDelayed(tick, 1000);
+    }
+    void build(GameFolder f) {
+        if (PackService.active() || busy) return;
+        if (getFilesDir().getUsableSpace() < PackJob.NEEDED && !f.folder.equals(paused())) { check(f); return; }   // the page says how much is missing
+        try { Storages.choose(this, f.folder); } catch (IOException e) { Log.e(TAG, "choice not saved: " + e); }
+        PackService.begin(this, f.folder); built = -1; page = BUILD; fresh = true; building();
+    }
+    private File paused() { PackJob.Left l = PackJob.left(PackService.work(this)); return l == null ? null : l.game; }
+    void again() { PackJob j = PackService.job; GameFolder f = GameFolder.look(j.game); if (f.buildable()) build(f); else { PackService.job = null; check(f); } }
+    void askStop() {
+        ask(new Ask(getString(R.string.dmLaunchStopAsk), getString(R.string.dmLaunchStopText), new String[] { getString(R.string.dmLaunchKeep), getString(R.string.dmLaunchStop) }, null, () -> { if (PackService.job != null) PackService.job.stop(); }));
+    }
+    PackJob job() { return PackService.job; }
+
     // Where the archives were at the last start: the game's links still point there
     private boolean lastOnCard() { try { return Storages.onCard(new File(Os.readlink(new File(getFilesDir(), "romfs/data/" + GameFolder.ARCHIVES[0]).getPath()))); } catch (ErrnoException e) { return false; } }
 

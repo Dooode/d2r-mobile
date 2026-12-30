@@ -93,6 +93,12 @@ if [ $KIND = release ]; then
   dn=$("$BT/apksigner" verify --print-certs "$A" 2>&1 | sed -n 's/.*certificate DN: //p' | head -1); [ "$dn" = "CN=D2R Mobile, O=D2R Mobile" ] || die "证书主体不对：$dn"
   "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$A" | grep -q 'android:debuggable' && die "正式包是可调试的"
 fi
-bad=$(unzip -l "$A" | awk '{print $4}' | grep -E '\.(xgs|patched\.bin|data)$|^assets/|overlay|derived\.tsv' | head -3)
+bad=$(unzip -l "$A" | awk '{print $4}' | grep -vx 'assets/builder\.zip' | grep -E '\.(xgs|patched\.bin|data)$|^assets/|overlay|derived\.tsv' | head -3)
 [ -z "$bad" ] || die "APK 里带了不该有的文件：$bad"
+# With -PdmBuilder: the scripts and programs that build the pack on the device. Of shaders it has only the project's own four. app_parts.py has looked for local paths
+if [ -f "$X/assets/builder.zip" ]; then
+  bad=$(unzip -l "$X/assets/builder.zip" | awk '{print $4}' | grep -v '^shaders/queries/' | grep -E '\.(xgs|patched\.bin|data|nso|nsp)$|^(android|overlay|out)/|derived\.tsv' | head -3)
+  [ -z "$bad" ] || die "builder.zip has files that don't belong there: $bad"
+  t "Builds the import pack itself: $(unzip -l "$X/assets/builder.zip" | tail -1 | awk '{print $2}') files, $(($(stat -f %z "$X/assets/builder.zip") / 1048576)) MB"
+fi
 t "好了（${KIND}）：${A}（$(($(stat -f %z "$A") / 1048576)) MB）；核了真表里 $n 个源码里没有的字符串，原生库里 0 处；APK 里没有游戏程序 / 着色器包 / 覆盖层，也没有本机路径"

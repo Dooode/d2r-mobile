@@ -54,5 +54,6 @@ C=(-S $HERE -B "$W/run" -G Ninja -DCMAKE_MAKE_PROGRAM="$CM/ninja" -DCMAKE_BUILD_
 rm -rf "$W/queries"; "${DM_PYTHON:-python3}" dm/gfx/tools/pack_builtin_queries.py --output "$W/queries" > "$W/queries.log" 2>&1 || { tail -5 "$W/queries.log"; exit 1; }
 
 mkdir -p "$OUT"; rm -rf "$OUT/queries"; cp -R "$W/queries" "$OUT/"; cp "$L" "$OUT/libdmsh_xlate.$LIB"; cp "$W/run/dmsh_run" "$OUT/"
+cat "$N"/microsoft.netcore.app.runtime.nativeaot.*/*/{LICENSE,THIRD-PARTY-NOTICES}.TXT > "$OUT/LICENSE-dotnet.txt"
 { for f in $SRC $(git ls-files -co --exclude-standard $HERE); do shasum -a 256 "$f"; done; } > "$OUT/SOURCES.sha256"
 (cd "$OUT"; shasum -a 256 libdmsh_xlate.$LIB dmsh_run; ls -l libdmsh_xlate.$LIB dmsh_run | awk '{ print $5, $NF }')

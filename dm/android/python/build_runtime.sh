@@ -64,6 +64,7 @@ if [ "$KIND" = android ]; then
   # Without what the pack build doesn't use: tests, windows, installers, encryption, databases
   rsync -a --exclude __pycache__ --exclude test --exclude idlelib --exclude tkinter --exclude turtledemo --exclude ensurepip --exclude pydoc_data --exclude sqlite3 --exclude site-packages \
     --exclude 'config-*' --exclude '_test*' --exclude 'xx*' --exclude '_xx*' --exclude '_ctypes_test*' --exclude '_ssl.*' --exclude '_hashlib.*' --exclude '_sqlite3.*' "$P/lib/python3.14" "$T/lib/"
+  LC_ALL=C sed -i '' 's|/Users/runner|/build|g' "$T"/lib/python3.14/_sysconfig*   # python.org's build folder. No APK of ours may name a folder of a computer
   mv "$Q/zlib$X" "$T/lib/python3.14/lib-dynload/"
   find "$T" -name '*.so' -not -path '*/numpy*' -exec "$TC/llvm-strip" --strip-unneeded {} +; "$TC/llvm-strip" "$T/python3"
   "$PY314" -m compileall -q -j 0 --invalidation-mode unchecked-hash -s "$T" "$T/lib" "$Q" > /dev/null || true   # otherwise the first start on the handheld compiles it

@@ -50,6 +50,18 @@ code in `pack_info.txt` must equal the one built into the App); otherwise the Ap
 says so. After the import you can delete the `android` folder on the phone. The
 import pack contains game content; keep it to yourself.
 
+An app made with `-PdmBuilder` (below) can also build all this itself. Copy the
+folders `ExeFS` and `RomFS` of the extracted Update into
+`Download/Diablo 2 Mobile` on the device, open the App and choose Build Game
+Files. It needs no computer and 1.5 GB of free space, and the result is the same,
+file by file. How it works and what was tested:
+[on-device-build-phase-3.md](../../docs/fork/plans/on-device-build-phase-3.md).
+
+```sh
+dm/android/python/make_bundle.sh app <folder>
+dm/android/tools/shell_apk.sh -PdmBuilder=<folder>/parts
+```
+
 ## Build locally
 
 The current configuration uses JDK 17 or newer, Gradle 9.8.1, Android SDK 36,

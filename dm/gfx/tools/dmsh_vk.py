@@ -240,16 +240,18 @@ def finish(jobs_file, results, out, share='0/1'):
     for n in range(count):
         _, nj, nc = struct.unpack_from('<3I', d, at); start = at + 28; at = start + nj + nc
         if n % shares != mine: continue
-        j = json.loads(d[start:start + nj]); key = j['key']
+        j = json.loads(d[start:start + nj]); key = j['key']; bundle = os.path.join(out, key + '.xgs')
+        if os.path.exists(bundle) and not os.path.exists(os.path.join(results, key + '.res.json')): done += 1; continue   # made before the build was stopped
         try:
             spv = open(os.path.join(results, key + '.spv'), 'rb').read()
             with open(os.path.join(results, key + '.res.json')) as f: vk = export(key, j['stage'], bytes.fromhex(j['c1']), spv, json.load(f))
             with tempfile.TemporaryDirectory() as t:
                 m = __import__('pathlib').Path(t, key + '.vk.json'); m.write_text(json.dumps(vk, ensure_ascii=False), encoding='utf-8'); m.with_name(key + '.spv').write_bytes(spv)
                 data = pack_game_shaders.pack(m)[1]
-            with open(os.path.join(out, key + '.xgs'), 'wb') as f: f.write(data)
+            with open(bundle + '.part', 'wb') as f: f.write(data)
+            os.replace(bundle + '.part', bundle)
             done += 1
-            for x in ('.spv', '.res.json'): os.remove(os.path.join(results, key + x))   # as large as the bundles: don't keep both
+            for x in ('.res.json', '.spv'): os.remove(os.path.join(results, key + x))   # as large as the bundles: don't keep both
         except (OSError, ValueError, KeyError) as e: bad.append('%s: %s' % (key, e))
     print('%d of %d bundles made' % (done, done + len(bad)))
     for b in bad[:8]: print('  ' + b[:200])

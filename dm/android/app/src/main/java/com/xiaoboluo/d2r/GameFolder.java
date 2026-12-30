@@ -10,12 +10,12 @@ import java.util.Map;
 
 // Finds the player's game files and says what is wrong with them. Used by the launch screens and by DmActivity, so both always mean the same folder.
 // A folder with pre-built files has android/ (the import pack of dm/tools/d2rm_android.py) and data/ (the game's archives). android/ may be gone after the
-// import. A folder with Nintendo Switch files has ExeFS/ and RomFS/data/.
+// import. A folder with Nintendo Switch files has ExeFS/ and RomFS/data/. The app can build the import pack from it (PackJob), and then plays from it.
 // Without this check a half-copied archive or a pack for the other game version crashes the game at once, without a message.
 // Plain Java without Android classes: dm/android/tests/GameFolderTest.java
 final class GameFolder {
     static final int NOTHING = 0, SOURCE = 1, BUILT = 2;                                       // kind
-    static final int READY = 0, FIRST = 1, MISSING = 2, OLD = 3, BROKEN = 4, NO_ACCESS = 5, SEVERAL = 6;    // situation. NO_ACCESS is decided by the caller
+    static final int READY = 0, FIRST = 1, MISSING = 2, OLD = 3, BROKEN = 4, NO_ACCESS = 5, SEVERAL = 6, BUILD = 7, PAUSED = 8;    // situation. NO_ACCESS and PAUSED, a build that was stopped, are decided by the caller
 
     // Searched on every storage in this order, internal storage first. The first one is where the app creates its folders
     static final String[] PLACES = {"Download/Diablo 2 Mobile", "Diablo 2 Mobile", "Download/S2X/D2R Mobile", "S2X/D2R Mobile"};
@@ -29,6 +29,8 @@ final class GameFolder {
         "01-00000001.data", "01-00000002.data", "02-00000001.data", "02-00000002.data", "03-00000001.data", "03-00000002.data",
         "04-00000001.data", "04-00000002.data", "05-00000001.data", "05-00000002.data", "17-00000001.data", "17-00000002.data"};
     static final String[] VERSIONS = {"1.0.34", "1.0.35"}, BUILDS = {"94012", "95035"};
+    // How ExeFS/main begins its build ID in each version: the same as in dm/tools/port_addr.py, compared by the test
+    static final String[] PROGRAMS = {"db0507f36b84200ac05f75d76ed5026f", "721f42ea94fe5f6f1af00ba3836032a8"};
     static final long[][] SIZES = {
         {1073741824, 1073741821, 1026342790, 3664822, 391990840, 3794407, 344377972, 37189352, 368762692, 23206186, 251620752, 55071917,
             118831405, 8915855, 478931036, 92048235, 204495617, 4496514},
@@ -67,23 +69,34 @@ final class GameFolder {
     final Pack pack;              // null when the folder has no built files
     final int kind;
     final boolean program;        // Nintendo Switch files: ExeFS is complete
+    final String programVersion;  // and the game version it is from, null when this app doesn't know it
+    final boolean manifest;       // Nintendo Switch files: build_manifest.psv is there, which only the build reads
     final int bad;                // archives that are missing or have the wrong size
     final boolean config;         // .build.config is there: computers hide it, so it is easily left out. romfs_link.h takes it without the dot too
     final String version;         // of the archives, null when they are of no version this app knows
 
     private GameFolder(File folder, File data, Pack pack, int kind, boolean program) {
         this.folder = folder; this.data = data; this.pack = pack; this.kind = kind; this.program = program;
+        programVersion = program ? programVersion(new File(folder, "ExeFS/main")) : null; manifest = kind == SOURCE && data != null && new File(data, "build_manifest.psv").isFile();
         config = data != null && (new File(data, ".build.config").isFile() || new File(data, "build.config").isFile());
         int best = -1, set = 0, there = 0;
         if (data != null) for (int v = 0; v < SIZES.length; v++) {
             int ok = 0; there = 0;
             for (int i = 0; i < ARCHIVES.length; i++) { File f = new File(data, ARCHIVES[i]); if (f.isFile()) there++; if (complete(f, SIZES[v][i])) ok++; }
-            if (ok > best) { best = ok; set = v; }
+            if (ok > best || ok == best && VERSIONS[v].equals(programVersion)) { best = ok; set = v; }   // half a copy can fit both
         }
         // All there, but most have other sizes: whole archives of another version, not a bad copy
         boolean other = there == ARCHIVES.length && best < ARCHIVES.length / 2;
         bad = other ? 0 : ARCHIVES.length - Math.max(0, best);
         version = other || best <= 0 ? null : VERSIONS[set];
+    }
+
+    private static String programVersion(File main) {
+        byte[] b = new byte[80];
+        try (java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(main))) { in.readFully(b); } catch (IOException e) { return null; }
+        StringBuilder id = new StringBuilder(); for (int i = 64; i < 80; i++) id.append(String.format("%02x", b[i]));
+        for (int i = 0; i < PROGRAMS.length; i++) if (PROGRAMS[i].contentEquals(id)) return VERSIONS[i];
+        return null;
     }
 
     // An archive may come with a table of zero ranges that were left out (hle_fs.c)
@@ -118,9 +131,10 @@ final class GameFolder {
     }
     private static boolean hasArchives(File data) { for (String a : ARCHIVES) if (new File(data, a).isFile()) return true; return false; }
 
-    // The folder to play from, null when there is none. The best one wins: ready before made for an older app before incomplete. Among equals the
-    // player's own choice comes first, then the search order
-    static GameFolder find(List<File> storages, File chosen, Pack imported, String wanted) {
+    // The folder to play from, null when there is none. The best one wins: ready, then one to build from, then made for an older app, then incomplete.
+    // Among equals the player's own choice comes first, then the search order. builds = this app can build; else Nintendo Switch files only count once
+    // the files built from them are in the app
+    static GameFolder find(List<File> storages, File chosen, Pack imported, String wanted, boolean builds) {
         List<GameFolder> all = new ArrayList<>();
         if (chosen != null) all.add(look(chosen));
         for (File s : storages) for (String p : PLACES) all.add(lookAt(new File(s, p)));
@@ -133,8 +147,9 @@ final class GameFolder {
         }
         GameFolder best = null; int bestRank = 9;
         for (GameFolder f : all) {
-            if (f.kind != BUILT) continue;
-            int s = situation(f, imported, wanted), rank = s == READY ? 0 : s == OLD ? 1 : f.data != null && f.pack != null ? 2 : 3;
+            if (f.kind == NOTHING) continue;
+            int s = situation(f, imported, wanted), rank = s == READY ? 0 : s == BUILD ? 1 : s == OLD ? 2 : f.data != null && f.pack != null ? 3 : 4;
+            if (f.kind == SOURCE && s != READY && !builds) continue;
             if (rank < bestRank) { best = f; bestRank = rank; }
         }
         return best;
@@ -158,8 +173,9 @@ final class GameFolder {
     private static boolean pushed(Pack p) { return p.text == null && new File(p.dir, "out/main.patched.bin").exists(); }
 
     static int situation(GameFolder f, Pack imported, String wanted) {
-        if (f == null || f.kind != BUILT) return imported == null ? FIRST : MISSING;
+        if (f == null || f.kind == NOTHING) return imported == null ? FIRST : MISSING;
         Pack use = use(f, imported, wanted);
+        if (f.kind == SOURCE && (use == null || mixed(f, use))) return f.buildable() ? BUILD : BROKEN;
         if (use == null) {
             Pack p = f.pack != null ? f.pack : imported;
             return p != null && p.missing == null ? OLD : BROKEN;
@@ -167,6 +183,8 @@ final class GameFolder {
         if (f.data == null || f.bad > 0 || !f.config || f.version == null || mixed(f, use)) return BROKEN;
         return READY;
     }
+    // Nintendo Switch files that are complete, of one version, and of one this app knows
+    boolean buildable() { return kind == SOURCE && data != null && bad == 0 && config && manifest && version != null && version.equals(programVersion); }
     static boolean mixed(GameFolder f, Pack p) { return p != null && p.version != null && f.version != null && !p.version.equals(f.version); }
 
     // The folder Android's own folder window returned: "primary:Download/Diablo 2 Mobile", "1234-ABCD:Diablo 2 Mobile" or "raw:/storage/...".

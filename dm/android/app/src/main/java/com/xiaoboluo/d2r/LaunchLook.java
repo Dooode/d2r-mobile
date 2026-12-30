@@ -105,6 +105,17 @@ final class LaunchLook {
         void line(Canvas c, int color, float w) { p.setShader(null); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(w); p.setColor(color); c.drawRect(r.left + w / 2, r.top + w / 2, r.right - w / 2, r.bottom - w / 2, p); p.setStyle(Paint.Style.FILL); }
     }
 
+    // How far something is: a groove in a metal frame, filled with light. Set with setLevel, 0 to 10000
+    Drawable bar() { return new Bar(); }
+    private final class Bar extends Drawn {
+        @Override protected boolean onLevelChange(int level) { invalidateSelf(); return true; }
+        @Override public void draw(Canvas c) {
+            Rect b = getBounds(); r.set(b); fill(c, 0xff000000); r.inset(2 * k, 2 * k); fill(c, 0xff0e0d0d); line(c, 0xff5d5647, 3 * k); r.inset(7 * k, 7 * k);
+            r.right = r.left + r.width() * getLevel() / 10000; if (r.width() < 1) return;
+            p.setColor(0xff000000); p.setShader(new LinearGradient(0, r.top, 0, r.bottom, new int[] { 0xffffe8a0, 0xffd98a2b, 0xff7a3d10 }, null, Shader.TileMode.CLAMP)); c.drawRect(r, p); p.setShader(null);
+        }
+    }
+
     // The background of a whole screen
     private final class Plate extends Drawn {
         private final Paint stone = stone(600), rough = stone(150), fine = stone(64); private final boolean wall;
