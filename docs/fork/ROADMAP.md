@@ -2,13 +2,13 @@
 
 Written 2026-12-30. Update the state column in the same commit as the work.
 
-**Goal:** the best way to play Diablo II: Resurrected on two-screen Android handhelds: set up on the device, a useful second screen, and as close to the original as the player wants.
+**Goal:** the classic Diablo II: Resurrected experience on Android handhelds, set up on the device, with a useful second screen where there is one. Custom features built by other contributors are there for players who turn them on; they are off at first.
 
 ## Updates, in order
 
 | # | Update | Possible? | New pack? | State |
 |---|---|---|---|---|
-| 0 | [Save when the app is left, sound after coming back](plans/save-and-sound.md) | Yes. Faults in today's app | no | built 2026-12-30 on branch `android/save-and-sound`, all tests pass, not on a device yet |
+| 0 | [Save when the app is left, sound after coming back](plans/save-and-sound.md) | Yes. Faults in today's app | no | built 2026-12-30 on branch `android/save-and-sound`, all tests pass. Saving on leave works on the Thor, the sound part is open |
 | 1 | [Orange trees](plans/orange-trees.md): fault or autumn? | Unknown until compared with a PC | no | needs a device |
 | 2 | [Second screen companion](plans/companion.md) | Yes. The map is the hard part | for icons and the switch | [draft](drafts/companion-v2.html) approved 2026-12-30, not started |
 | 3 | [Launch screens, folder, SD card, saves](plans/launch-screens.md) | Yes | no, but the game's art on them comes with one | [draft](drafts/launcher-v2.html) approved 2026-12-30. First version built on branch `android/launch-screens`: folder search, launch screens in a drawn look, saves as ZIP. New title and look on 2026-12-30. Starts the game on the Thor, [rest of the device test](plans/launch-screens.md#state-2026-12-30) open |
@@ -16,18 +16,22 @@ Written 2026-12-30. Update the state column in the same commit as the work.
 | 5 | [Cutscenes, then intro](plans/intro-and-cutscenes.md) | Yes, without the server check | for menu texts and the intro | planned |
 | 6 | [Vibration strength](plans/vibration.md) | Yes, weaker than today | for the row | planned |
 | 7 | [Building game files on the device](plans/on-device-build.md) | Yes, ported from Rakanishu. Identical result unproven | no | screens approved 2026-12-30; phase 0 is meant for a session of its own, branch `android/on-device-build` |
-| 8 | [GitHub page](github-page/README.md) and first release | – | – | text drafted |
+| 8 | [GitHub page](github-page/README.md) and first release | – | – | text drafted, classic game first since 2026-12-30 |
+| 9 | [Classic by default, extras by choice](plans/classic-by-default.md) | Yes. The storage extras can't be switched off | for three switches and the order of the preset | planned 2026-12-30, before the first release |
+| 10 | [Remove Russian](plans/remove-russian.md) from the language switcher, the app and the pack | Yes | yes | planned 2026-12-30, before the first release |
 
 **Start new work from `android/pr-349`.** It has the finished Custom tab and the framerate cap from upstream pull request 349, and is being tested on the Thor (2026-12-30). The change log is [CHANGES.md](CHANGES.md), speed work has its own [plan](SPEED-PLAN.md), measurements are in [perf/](perf/). What we reuse from D2R-Rakanishu, and why its engine isn't faster than ours: [RAKANISHU.md](RAKANISHU.md).
 
 ## One more pack, not four
 
-A pack takes about 5 minutes to build and has to be copied to each device, about 7,000 files. The packs for the Custom tab are built, in `next/` of the project folder, and contain none of the following. Updates 2, 4, 5 and 6 would each force another one. So put everything into **one further pack**, even if the feature comes later:
+A pack takes about 5 minutes to build and has to be copied to each device, about 7,000 files. The packs for the Custom tab are built, in `next/` of the project folder, and contain none of the following. Updates 2, 4, 5, 6, 9 and 10 would each force another one. So put everything into **one further pack**, even if the feature comes later:
 
 - four rows: Second Screen, Vibration Strength, Graphics Driver, Intro and Title Screen
 - potion, scroll, tome, quiver and throwing weapon pictures
 - `android/launcher/`: logo videos, frames, buttons and fonts for the launch screens
 - the texts that `MOVIE_FFMPEG=1` restores
+- three rows for [classic by default](plans/classic-by-default.md): Endgame Modes, Quick Restart, Runeword Helper; ORIGINAL first in the preset row
+- [no Russian](plans/remove-russian.md): five languages in the row, English in the Russian column of every text file
 
 The app must hide a row until its feature works. That has to be in place before the pack is built. Never run two pack builds from one checkout at the same time: both write `dm/ios/Gen`, and one deletes the other's pictures.
 
@@ -54,7 +58,7 @@ Good for a further session: steps 1 and 2 of [drivers.md](plans/drivers.md), onc
 7. **Save the test build:** `scripts/test_build.py save` ([how](README.md#the-app-and-game-files-for-testing)).
 8. **Hand off** with `scripts/handoff.sh`. Pushing happens on the other computer.
 
-Every new feature gets a switch, and switched off it must cost nothing. That is also the way back if something goes wrong.
+Every new feature gets a switch, and switched off it must cost nothing. That is also the way back if something goes wrong. **If it changes the original's rules or plays for the player, it is off for new players and names its author** ([why](plans/classic-by-default.md#a-rule-for-everything-new)).
 
 ## Regression pass
 
@@ -92,6 +96,8 @@ About 20 minutes per device. Keep `boot.log` and the screenshots.
 - The ammunition slot stays at zero. Without a ranged weapon its space is used for something better.
 - On two screens all controls are on the bottom one. Landscape only. Everything works by controller.
 - Building on the device is an addition. Building on a computer stays.
+- This fork stands for the classic game. Custom features of other contributors stay, and the player turns them on (2026-12-30).
+- No Russian in the language switchers and in the compiled game files (2026-12-30).
 
 ## Decided by default, say so if you want it differently
 
@@ -101,3 +107,7 @@ About 20 minutes per device. Keep `boot.log` and the screenshots.
 - A bow on the second weapon set keeps the ammunition slot, so the potions don't move at a weapon switch.
 - Building goes on if the player leaves the screen, although the screen asks to stay.
 - Home screen widgets open the launch screen too.
+- Players who already have the app keep their settings. Only a new player starts with the classic game.
+- Greater Rift, Boss Rush, Elysium and the Kill Board share one switch, Endgame Modes, off at first.
+- The larger stash, Trove, Pouch and Chronicle stash stay in every mode: items in them would become unreachable.
+- Characters with Cyrillic names keep working. The app never deletes the Russian voice files from the player's folder.

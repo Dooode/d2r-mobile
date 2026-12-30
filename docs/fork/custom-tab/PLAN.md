@@ -28,7 +28,7 @@ The port removed the original's hover descriptions because touch has no hover an
 7. Controller: up/down moves, left/right changes a value, A ticks or steps, holding repeats. The glow sits on the control, as on the other tabs.
 8. A row that can do nothing is not shown: Skill Set Switch on a controller, Item Notes outside Chinese and Spanish.
 9. Gameplay Preset switches every row of the first three sections plus Automap Markers and Enemy Health Percentage. Changing one row makes it Custom; the player's own mix is kept while they look at the other presets. It follows the game's Graphic Presets.
-10. Defaults stay as today, and saved choices carry over.
+10. Defaults stay as today, and saved choices carry over. **Changes with [classic by default](../plans/classic-by-default.md):** new players start with ORIGINAL.
 
 ## How it was built
 
