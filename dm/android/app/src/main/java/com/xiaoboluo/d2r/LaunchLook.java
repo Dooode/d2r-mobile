@@ -28,6 +28,8 @@ import java.util.Random;
 final class LaunchLook {
     static final int LABEL = 0xfffff6e3, TITLE = 0xffc7b377, NOTE = 0xffada894, WARN = 0xffffa800, FOCUS = 0xffffe8a0, GOOD = 0xff96c46e;
 
+    private static final float WIDER = 1.1f;   // Alegreya Sans is small for its size
+
     final Context context; final float k;
     final float note, desc, label, strong, card, button, panel, row;   // text sizes, and the width and row height of a list
 
@@ -42,8 +44,8 @@ final class LaunchLook {
 
     TextView text(CharSequence s, float size, int color, boolean bold) {
         TextView t = new TextView(context);
-        t.setText(s); t.setTextColor(color); t.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * k);
-        t.setTypeface(Typeface.create(Typeface.SERIF, bold ? Typeface.BOLD : Typeface.NORMAL));
+        t.setText(s); t.setTextColor(color); t.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * WIDER * k); t.setFontFeatureSettings("lnum");   // digits as high as capitals: "1.0.35"
+        t.setTypeface(Typeface.create(context.getResources().getFont(R.font.launch), bold ? Typeface.BOLD : Typeface.NORMAL));
         t.setGravity(Gravity.CENTER); t.setIncludeFontPadding(false); t.setLineSpacing(0, 1.16f);
         t.setShadowLayer(3 * k, 0, 2 * k, 0xff000000);
         return t;
@@ -52,7 +54,7 @@ final class LaunchLook {
 
     // One line that gets smaller instead of being cut off: some languages need twice the space of English. The view needs a fixed size
     TextView fit(TextView t, float size, float min) {
-        t.setMaxLines(1); t.setAutoSizeTextTypeUniformWithConfiguration(px(min), px(size), 1, TypedValue.COMPLEX_UNIT_PX);
+        t.setMaxLines(1); t.setAutoSizeTextTypeUniformWithConfiguration(px(min), px(size * WIDER), 1, TypedValue.COMPLEX_UNIT_PX);
         return t;
     }
 
@@ -66,7 +68,8 @@ final class LaunchLook {
     static void enable(TextView b, boolean on) { b.setEnabled(on); b.setTextColor(on ? LABEL : 0xff86837b); }
 
     Drawable frame(boolean strong) { return new Frame(strong); }
-    Drawable plate() { return new Plate(); }
+    Drawable plate() { return new Plate(false); }
+    Drawable wall() { return new Plate(true); }   // rougher, behind the title
 
     // ---- Stone: clouds of grey, the same on all sides so that it can be repeated ----
     private static Bitmap stone;
@@ -76,8 +79,9 @@ final class LaunchLook {
         float weight = .42f;
         for (int cells = 8; cells <= 128; cells *= 2, weight *= .62f) {
             float[] dots = new float[cells * cells]; for (int i = 0; i < dots.length; i++) dots[i] = r.nextFloat();
+            int right = r.nextInt(n), down = r.nextInt(n);   // each layer moved, or their edges meet in straight lines
             for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
-                float fx = x * cells / (float) n, fy = y * cells / (float) n; int x0 = (int) fx, y0 = (int) fy, x1 = (x0 + 1) % cells, y1 = (y0 + 1) % cells;
+                float fx = (x + right) % n * cells / (float) n, fy = (y + down) % n * cells / (float) n; int x0 = (int) fx, y0 = (int) fy, x1 = (x0 + 1) % cells, y1 = (y0 + 1) % cells;
                 float u = fx - x0, v = fy - y0; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
                 float top = dots[y0 * cells + x0] * (1 - u) + dots[y0 * cells + x1] * u, low = dots[y1 * cells + x0] * (1 - u) + dots[y1 * cells + x1] * u;
                 sum[y * n + x] += weight * (top * (1 - v) + low * v);
@@ -103,10 +107,12 @@ final class LaunchLook {
 
     // The background of a whole screen
     private final class Plate extends Drawn {
-        private final Paint stone = stone(600);
+        private final Paint stone = stone(600), rough = stone(150), fine = stone(64); private final boolean wall;
+        Plate(boolean wall) { this.wall = wall; rough.setAlpha(150); fine.setAlpha(110); }
         @Override public void draw(Canvas c) {
             Rect b = getBounds(); r.set(b); fill(c, 0xff121212); c.drawRect(r, stone);
-            p.setShader(new LinearGradient(0, b.top, 0, b.bottom, 0x8c000000, 0xcc000000, Shader.TileMode.CLAMP)); p.setColor(0xff000000); c.drawRect(r, p);
+            if (wall) { c.drawRect(r, rough); c.drawRect(r, fine); }
+            p.setShader(new LinearGradient(0, b.top, 0, b.bottom, wall ? 0x99000000 : 0x8c000000, 0xcc000000, Shader.TileMode.CLAMP)); p.setColor(0xff000000); c.drawRect(r, p);
         }
     }
 
