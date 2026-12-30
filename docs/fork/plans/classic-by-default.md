@@ -6,6 +6,24 @@
 
 **In one sentence, for every page and text:** *The classic game on your handheld. Extras from the community are there when you want them.*
 
+## State, 2026-12-30
+
+Built on branch `android/classic` (66de122): steps 1 to 4. Step 5, the page, stays a draft until the first release. Step 6 needs a drawing first.
+
+| | |
+|---|---|
+| Seen in the running game on a Mac | first start without saves gives the classic game and writes the file; both pause menus with and without Quick Restart and Deposit; three or four tabs in the Chronicle, also with the controller; mode page with and without Elysium; Custom page; runeword list; switching the preset during a game |
+| Tests only | an earlier version's player keeps the extras; importing saves into an empty app starts classic |
+| Code read only | gates in Harrogath: no character here has completed Hell |
+| Open | everything on a device, and the hour side by side with a PC or Switch |
+
+Different from the plan:
+
+- "Deposit" in the controller's pause menu ignored its switch. It follows it now.
+- Switching Endgame Modes on works at once in a running game. Off works from the next game on, because a rift may be open.
+- Importing saves into a freshly installed app gives the classic game, although characters are there then: the app writes the settings file before the import.
+- When the Chronicle opens, its fourth tab is there for one frame before it goes.
+
 ## Today and then
 
 | | Today | Then |

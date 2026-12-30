@@ -4,6 +4,8 @@
 
 **Verdict:** possible, in one step with the next pack. Five languages stay: English, Chinese, Spanish, Korean, Portuguese.
 
+**State, 2026-12-30:** built on branch `android/classic` (ffc5f47). `scripts/no_russian.py` finds none in the app and in a full pack. In the running game on a Mac: five languages in the row, a saved Russian and a device set to Russian both start in English. Not on a device yet.
+
 ## Where Russian is today
 
 Looked up in the source of test build 15f402c, and measured in the newest pack for game 1.0.35.

@@ -17,8 +17,8 @@ Written 2026-12-30. Update the state column in the same commit as the work.
 | 6 | [Vibration strength](plans/vibration.md) | Yes, weaker than today | for the row | planned |
 | 7 | [Building game files on the device](plans/on-device-build.md) | Yes, ported from Rakanishu. Identical result unproven | no | screens approved 2026-12-30; phase 0 is meant for a session of its own, branch `android/on-device-build` |
 | 8 | [GitHub page](github-page/README.md) and first release | – | – | text drafted, classic game first since 2026-12-30 |
-| 9 | [Classic by default, extras by choice](plans/classic-by-default.md) | Yes. The storage extras can't be switched off | for three switches and the order of the preset | planned 2026-12-30, before the first release |
-| 10 | [Remove Russian](plans/remove-russian.md) from the language switcher, the app and the pack | Yes | yes | planned 2026-12-30, before the first release |
+| 9 | [Classic by default, extras by choice](plans/classic-by-default.md) | Yes. The storage extras can't be switched off | for three switches and the order of the preset | built 2026-12-30 on branch `android/classic`, checked in the running game on a Mac, [device test open](plans/classic-by-default.md#state-2026-12-30) |
+| 10 | [Remove Russian](plans/remove-russian.md) from the language switcher, the app and the pack | Yes | yes | built 2026-12-30 on branch `android/classic` (ffc5f47), checked in the running game on a Mac, device test open |
 
 **Start new work from `android/pr-349`.** It has the finished Custom tab and the framerate cap from upstream pull request 349, and is being tested on the Thor (2026-12-30). The change log is [CHANGES.md](CHANGES.md), speed work has its own [plan](SPEED-PLAN.md), measurements are in [perf/](perf/). What we reuse from D2R-Rakanishu, and why its engine isn't faster than ours: [RAKANISHU.md](RAKANISHU.md).
 
@@ -30,8 +30,8 @@ A pack takes about 5 minutes to build and has to be copied to each device, about
 - potion, scroll, tome, quiver and throwing weapon pictures
 - `android/launcher/`: logo videos, frames, buttons and fonts for the launch screens
 - the texts that `MOVIE_FFMPEG=1` restores
-- three rows for [classic by default](plans/classic-by-default.md): Endgame Modes, Quick Restart, Runeword Helper; ORIGINAL first in the preset row
-- [no Russian](plans/remove-russian.md): five languages in the row, English in the Russian column of every text file
+- done on `android/classic`: three rows for [classic by default](plans/classic-by-default.md): Endgame Modes, Quick Restart, Runeword Helper; ORIGINAL first in the preset row
+- done on `android/classic`: [no Russian](plans/remove-russian.md): five languages in the row, English in the Russian column of every text file
 
 The app must hide a row until its feature works. That has to be in place before the pack is built. Never run two pack builds from one checkout at the same time: both write `dm/ios/Gen`, and one deletes the other's pictures.
 
@@ -44,6 +44,8 @@ One clone on the internal disk, one branch, one `DM_ROOT` and one set of files p
 | Custom tab, frame rate, everything on the devices | `android/pr-349` | engine, Custom tab, `scripts/bench.sh` |
 | Launch screens | `android/launch-screens`, after `android/save-and-sound` | `SaveTransfer.java`, `DmActivity.java`, `jni_android.c`, new launcher classes |
 | Building on the device, phase 0 | `android/on-device-build` | `dm/tools/d2rm_android.py`, new scripts beside it |
+
+`android/classic` (updates 9 and 10) contains all of these except the on-device build, merged for testing. Whoever changes the Custom tab or its texts next starts there.
 
 Good for a further session: steps 1 and 2 of [drivers.md](plans/drivers.md), once `android/pr-349` no longer changes the engine. Not in parallel: anything that changes the Custom tab or its texts, because it all goes into one pack.
 
