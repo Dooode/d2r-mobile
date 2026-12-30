@@ -17,7 +17,7 @@ player" below.
 - `touch_android*`: bridge to the shared `dm/ios/Sources/dm_touch_controls.c` state
   machine; `text_input_jni.c` bridges synchronous guest prompts to Android dialogs.
 - `vulkan_present.*`: Android window ownership, swapchain, and presentation.
-- `companion_android.c`, `CompanionPresentation.java`: the live map on a second screen (test version: needs the file `files/dm/companion`).
+- `companion_android.c`, `CompanionPresentation.java`: the live map on a second screen (test version: needs the file `files/dm/companion`). `CompanionRow.java`, `CompanionArt.java`: belt, ammunition and town portal under it.
 - `../gfx/vulkan/`: NVN replay adapter and Vulkan engine.
 - `compat/`: Android implementations of the host's Apple platform interfaces.
 - `tools/`: source-list parsing, ELF assembly conversion, and localized resources.
