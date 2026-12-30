@@ -1,0 +1,16 @@
+// Second screen companion, host side (dm_companion.c).
+#pragma once
+#include <stdint.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+void dm_companion_enable(int on);      // any thread: the front end shows (1) or no longer shows (0) the second screen
+int dm_companion_on(void);
+int dm_companion_main(void);           // the player wants the map on the main screen too (map key, touch layer's map button)
+void dm_companion_set_main(int on);
+void dm_companion_covered(int on);     // a panel is open on the main screen, so the map leaves it for now
+int dm_companion_main_now(void);       // the map is on the main screen in this frame
+void dm_companion_step(uint8_t *b);    // game main thread, every frame
+#ifdef __cplusplus
+}
+#endif

@@ -104,6 +104,7 @@ Also, besides diagnostics, `diag.c` holds the entry hook of every server tick: w
 |---|---|
 | `dm_custom.c`, `dm_custom.h` | The "Options → Custom" page: all feature switches are read and written here; modules only call `dm_custom_get` |
 | `dm_cloudsync.c` | The core of iCloud save sync: comparing and moving files between the local save directory and one cloud directory, without touching the iCloud API |
+| `dm_companion.c` | Marks the map in the game's interface drawing list, so that the engine can draw it for a second screen (`dm_companion_mark.h`, `../gfx/vulkan/engine/xbg_companion.h`) |
 | `dm_unit.h` | A small shared helper: reads which level a unit is in |
 
 ## tests/

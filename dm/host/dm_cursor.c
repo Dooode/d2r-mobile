@@ -1,5 +1,6 @@
 #include "dm_elysium.h"
 #include "dm_port.h"
+#include "dm_companion.h"
 #include "dm_cursor.h"
 #include "dm_custom.h"
 #include "dm_has_character.h"
@@ -2068,7 +2069,7 @@ static _Atomic int g_map_req = -1, g_map_full_now, g_map_hold;
 static int g_map_want = -1, g_map_cfg_seen = -1;   // 主线程（ui_map_pump）独用 | main thread (ui_map_pump) only
 void dm_ui_map_full(int on) { atomic_store(&g_map_req, on != 0); }
 void dm_ui_map_hold(int on) { atomic_store(&g_map_hold, on != 0); }
-int dm_ui_map_is_full(void) { return atomic_load(&g_map_full_now); }
+int dm_ui_map_is_full(void) { return dm_companion_on() ? dm_companion_main() : atomic_load(&g_map_full_now); }
 // 真全屏局内，全屏地图的线条要盖在世界上：游戏把地图中心放在「屏幕高的一半」（它读到的是我们写的 16:9 界面高），画出来在 界面矩形 y + 界面高 ÷ 2；
 // 世界的中心在真实画面高的一半，两者差 界面矩形 y −（真实高 − 界面高）÷ 2（贴底时 = 留边高度的一半，地图标记比人低约 128 点）。
 // 地图有一对卷动量 [main+0x2d5e910 / 914]（单位 = 地图格；中心 = 玩家所在格 + 卷动量，main+0x413354 / 0x4133d8；游戏只在切档等处清零，触摸 / 手柄下没有别的写入方），
@@ -2096,6 +2097,29 @@ static void ui_map_center(module_t *m, uint64_t root, int mini) {
 // so the minimap stayed gone until a restart (player report: after the A1→A2 / A2→A3 NPC act change the top-right minimap disappeared). In touch mode, with that option on, once the cutscene is over and the run is back, press the map key once for the player:
 // the original map-opening path, which brings the area name back too (sending only PanelManager:OpenPanel AutoMap brought the lines back but not the area name at the top right, measured on the host).
 static _Atomic int g_map_movie;
+// With a second screen (dm_companion.c) the map is always open and always the full-screen one, because that is the map the second screen shows. The main
+// screen shows it only when the player asks for it, with the map key of the controller or the touch layer's map button (dm_ui_map_full). The game answers
+// the map key with an open or a close message between the key's own two messages; both count as one switch here, and a closed map is opened again. An open
+// panel takes the map off the main screen, like in touch mode without a second screen. The map key's own path brings the area name along, a message doesn't.
+static void ui_map_key(void) { void dm_ui_key_pulse_alone(uint64_t mask, int frames); dm_ui_key_pulse_alone(DM_BTN_MINUS, 4); }   // press the map key for the player
+static _Atomic int g_map_key, g_map_key_ours;   // the map key was pressed; the next press is ours (ui_map_key)
+static void ui_map_heard(const char *cat, const char *act, const char *arg) {   // from the message listener
+    static _Atomic int down;
+    if (!strcmp(cat, "InputMessage")) { if (!strncmp(act, "Binding", 7)) atomic_store(&down, act[7] == 'D'); return; }
+    if (atomic_load(&down) && !strcmp(cat, "PanelManager") && arg && !strcmp(arg, "AutoMap") && (!strcmp(act, "OpenPanel") || !strcmp(act, "ClosePanel")) && !atomic_exchange(&g_map_key_ours, 0)) atomic_store(&g_map_key, 1);
+}
+static int g_map_second;           // the full-screen map is there for the second screen
+static void ui_map_second(module_t *m, uint64_t root) {
+    int r = atomic_exchange(&g_map_req, -1), key = 0; dm_hud_info hi; dm_hud_get(&hi); if (!hi.valid) return;
+    if (r >= 0) dm_companion_set_main(r);
+    if (atomic_exchange(&g_map_key, 0)) { dm_companion_set_main(!dm_companion_main()); key = 1; LOG("map: %s the main screen (map key)", dm_companion_main() ? "also on" : "off"); }
+    dm_companion_covered(atomic_load(&g_map_hold));
+    if (*(volatile int32_t *)(m->base + DA(0x2d5c748))) { ((void (*)(int))(m->base + DA(0x40f780)))(0); g_map_second = 1; static int n; if (n++ < 8) LOG("map: full map for the second screen"); }
+    atomic_store(&g_map_full_now, 1);
+    uint64_t am = ui_panel(root, "AutoMap"), fr = dm_guest_frame(); static uint64_t next;
+    if (!am || *(uint64_t *)am != (uint64_t)m->base + DA(0x20c58a0) || *(uint8_t *)(am + 0x50) || atomic_load(&g_map_movie) || (fr < next && !key)) return;
+    next = fr + 120; if (dm_companion_main()) { atomic_store(&g_map_key_ours, 1); ui_map_key(); } else fe_send("PanelManager", "OpenPanel", "AutoMap");
+}
 static void ui_map_pump(module_t *m, uint64_t root) {
     // 局外（前端各页、读取画面，按本帧界面判：有 HUD 且没有读取画面才算局内）一律不调原版地图切换 0x40f780：它经 0x411540 按当前关卡重建地图线条，
     // 出局那几帧旧局的关卡数据已释放，读到的是垃圾指针。线上：一键重开回到前端、发出载入后的下一帧在 main+0x4117cc 崩（iOS 18.6，三次同址）。
@@ -2107,11 +2131,13 @@ static void ui_map_pump(module_t *m, uint64_t root) {
     // tick, and with no ticks after leaving it stays at its last value 1. Out-of-run switch requests are dropped too, not carried into the next run.
     if (!dm_uiscreen_ingame()) {
         int pending = atomic_exchange(&g_map_req, -1);
-        atomic_store(&g_map_full_now, 0);
+        atomic_store(&g_map_full_now, 0); atomic_store(&g_map_key, 0); atomic_store(&g_map_key_ours, 0);
         if (pending >= 0) { static int n; if (n++ < 4) LOG("地图：局外的切换请求已丢掉（局外不调原版地图切换）"); }
         return;
     }
+    if (dm_companion_on()) { ui_map_second(m, root); return; }
     int cfg = *(volatile int32_t *)(m->base + DA(0x2d479f4)), mini = *(volatile int32_t *)(m->base + DA(0x2d5c748));
+    if (g_map_second) { g_map_second = 0; if (!mini && cfg) { ((void (*)(int))(m->base + DA(0x40f780)))(cfg); mini = 1; LOG("map: the second screen is gone, back to the player's setting %d", cfg); } }
     // 测试开关 DM_TEST_AUTOMAP=<帧>:<档>：到帧把配置改成这一档并调回调（当作玩家在选项页选了它）
     // Test switch DM_TEST_AUTOMAP=<frame>:<setting>: at that frame, change the config to this setting and call the callback (as if the player had picked it on the options page)
     { static long at = -1; static int tv; uint64_t fr = dm_guest_frame(); if (at < 0) { const char *e = getenv("DM_TEST_AUTOMAP"); at = e ? atol(e) : 0; const char *c = e ? strchr(e, ':') : NULL; tv = c ? atoi(c + 1) : 0; }
@@ -2133,9 +2159,9 @@ static void ui_map_pump(module_t *m, uint64_t root) {
         ((void (*)(int))(m->base + DA(0x40f780)))(want ? 0 : small); mini = *(volatile int32_t *)(m->base + DA(0x2d5c748));
         static int n; if (n++ < 40) LOG("地图：→ %s（%s；配置值 %d 不动）", want ? "全屏" : small == 1 ? "微缩放左" : "微缩放右", hold ? "面板开着先让开" : g_map_want ? "玩家要全屏" : "玩家要小地图", cfg); }
     atomic_store(&g_map_full_now, mini == 0);
-    { void dm_ui_key_pulse_alone(uint64_t mask, int frames); uint64_t am = ui_panel(root, "AutoMap"); static uint64_t sent;
+    { uint64_t am = ui_panel(root, "AutoMap"); static uint64_t sent;
       if (am && *(uint64_t *)am == (uint64_t)m->base + DA(0x20c58a0) && !*(uint8_t *)(am + 0x50) && *(volatile int32_t *)(m->base + DA(0x2d485b4)) && hi.valid && dm_uiscreen_ingame() && !atomic_load(&g_map_movie)) {
-          uint64_t fr = dm_guest_frame(); if (!sent || fr >= sent + 120) { sent = fr; dm_ui_key_pulse_alone(DM_BTN_MINUS, 4); LOG("地图：局内小地图关着（过场关的）、选项「进局自动开启地图」开着 → 替玩家按一下地图键（−）"); } } }
+          uint64_t fr = dm_guest_frame(); if (!sent || fr >= sent + 120) { sent = fr; ui_map_key(); LOG("地图：局内小地图关着（过场关的）、选项「进局自动开启地图」开着 → 替玩家按一下地图键（−）"); } } }
 }
 // ---------- 右上角小地图的位置：触摸层把它当点击区（点一下 = 地图开关键），矩形取游戏自己的 AutoMap 面板，不写死 ----------
 // AutoMap 控件（虚表 main+0x20c58a0）：+0x70 / +0x74 = x / y、+0x78 / +0x7c = 宽 / 高（布局单位，2160 = 画面高；微缩地图放右时 x = −宽，即贴着画面右边），+0x80 缩放。
@@ -2144,7 +2170,7 @@ static void ui_map_pump(module_t *m, uint64_t root) {
 // AutoMap widget (vtable main+0x20c58a0): +0x70 / +0x74 = x / y, +0x78 / +0x7c = width / height (layout units, 2160 = screen height; with the mini map on the right x = −width, i.e. flush with the right edge of the screen), +0x80 scale.
 // Mini map on the right = (−1279, 78, 1279, 720), i.e. the block on the right side of the screen 0.59 screen heights wide, from 3.6% to 36.9% down from the top. When the panel is closed / not loaded, the last value read is reused.
 static _Atomic uint64_t g_mm_rect; static _Atomic int g_mm_have;
-int dm_ui_minimap_rect(float r[4]) { if (!atomic_load(&g_mm_have)) return 0; uint64_t v = atomic_load(&g_mm_rect); for (int i = 0; i < 4; i++) r[i] = (float)(int16_t)(uint16_t)(v >> (16 * (3 - i))) / 8192.0f; return 1; }
+int dm_ui_minimap_rect(float r[4]) { if (!atomic_load(&g_mm_have) || dm_companion_on()) return 0; uint64_t v = atomic_load(&g_mm_rect); for (int i = 0; i < 4; i++) r[i] = (float)(int16_t)(uint16_t)(v >> (16 * (3 - i))) / 8192.0f; return 1; }
 // 贴界面矩形顶边的面板回真实画面顶部（iPad 真全屏贴底 / 居中：界面矩形在画面里下移了 y0，见 dm_uiscreen.c）：面板矩形 y（+0x74，布局单位 2160 = 界面高）减去 y0 换成的单位数，
 // 画到界面坐标的负 y 上（图形层的界面下移是投影偏移，视口顶边仍在画面顶，负 y 画得出来）。
 // 认法（一条规则，没有名单）：局内（dm_uiscreen_ingame）PanelManager 的直接子面板里，层号（+0x84，int）≤ -100 且纵向锚点（+0x4c，float）= 0 的。
@@ -2503,7 +2529,7 @@ static void ui_map_geom_pump(module_t *m, uint64_t root) {
         cell = q * *(float *)(m->base + DA(0x2d5e918)); }
     uint32_t cb; memcpy(&cb, &cell, 4); atomic_store(&g_mapgeom, (uint64_t)mode << 32 | cb);
 }
-int dm_ui_map_geom(float *cell) { uint64_t v = atomic_load(&g_mapgeom); uint32_t cb = (uint32_t)v; memcpy(cell, &cb, 4); return (int)(v >> 32); }
+int dm_ui_map_geom(float *cell) { uint64_t v = atomic_load(&g_mapgeom); uint32_t cb = (uint32_t)v; memcpy(cell, &cb, 4); return dm_companion_on() && !dm_companion_main_now() ? 0 : (int)(v >> 32); }   // the map on the main screen
 // 顶部首领血条的百分比（接在血条右边同一行，取整）。布局覆盖层把手柄版挂在目标头顶的血条挪到了顶部，并在条右边加了空字的 TouchBossPct
 // （dm/ios/tools/touch_layout.py _boss_bar_top）；这里每帧把进度条控件（HealthBarWidget，虚表 main+0x2089650）自己的比例 +0x154 写成「NN%」——
 // 与条同一个数（游戏已按整百分比截断：客户端生命 126/128 = 98.4% → 0.98），不另算。面板没开 / 控件不在（Mac 宿主跑原版布局）什么都不做。
@@ -3134,6 +3160,7 @@ void dm_ui_on_uimsg(const char *cat, const char *act, const char *arg) {
           ld = !strcmp(cat, "PanelManager") && arg && !strcmp(arg, "LoadScreenPanel") && !strcmp(act, "OpenPanel");
       if (ex || ld) { module_t *pm = main_module(); uint64_t root = 0; if (pm) memcpy(&root, pm->base + DA(0x2f05458), 8); if (ex) g_nd_hold = 1;   // 提示框停靠：停靠条件结束，当场写回原值 | notice docking: the docking condition ended, write the original value back on the spot
           note_dock_restore(root, ex ? (act[0] == 'E' ? "保存并退出" : "回到前端") : "读取画面（切场景）"); } }
+    ui_map_heard(cat, act, arg);
     if (!strcmp(cat, "ProgressionMessage") && !strcmp(act, "PlayVideo")) atomic_store(&g_map_movie, 1);   // 过场开播 / 播完（含按键跳过）、出局：见 ui_map_pump | Cutscene starts / ends (skipping included), leaving the run: see ui_map_pump
     else if ((!strcmp(cat, "Cinematics") && !strcmp(act, "MovieComplete")) || (!strcmp(cat, "FrontEndNavigation") && !strcmp(act, "ToFrontEnd"))) atomic_store(&g_map_movie, 0);
     if (!strcmp(cat, "QuestLogPanelMessage") && !strcmp(act, "DialogueFinished")) atomic_store(&g_speech_end, dm_guest_frame());

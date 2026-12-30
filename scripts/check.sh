@@ -60,6 +60,7 @@ for t in dispatch_guard:dispatch spirv_quad:quad forward_temps:temps ldc_fold:ld
 for t in copy_stride_test event_order_test pipeline_memo_source_test resident_texel_test source_structure_test test_read_preflight_order; do run "$t" python3 "$T/$t.py"; done
 run pace c dm/gfx/tests/t_pace.c pace
 run adaptive_pace c dm/gfx/tests/t_adaptive_pace.c adaptive_pace
+run companion_mark c dm/gfx/tests/t_companion_mark.c companion_mark
 run depth24_float c $T/depth24_float_test.c depth24 $V/xbg_depth.c -I"$V" -I dm/gfx/nvn/include
 run pool_flags_registry c $T/pool_flags_registry_test.c poolflags -I"$V" -I dm/gfx/nvn/include
 if [ -n "$VK" ]; then
