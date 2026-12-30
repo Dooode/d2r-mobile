@@ -119,6 +119,7 @@ final class PadInput {
         for (State s : pads.values()) {
             any |= s.buttons != 0 || s.lx != 0 || s.ly != 0 || s.rx != 0 || s.ry != 0;
             s.buttons = 0; s.lx = s.ly = s.rx = s.ry = 0; s.lt = s.rt = false;
+            s.hatL = s.hatR = s.hatU = s.hatD = false;   // otherwise the first press of a direction held while leaving counts as "no change"
         }
         if (any) publish();
     }

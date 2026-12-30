@@ -25,6 +25,7 @@
 #include "touch_android.h"
 #include "front_android.h"
 #include "lifecycle_dispatch.h"
+#include "log_trim.h"
 #include "overlay_validate.h"
 #include "dm_overlay_contract.h"
 #include <sys/stat.h>
@@ -70,8 +71,21 @@ static void lifecycle_graphics(int on) {
     dm_gfx_suspend(on);
     __android_log_print(ANDROID_LOG_INFO, "dm-lifecycle", "graphics suspend=%d complete", on);
 }
+// The player leaves the app: have the game save and wait for it, like iOS (front_ios.m background_wait_save). Android may end the app at any moment
+// from here on, and the game itself only saves every 5 minutes. Runs before anything is suspended, because the save needs running game ticks.
+static int lifecycle_save(void) {
+    int dm_ingame_now(void); int dm_save_wait(double max_s, uint64_t *commits, int *froze, double *ms);
+    if (!dm_ingame_now()) return 0;   // menus and loading screens have nothing to save
+    uint64_t commits = 0; int froze = 0; double ms = 0;
+    dm_android_vk_drop_without_window(1);
+    int asked = dm_save_wait(2.5, &commits, &froze, &ms);
+    dm_android_vk_drop_without_window(0);
+    LOG("%slifecycle: player left, save %s after %.0f ms (asked %d, %llu commits%s)", asked && commits ? "" : "【红】", asked && commits ? "done" : "NOT done", ms, asked,
+        (unsigned long long)commits, froze ? ", pause menu was open" : "");
+    return asked && commits;
+}
 static void lifecycle_init(void) {
-    dm_lifecycle_ops ops = {dm_focus_set, dm_audio_suspend, lifecycle_graphics};
+    dm_lifecycle_ops ops = {dm_focus_set, dm_audio_suspend, lifecycle_graphics, lifecycle_save};
     g_lifecycle_error = dm_lifecycle_start(&g_lifecycle, ops);
     if (!g_lifecycle_error) pthread_setname_np(g_lifecycle.thread, "dm-lifecycle");
     if (g_lifecycle_error) __android_log_print(ANDROID_LOG_ERROR, "dm-lifecycle", "worker start failed rc=%d", g_lifecycle_error);
@@ -92,7 +106,7 @@ static void *log_pump(void *arg) {
 }
 static void log_init(void) {
     static int initialized; if (initialized) return; initialized = 1;
-    char p[1200]; snprintf(p, sizeof p, "%s/boot.log", g_runtime); g_logf = fopen(p, "a");
+    char p[1200]; snprintf(p, sizeof p, "%s/boot.log", g_runtime); dm_log_trim(p); g_logf = fopen(p, "a");
     int fds[2]; if (pipe(fds)) return;
     dup2(fds[1], 2); close(fds[1]); setvbuf(stderr, NULL, _IOLBF, 0);
     pthread_t th; if (!pthread_create(&th, NULL, log_pump, (void *)(intptr_t)fds[0])) pthread_detach(th);

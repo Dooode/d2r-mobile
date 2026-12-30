@@ -14,6 +14,8 @@ void dm_android_vk_set_window(ANativeWindow *window);
  * shader_directory remains external, is copied internally, and must hold .xgs. */
 int dm_android_vk_initialize(const char *shader_directory,char *error,size_t bytes);
 int dm_android_vk_has_window(void);
+// 1 = a frame without a window is dropped instead of waiting for one, so that the game keeps running while it saves
+void dm_android_vk_drop_without_window(int on);
 #ifdef __cplusplus
 }
 #endif
