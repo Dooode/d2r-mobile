@@ -28,6 +28,7 @@
 #include "nvn_pace.h"
 #include "nvn_adaptive_pace.h"
 #include "../../host/front.h"
+#include "../../host/dm_sched.h"
 #include "nvn_dirty.h"
 #include <mach/mach_time.h>
 #include <mach/mach.h>
@@ -1226,8 +1227,28 @@ __attribute__((weak)) int dm_thermal_now(void) { return -1; }   // 缺省（Mac�
 // 长帧日志的逐帧环（GPU 时间滞后 8 帧才有，所以先存后判）
 // Per-frame ring for the long-frame log (GPU time only arrives 8 frames late, so store first and judge later)
 #define LFN 16
-typedef struct { uint64_t f; double fr, nv, t_s, make_ms, up_mb, up_ms; unsigned pso, lib, up, rup; int ls; } lf_rec;   // ls：这一帧出图时读取画面是否盖着 | ls: whether the loading screen was covering the picture when this frame was presented
+typedef struct { uint64_t f; double fr, nv, t_s, make_ms, up_mb, up_ms, ran, waited, paced; unsigned pso, lib, up, rup, runs; int ls, core; } lf_rec;   // ls：这一帧出图时读取画面是否盖着 | ls: whether the loading screen was covering the picture when this frame was presented
 static lf_rec g_lf[LFN];
+// The main thread's time since the previous present: on a core, ready but without one (-1 = the system doesn't tell), and how often it was put on one.
+typedef struct { double ran, waited; unsigned runs; int core; } main_share;
+static main_share main_share_take(void) {
+    static uint64_t pc, pw, pr; static int have; main_share s = {-1, -1, 0, dm_sched_core()};
+    uint64_t c = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID), w = 0, r = 0; int ok = dm_sched_wait(&w, &r);
+    if (pc && c >= pc) s.ran = (c - pc) / 1e6;
+    if (ok && have && w >= pw && r >= pr) { s.waited = (w - pw) / 1e6; s.runs = (unsigned)(r - pr); }
+    pc = c; pw = w; pr = r; have = ok; return s;
+}
+// Summary every TWIN frames, next to the "main thread" line: the average hides that a few frames wait long, so the longest wait and the frames over 2 ms are there too.
+static void main_share_sum(const main_share *s, double frame_ms, double paced_ms, uint64_t f) {
+    static double ran, waited, slept, longest; static unsigned n, over, cores[32];
+    if (s->waited >= 0 && s->ran >= 0) {
+        double z = frame_ms - s->ran - s->waited - paced_ms; ran += s->ran; waited += s->waited; slept += z > 0 ? z : 0; n++;
+        if (s->waited > longest) longest = s->waited; over += s->waited > 2; if (s->core >= 0 && s->core < 32) cores[s->core]++; }
+    if (f % TWIN || !n) return;
+    char c[160]; size_t o = 0; c[0] = 0; for (int i = 0; i < 32; i++) if (cores[i]) o += (size_t)snprintf(c + o, o < sizeof c ? sizeof c - o : 0, " %d:%u", i, cores[i]);
+    LOG("[nvn] main thread to frame %llu: ran %.2f, waited for a core %.2f (longest %.1f, over 2 ms in %u of %u frames), slept %.2f ms per frame besides pacing; cores%s", (unsigned long long)f, ran / n, waited / n, longest, over, n, slept / n, c);
+    ran = waited = slept = longest = 0; n = over = 0; memset(cores, 0, sizeof cores);
+}
 __attribute__((weak)) void dm_longframe_note(const char *what) { LOG("[长帧] %s", what); }   // 缺省（图形单测）；宿主 diag.c 的强定义补上场景上下文并写 perf.txt | Default (graphics unit tests); the strong definition in the host's diag.c adds scene context and writes perf.txt
 extern void mtl_create_ns(uint64_t *lib_ns, uint64_t *pso_ns); extern uint64_t mtl_upload_bytes(void); extern void mtl_pkg_stats(uint64_t *uploads, uint64_t *reuploads);
 static const char *const g_tname[6] = {"帧时间", "出帧工作", "NVN 提交+出图", "GPU", "翻译层录制期", "翻译层提交期"};
@@ -1484,7 +1505,7 @@ NVN(nvnQueuePresentTexture, void, NVNqueue *q, NVNwindow *w, int idx) {
       if (!gate && g_nvn_loadscreen_up && g_nvn_loadscreen_up()) { gate = 1; int ms = mtl_warm_wait(15000); if (ms) LOG("[nvn] 进局读取画面等管线预热 %d ms", ms); } }
     present_cfg(o);
     gfx_enter();
-    uint64_t t0 = now_ns();
+    uint64_t t0 = now_ns(); const main_share share = main_share_take();
     if (idx >= 0 && idx < o->ntex && idx < 4) {   // 只入队，立即返回；ticket 存翻译队列的任务号 | Enqueue only and return at once; ticket holds the translation queue's job number
         xjob j = {XJ_PRESENT, 0, NULL, snap_tex(o->tex[idx]), present_period(o) / 1e9}; memcpy(j.crop, o->crop, sizeof j.crop);
         o->ticket[idx] = x_push(&j); }
@@ -1547,6 +1568,7 @@ NVN(nvnQueuePresentTexture, void, NVNqueue *q, NVNwindow *w, int idx) {
             lf_rec *r = &g_lf[f % LFN]; r->f = f; r->fr = fr; r->nv = nv; r->ls = g_nvn_loadscreen_up ? g_nvn_loadscreen_up() : 0; r->t_s = (now_ns() - g_t0_ns) / 1e9; r->pso = (unsigned)(pso_ - ppso); r->lib = (unsigned)(lib_ - plib);
             r->make_ms = ((lns - plns) + (pns - ppns)) / 1e6; r->up = (unsigned)(up - pup); r->rup = (unsigned)(rup - prup); r->up_mb = (ub - pub) / 1048576.0; r->up_ms = up_ms;
             plns = lns; ppns = pns; pup = up; prup = rup; pub = ub;
+            r->ran = share.ran; r->waited = share.waited; r->runs = share.runs; r->core = share.core; r->paced = g_acq_wait_ns / 1e6; main_share_sum(&share, fr, r->paced, f);
         }
         plib = lib_; ppso = pso_;
         trow(f, "@t_s", (now_ns() - g_t0_ns) / 1e9);
@@ -1567,9 +1589,11 @@ NVN(nvnQueuePresentTexture, void, NVNqueue *q, NVNwindow *w, int idx) {
           // "Long" is relative to recent conditions: when running steadily at 30 fps (menus / windowless host) or under sustained overload, every frame is > 20 ms; those are not long frames and must not flood the log - a frame has to be 40% above the sliding mean of the last 16 frames to count
           static double ef = 16.7, eg = 8; int lf = r->fr > 20.0 && r->fr > 1.4 * ef, lg = g > 16.7 && g > 1.3 * eg;
           if (r->f == f - 8) { ef += ((r->fr < 3 * ef ? r->fr : 3 * ef) - ef) / 16; eg += ((g < 3 * eg ? g : 3 * eg) - eg) / 16; }
-          if (on && r->f == f - 8 && f - 8 > 0 && (lf || lg)) { char b[512];
+          if (on && r->f == f - 8 && f - 8 > 0 && (lf || lg)) { char b[768];
               snprintf(b, sizeof b, "帧 %llu（%.2f s）整帧 %.1f ms，提交+出图 %.1f ms，GPU %.1f ms；新建管线 %u 条 + 着色器库 %u 个共 %.1f ms；上传贴图 首传 %u 张 + 重传 %u 次 %.1f MB / %.1f ms",
                        (unsigned long long)r->f, r->t_s, r->fr, r->nv, g, r->pso, r->lib, r->make_ms, r->up, r->rup, r->up_mb, r->up_ms);
+              if (r->waited >= 0) { size_t at = strlen(b); double z = r->fr - r->ran - r->waited - r->paced;
+                  snprintf(b + at, sizeof b - at, "; main thread ran %.1f, waited for a core %.1f, slept %.1f, paced %.1f ms, put on a core %u times, last on %d", r->ran, r->waited, z > 0 ? z : 0, r->paced, r->runs, r->core); }
               // 整帧不长、只因 GPU 才记的行标出来：没有 GPU 读数的后端（安卓原先如此）只记得到整帧长的那种，分开数才能和旧记录比
               // Lines logged only because of the GPU, for a frame that was not long, are marked: a backend without GPU readings (Android until
               // now) logged only frames that were long, so counting the two apart keeps comparisons with older logs possible

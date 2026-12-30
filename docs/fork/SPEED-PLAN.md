@@ -20,7 +20,11 @@ Both devices, current branch, camp and a fight, at 60 fps with the scale fixed a
 
 ## Found on the way: late frames from a busy core
 
-At the camp fire the Thor averages 60 fps but has 1 to 2 late frames per second. At least 8 of 19 in a trace came from the render thread being tied to CPU 7 while another program used that core. The switches to test other settings exist already. Do this before step 2: it needs no new code and is about steadiness, which is the goal. [Figures and the open tests](perf/2026-12-29-thor-camp-long-frames.md).
+**This now looks like the biggest gain left on the Thor.** At 60 fps about three quarters of the bursts of late frames follow a timer of 1.52 s, and in 84% of the late frames neither the renderer nor the GPU was slow ([figures](perf/2026-12-30-late-frames-thor.md)). It fits a command of AYN's settings app that blocks the one core our main thread is tied to; a [trace](perf/2026-12-29-thor-camp-long-frames.md) had shown that for 8 of 19 late frames.
+
+- **State:** built on 2026-12-30 on `android/late-frames`, which contains steps 2 to 5: the thread can step aside to the other fast cores (off, `DM_PIN_ASIDE=1`), and every late frame is logged with its cause.
+- **Measure:** A/B targets `aside` and `pin`, parts 1 and 2 of the [test session](TEST-SESSION.md). Count late frames, not fps: the average is 60 either way.
+- **Pass:** clearly fewer late frames, and a weaker rhythm in `scripts/late_frames.py`. Then it becomes the default for chips where it was measured.
 
 ## Step 1: 352, skip loading picture data that gets overwritten
 
@@ -67,19 +71,22 @@ Left out, with the reason:
 
 ## Step 4: 357, less CPU work per frame
 
-- **What:** remembers 128 pipelines instead of one, resets command pools in the background, reads results from cached memory.
-- **Evidence:** author, lookups found in memory rose from 71% to 98%, 16 to 20% less submit time on an Adreno 840. Reviewer, no change on a 730.
-- **Leave out the stencil `DONT_CARE` part.** It changes the key of every pipeline, so no saved warm-up list matches any more: hits fell from 73 to 7, and 104 pipelines were built during play instead of 2. That is the stutter this project worked to remove. It also gains nothing on the GPU.
-- **Leave out its edge gesture part too:** 362 already does that, and it is where the conflict is.
-- **Pass:** less submit CPU time on either device, warm-up hits unchanged.
+- **What:** a draw finds its pipeline among the last 512 instead of only the previous draw's.
+- **Why:** on the Thor about 280 of 1,530 draws per frame miss today, and each miss builds the whole pipeline description and a key from it.
+- **Evidence:** author, lookups found in memory rose from 71% to 98%, 16 to 20% less submit time on an Adreno 840, for all parts together. Reviewer, no change on a 730.
+- **State:** built on 2026-12-30 on `android/pr-357`, which starts from `android/pr-360`. The table is written anew ([what differs](PR-TRIAGE.md)). Same import pack, same pipeline keys.
+- **Measure:** A/B target `pipeways`, one build. `NVN PERF pipememo` in `boot.log` shows `misses` (should fall from about 280 to nearly none) and `older` (hits the single entry would have missed).
+- **On the Duo,** look at the line `NVN arena chunk cached=0 memoryType=… flags=…` once. If `flags` lacks 0x8, readback memory is not cached there, and `DM_GFX_READBACK_CACHED=1` in `files/dm/env` is worth a run.
+- **Left out:** the stencil `DONT_CARE` part. It changes the key of every pipeline, so no saved warm-up list matches any more: hits fell from 73 to 7, and 104 pipelines were built during play instead of 2. That is the stutter this project worked to remove. It also gains nothing on the GPU.
+- **Pass:** less submit CPU time on either device by more than its error, warm-up hits unchanged.
 
 ## Step 5: 359, a larger descriptor cache
 
-- **What:** keeps 512 descriptor sets at hand instead of one.
-- **Evidence:** author, 0.3 to 0.5 ms less CPU time. Reviewer, the cache works (52% more hits) but time didn't change.
-- **Why last:** a small gain, and only where the CPU is the limit. The code was reviewed as correct, so it is low risk.
-- **Pass:** a measurable gain in a fight on either device. Otherwise leave it out: code that brings nothing still has to be maintained.
+- **Decided without a device, on 2026-12-30:** the table of 512 descriptor sets stays out. In a benchmark with the Thor's own counts it is not faster than today's lookup, and slower once new sets come in ([figures and reasons](PR-TRIAGE.md)).
+- **Taken:** a faster hash for the same lookup, on `android/pr-359`. It saves about 0.03 ms of a 5.5 ms submit on a Mac. A run on a device can't resolve that, so there is nothing to measure, only to play.
 
 ## After the five
 
-Look at what still costs most in `boot.log`, and search `docs/android-notes/` before trying anything: many ideas were already measured there. 351 stays out. D2R-Rakanishu was compared on 2026-12-30 and has no speed change that we lack ([RAKANISHU.md](RAKANISHU.md#speed)).
+Looked at on 2026-12-30, with the Thor's log at 60 fps: the renderer needs 5 to 6 ms of CPU time per frame, the main thread 9 to 12 ms with it, the GPU about 12 ms, of 16.7. **On the Thor no part of the renderer is worth more work before the late frames are solved** (see "Found on the way"). For a heavy fight and for the Duo this is open until they are measured, all in one [test session](TEST-SESSION.md).
+
+Search `docs/android-notes/` before trying anything: many ideas were already measured there. 351 stays out. D2R-Rakanishu was compared on 2026-12-30 and has no speed change that we lack ([RAKANISHU.md](RAKANISHU.md#speed)).

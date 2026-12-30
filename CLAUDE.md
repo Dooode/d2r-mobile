@@ -29,7 +29,7 @@ This fork of jhaizhou-ops/d2r-mobile ships Android only. The aim is the best per
 - Setting up another computer, the test app and its packs: `docs/fork/README.md`
 - What is planned, in which order, and how an update is tested: `docs/fork/ROADMAP.md`, one plan each in `docs/fork/plans/`
 - What we changed against upstream: `docs/fork/CHANGES.md`. Add an entry in the same commit as a change
-- Measurements on our devices, failed ideas included: `docs/fork/perf/`
+- Measurements on our devices, failed ideas included: `docs/fork/perf/`. What still has to be measured, in one session: `docs/fork/TEST-SESSION.md`
 - Decisions on upstream pull requests: `docs/fork/PR-TRIAGE.md`. What to do next, and how to judge it: `docs/fork/SPEED-PLAN.md`
 - Upstream's Android measurements, including ideas that failed: `docs/android-notes/`. Search there before trying an optimization.
 - How the port works: `dm/README.md`, `dm/android/README.md`

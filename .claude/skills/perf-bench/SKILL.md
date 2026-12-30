@@ -34,6 +34,7 @@ The owner's limits: fan on above 65 °C, never over 80 °C at the hottest CPU or
    Targets: `grep -oE 'ab_off\("[a-z]+"\)' dm/gfx/vulkan/engine/xbg_game.cpp | sort -u`
 2. Restart the game, stand still for 90 seconds, pull `boot.log`.
 3. `scripts/perf_report.py --ab boot.log`
+4. For stutter instead of speed: `scripts/late_frames.py boot.log` counts late frames by cause and shows a rhythm that comes from outside the game.
 
 ## Two builds
 

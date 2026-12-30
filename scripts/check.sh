@@ -39,6 +39,7 @@ run private_files no_private_files
 run shell_syntax shell_syntax
 run cool scripts/cool_test.sh
 run perf_report python3 scripts/perf_report.py --selftest
+run late_frames python3 scripts/late_frames.py --selftest
 run i18n_literals python3 dm/i18n/scan_literals.py
 run i18n_table python3 dm/ios/tools/dm_i18n.py --check
 run launch_title python3 dm/android/tools/gen_title.py --check
@@ -49,9 +50,10 @@ run romfs_link c $A/tests/test_romfs_link.c romfs_link
 run debug_env c $A/tests/test_debug_env.c debug_env
 run log_trim c $A/tests/test_log_trim.c log_trim
 run audio_reopen c $A/tests/test_audio_reopen.c audio_reopen -w -I$A/tests/fake_aaudio -Idm/host -lpthread
+run pin_policy c $A/tests/pin_policy_test.c pin_policy
 run touch_assets python3 $A/tests/test_touch_assets.py
 run touch_snapshot touch_snapshot
-for t in cam writeback_skip adreno_policy; do run "$t" cpp "${t}_test"; done
+for t in cam writeback_skip adreno_policy memo_table; do run "$t" cpp "${t}_test"; done
 for t in dispatch_guard:dispatch spirv_quad:quad forward_temps:temps ldc_fold:ldc raster_facts:raster warp32:warp; do run "${t%:*}" cpp "${t%:*}_test" "$V/xbg_spirv_${t#*:}.cpp"; done
 for t in copy_stride_test event_order_test pipeline_memo_source_test resident_texel_test source_structure_test test_read_preflight_order; do run "$t" python3 "$T/$t.py"; done
 run pace c dm/gfx/tests/t_pace.c pace

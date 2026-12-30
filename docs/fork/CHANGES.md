@@ -8,6 +8,7 @@ Everything this fork changed compared with [jhaizhou-ops/d2r-mobile](https://git
 
 | Date | Change | From | Checked |
 |---|---|---|---|
+| 2026-12-30 | On the Thor, a command of AYN's own settings app blocks the core the game runs on every 1.5 seconds. The game can now move to other cores for that moment, against small stutters at 60 FPS. **Off, for a test only:** `DM_PIN_ASIDE=1` | fork ([figures](perf/2026-12-30-late-frames-thor.md)) | tests and a simulation; not on a device yet |
 | 2026-12-30 | 30 FPS after 5 seconds without input, full speed again with the next input, against heat and for the battery. **Off, for a test only:** `DM_IDLE_SAVER=1`. Holding the stick or a finger still counts as playing | idea from upstream PR 360, moon; written anew | tests; not on a device yet |
 | 2026-12-30 | The left stick works in the Custom tab, like the D-pad: up and down select, left and right change a value, holding repeats. Also on the kill board and the rift page, which had the same fault. Same import pack | fork, found by the owner on the Thor | tests; on a Mac the Custom tab gives the same pictures as with the D-pad. Not on a device yet, kill board and rift page not tried |
 | 2026-12-30 | New look of the launch screens, after the headings of Blizzard's Diablo II site: "DIABLO 2" in white and "MOBILE" in grey, on dark stone with drifting ash instead of fire. The letters are our own drawing (`dm/android/tools/gen_title.py`), no letter comes from the game's font. All text is in Alegreya Sans and a little larger. Same import pack | fork, asked for by the owner | tests; in an Android emulator in English, Russian and Chinese |
@@ -41,6 +42,9 @@ Everything this fork changed compared with [jhaizhou-ops/d2r-mobile](https://git
 
 | Date | Change |
 |---|---|
+| 2026-12-30 | A late frame in `boot.log` says whether the main thread computed, waited for a core or slept. `scripts/late_frames.py` counts the causes and finds a rhythm; `bench.sh record` prints it. `bench.sh start aside` compares stepping aside with staying. [One test session](TEST-SESSION.md) for everything not measured yet. `scripts/check.sh`: 45 parts |
+| 2026-12-30 | The descriptor lookup hashes four words at a time (all that is left of upstream PR 359, moon). Under 1% of the submit time by a calculation on a Mac, too little to see on a device |
+| 2026-12-30 | A draw finds its pipeline again among the last 512 instead of only the previous draw's (idea from upstream PR 357, moon; the table is written anew and has its own test). Nothing to see for a player; the gain is not measured yet, A/B target `pipeways`. `scripts/check.sh`: 43 parts |
 | 2026-12-30 | Vertex buffers that change together are bound in one call (upstream PR 360, moon). Nothing to see for a player; the gain is not measured yet, A/B target `vbbatch` |
 | 2026-12-30 | `scripts/cool.sh` keeps a handheld cool during tests: fan at full speed from 60 °C on, the game to the background at 77 °C, closed if that doesn't help. `scripts/bench.sh` starts it by itself and writes the temperatures into its report. Fan switched on and back on the Thor; the stop is only tested with invented readings. `scripts/check.sh`: 42 parts |
 | 2026-12-30 | `scripts/check.sh` also tests the folder search, the save lock, the links to the archives, and the controller navigation: 46 parts. Texts of the launch screens are in `dm/i18n/android_text.tsv`: unlike `ui_text.tsv`, a change there needs no new import pack |
@@ -53,6 +57,7 @@ Everything this fork changed compared with [jhaizhou-ops/d2r-mobile](https://git
 | Date | What | Result |
 |---|---|---|
 | 2026-12-29 | Skipping picture loads that get overwritten (upstream PR 352), branch `android/pr-352` | No gain on the Thor, waits for the Duo ([figures](perf/2026-12-29-pr352-thor.md)) |
+| 2026-12-30 | A table of 512 descriptor sets in front of the lookup (upstream PR 359) | Not faster than today's lookup in a benchmark on a Mac, slower as soon as a new set comes in ([reasons](PR-TRIAGE.md)) |
 | 2026-12-29 | Late frames in camp on the Thor | One cause found: the render thread is tied to one CPU core that AYN's settings app also uses. Not changed yet ([figures](perf/2026-12-29-thor-camp-long-frames.md)) |
 
 ## Test builds
@@ -61,6 +66,7 @@ App and pack belong together. "Fingerprint" is the first line of the pack's `ove
 
 | Date | Code | Fingerprint | State |
 |---|---|---|---|
+| 2026-12-30 | 0c1bae1, branch `android/late-frames` | dc72f599 | Contains 6d5e4da, plus the pipeline table (357), the faster hash (359), causes in the late-frame log, and stepping aside from a busy core (off). Same packs. In the project folder, not on a device yet |
 | 2026-12-30 | 6d5e4da, branch `android/pr-360` | dc72f599 | Contains c1678a7, plus the 30 FPS idle test switch (off) and vertex buffer batching. Same packs. In the project folder, not on a device yet |
 | 2026-12-30 | c1678a7 | dc72f599 | Left stick in the Custom tab. Same packs as below. In the project folder, not on a device yet |
 | 2026-12-30 | 36152ab | dc72f599 | Custom tab scrolling fix and resolution fix. Same packs as the row below. On the Thor since 02:11 |

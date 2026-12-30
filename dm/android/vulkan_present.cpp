@@ -3,6 +3,8 @@
 #define VK_USE_PLATFORM_ANDROID_KHR
 #include "vulkan_present.h"
 #include "front_android.h"
+#include "pin_policy.h"
+#include "../host/dm_sched.h"
 #include "../gfx/vulkan/nvn_vk.h"
 #include "../gfx/xtrace.h"
 #include <android/log.h>
@@ -151,23 +153,38 @@ bool present_timing=false;VkQueryPool present_queries=VK_NULL_HANDLE;bool presen
 // Marker gfx-no-pin turns it off and gfx-pin-cpu = hex mask picks the cores; gfx-ab-toggle = N with gfx-ab-target = pin
 // alternates pinned and released every N seconds, in phase with the engine's A/B (its PERF lines carry ab=).
 unsigned pin_mask=0;int pin_ab=0;int pin_state=-1;unsigned pin_presents=0,pin_drifts=0,pin_failures=0;cpu_set_t pin_original;bool pin_have_original=false;
+unsigned core_khz[32];
 unsigned fastest_cores(){
     unsigned best=0,mask=0,present=0;
-    for(int c=0;c<32;c++){char path[96];snprintf(path,sizeof path,"/sys/devices/system/cpu/cpu%d/cpufreq/cpuinfo_max_freq",c);FILE *f=fopen(path,"rb");if(!f)continue;
-        unsigned v=0;if(fscanf(f,"%u",&v)==1 && v){present|=1u<<c;if(v>best){best=v;mask=0;}if(v==best)mask|=1u<<c;}fclose(f);}
+    for(int c=0;c<32;c++){core_khz[c]=0;char path[96];snprintf(path,sizeof path,"/sys/devices/system/cpu/cpu%d/cpufreq/cpuinfo_max_freq",c);FILE *f=fopen(path,"rb");if(!f)continue;
+        unsigned v=0;if(fscanf(f,"%u",&v)==1 && v){core_khz[c]=v;present|=1u<<c;if(v>best){best=v;mask=0;}if(v==best)mask|=1u<<c;}fclose(f);}
     return mask==present?0:mask;   // one core class: nothing to pick
+}
+// Stepping aside to the other fast cores while something else holds the pinned one (pin_policy.h). Off until it is measured:
+// DM_PIN_ASIDE=1 in files/dm/env or marker gfx-pin-aside = 1 turns it on, A/B target aside compares it with the plain pin.
+bool aside_on=false;int aside_ab=0;unsigned aside_mask=0,aside_reported=0;pin_aside aside{};uint64_t aside_waited=0;
+bool aside_step(){
+    if(!aside_mask || (!aside_on && aside_ab<=0))return false;
+    uint64_t total,runs;if(!dm_sched_wait(&total,&runs))return false;
+    const uint64_t waited=aside_waited && total>=aside_waited?total-aside_waited:0;aside_waited=total;
+    timespec ts;clock_gettime(CLOCK_MONOTONIC,&ts);
+    if(aside_ab>0 && ((ts.tv_sec/aside_ab)&1)){aside.until=0;return false;}
+    return pin_aside_step(&aside,uint64_t(ts.tv_sec)*1000000000ull+uint64_t(ts.tv_nsec),waited)!=0;
 }
 void pin_update(){
     if(!pin_mask)return;bool want=true;
     if(pin_ab>0){timespec ts;clock_gettime(CLOCK_MONOTONIC,&ts);want=((ts.tv_sec/pin_ab)&1)==0;}
-    bool changed=int(want)!=pin_state;if(!changed && ++pin_presents%120)return;
+    const int state=want && aside_step()?2:int(want);const unsigned mask=state==2?aside_mask:want?pin_mask:0u;
+    bool changed=state!=pin_state;if(!changed && ++pin_presents%120)return;
+    if(!changed && aside.count!=aside_reported){vlog("NVN pin stepped aside %u times in all, mask %x",aside.count,aside_mask);aside_reported=aside.count;}
     if(!pin_have_original){CPU_ZERO(&pin_original);if(sched_getaffinity(0,sizeof pin_original,&pin_original))for(int c=0;c<32;c++)CPU_SET(c,&pin_original);pin_have_original=true;}
-    cpu_set_t set;CPU_ZERO(&set);if(want){for(int c=0;c<32;c++)if(pin_mask>>c&1)CPU_SET(c,&set);}else set=pin_original;
+    cpu_set_t set;CPU_ZERO(&set);if(mask){for(int c=0;c<32;c++)if(mask>>c&1)CPU_SET(c,&set);}else set=pin_original;
     if(!changed){cpu_set_t cur;CPU_ZERO(&cur);if(!sched_getaffinity(0,sizeof cur,&cur) && CPU_EQUAL(&cur,&set))return;++pin_drifts;}
-    int r=sched_setaffinity(0,sizeof set,&set),err=r?errno:0;pin_state=want;if(r)++pin_failures;
+    const bool to_or_from_aside=state==2 || pin_state==2;
+    int r=sched_setaffinity(0,sizeof set,&set),err=r?errno:0;pin_state=state;if(r)++pin_failures;
     // Refused while the app's cpuset lacks the cores (Android moves the app between cpusets, at start for one): the kernel
     // keeps the request and applies it again when the cpuset allows, and the next check retries.
-    if(changed || pin_drifts<=4 || (r && pin_failures<=4))vlog("NVN pin tid=%d %s mask=%x result=%d errno=%d drifts=%u failures=%u",int(gettid()),want?"pinned":"released",want?pin_mask:0u,r,err,pin_drifts,pin_failures);
+    if(changed?!to_or_from_aside || aside.count<=2:pin_drifts<=4 || (r && pin_failures<=4))vlog("NVN pin tid=%d %s mask=%x result=%d errno=%d drifts=%u failures=%u",int(gettid()),state==2?"stepped aside":want?"pinned":"released",mask,r,err,pin_drifts,pin_failures);
 }
 void log_message(void*,const char *text){vlog("%s",text);}
 [[noreturn]] void fatal(void*,const char *text){vlog("%s",text);__android_log_print(ANDROID_LOG_FATAL,"dm","%s",text);abort();}
@@ -493,6 +510,10 @@ extern "C" int dm_android_vk_initialize(const char *path,char *error,size_t byte
      if(FILE *n=open_marker("/gfx-no-pin")){pin_mask=0;fclose(n);}
      if(FILE *t=open_marker("/gfx-ab-target")){char target[16]={0};if(fscanf(t,"%15s",target)==1 && !strcmp(target,"pin"))if(FILE *a=open_marker("/gfx-ab-toggle")){if(fscanf(a,"%d",&pin_ab)!=1)pin_ab=0;fclose(a);}fclose(t);}
      vlog("NVN pin mask=%x ab=%d (markers gfx-no-pin, gfx-pin-cpu, gfx-ab-target=pin)",pin_mask,pin_ab);
+     aside_ab=0;aside=pin_aside{};aside_waited=0;aside_reported=0;aside_mask=pin_mask?pin_aside_mask(core_khz,32,pin_mask):0;
+     {const char *e=getenv("DM_PIN_ASIDE");aside_on=e && atoi(e)!=0;if(FILE *m=open_marker("/gfx-pin-aside")){aside_on=fgetc(m)!='0';fclose(m);}}
+     if(FILE *t=open_marker("/gfx-ab-target")){char target[16]={0};if(fscanf(t,"%15s",target)==1 && !strcmp(target,"aside"))if(FILE *a=open_marker("/gfx-ab-toggle")){if(fscanf(a,"%d",&aside_ab)!=1)aside_ab=0;fclose(a);}fclose(t);}
+     vlog("NVN pin steps aside=%d ab=%d to mask=%x (DM_PIN_ASIDE, marker gfx-pin-aside, gfx-ab-target=aside)",int(aside_on),aside_ab,aside_mask);
      if(FILE *b=open_marker("/gfx-membench")){fclose(b);membench();}}
     if(overlap){if((r=vkCreateCommandPool(device,&cp,nullptr,&overlap_pool)))return fail("Present command pool",r);ca.commandPool=overlap_pool;if((r=vkAllocateCommandBuffers(device,&ca,&overlap_command)))return fail("Present command",r);
         if((r=vkCreateSemaphore(device,&sc,nullptr,&overlap_acquired)))return fail("Acquire semaphore",r);if((r=vkCreateFence(device,&fc,nullptr,&overlap_fence)))return fail("Present fence",r);}

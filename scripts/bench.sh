@@ -4,7 +4,8 @@
 #   scripts/bench.sh record <name> [sec]     stand still: record that many seconds (default 90) and print the report
 #   scripts/bench.sh clean                   remove the settings this script made
 # target: an engine switch turned on and off every 10 s (noload, occ, ...); without one the run is a plain measurement.
-# Target pin: render thread tied to its core against left to Android. PIN=<hex mask> picks other cores (f8 = 3 to 7).
+# Target pin: main thread tied to its core against left to Android. PIN=<hex mask> picks other cores (f8 = 3 to 7).
+# Target aside: leaves that core while something else holds it, against tied to it all the time.
 # scripts/cool.sh runs from start to clean: fan on from 60 C, no test above 80 C. A measurement it had to stop is reported as such.
 # SCALE=1.00 for a device that sits at its frame cap. With two devices connected, set ANDROID_SERIAL.
 set -eu
@@ -25,7 +26,7 @@ clean() { in_app "rm -f $D/gfx-ab-toggle $D/gfx-ab-target $D/gfx-pin-cpu $D/andr
 case ${1:-} in
 start)
   T=${2:-}; leftover
-  [ -z "$T" ] || [ "$T" = pin ] || grep -q "ab_off(\"$T\")" dm/gfx/vulkan/engine/xbg_game.cpp || { echo "unknown target $T"; exit 2; }
+  [ -z "$T" ] || [ "$T" = pin ] || [ "$T" = aside ] || grep -q "ab_off(\"$T\")" dm/gfx/vulkan/engine/xbg_game.cpp || { echo "unknown target $T"; exit 2; }
   adb shell am force-stop $P; clean
   put android-debug.env "DM_3D_SCALE=${SCALE:-0.75}\nDM_3D_SCALE_DYN=0\nDM_3D_SCALE_FLOOR=0.60\n"
   [ -z "$T" ] || { put gfx-ab-toggle '10\n'; put gfx-ab-target "$T\n"; }
@@ -45,7 +46,8 @@ record)
     in_app "cat $D/android-debug.env; cat $D/gfx-ab-target 2>/dev/null || true" | tr '\n' ' '; echo
     grep 'NVN caps device=' "$O/boot.log" | tail -1 || true
     if in_app "test -f $D/gfx-ab-target"; then python3 scripts/perf_report.py --skip 0 --ab "$O/window.log"; else python3 scripts/perf_report.py --skip 0 "$O/window.log"; fi
+    python3 scripts/late_frames.py "$O/window.log"
     grep -E 'NVN PERF (noload_passes|warm)' "$O/window.log" | tail -2 || true; } | tee "$O/report.txt" ;;
 clean) scripts/cool.sh stop; clean; echo "bench settings removed; restart D2R Dev" ;;
-*) sed -n 2,9p "$0"; exit 2 ;;
+*) sed -n 2,10p "$0"; exit 2 ;;
 esac
