@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds the shader part of the on-device pack build, on a Mac with an Apple chip:
 #   build_xlate.sh <android|mac> <output folder>
-# The output folder gets the translator library (libdmsh_xlate.so or .dylib), dmsh_run and SOURCES.sha256. "mac" is for comparing without a handheld.
+# The output folder gets the translator library (libdmsh_xlate.so or .dylib), dmsh_run, queries/ and SOURCES.sha256. "mac" is for comparing without a handheld.
 # The .NET SDK (231 MB) and the NuGet packages are downloaded once into $DM_ROOT/build/cache/xlate, nothing is installed. Both are pinned by SHA-512,
 # the packages in xlate-packages.txt. Microsoft doesn't promise that an Android library can be built on a Mac; with these versions it can.
 # After D2R-Rakanishu 1.1.0 (https://github.com/N1v0k/D2R-Rakanishu, MIT, N1v0k), whose script needs Linux x86_64.
@@ -50,6 +50,9 @@ C=(-S $HERE -B "$W/run" -G Ninja -DCMAKE_MAKE_PROGRAM="$CM/ninja" -DCMAKE_BUILD_
 { "$CM/cmake" "${C[@]}" && "$CM/cmake" --build "$W/run"; } > "$W/run.log" 2>&1 || { tail -20 "$W/run.log"; echo "dmsh_run failed, see $W/run.log"; exit 1; }
 [ "$KIND" = mac ] || "$TC/llvm-strip" "$W/run/dmsh_run"
 
-mkdir -p "$OUT"; cp "$L" "$OUT/libdmsh_xlate.$LIB"; cp "$W/run/dmsh_run" "$OUT/"
+# The 4 shaders the project wrote itself are the same on every device, so the handheld doesn't need the compiler for them
+rm -rf "$W/queries"; "${DM_PYTHON:-python3}" dm/gfx/tools/pack_builtin_queries.py --output "$W/queries" > "$W/queries.log" 2>&1 || { tail -5 "$W/queries.log"; exit 1; }
+
+mkdir -p "$OUT"; rm -rf "$OUT/queries"; cp -R "$W/queries" "$OUT/"; cp "$L" "$OUT/libdmsh_xlate.$LIB"; cp "$W/run/dmsh_run" "$OUT/"
 { for f in $SRC $(git ls-files -co --exclude-standard $HERE); do shasum -a 256 "$f"; done; } > "$OUT/SOURCES.sha256"
 (cd "$OUT"; shasum -a 256 libdmsh_xlate.$LIB dmsh_run; ls -l libdmsh_xlate.$LIB dmsh_run | awk '{ print $5, $NF }')

@@ -33,10 +33,14 @@ no_private_files() {
   local bad; bad=$(git ls-files -co --exclude-standard | grep -iE '(^|/)(prod|title|console)\.keys$|\.(nsp|xci|nca|nso|d2s|d2i|apk|aab|keystore|jks|p12|xgs|data)$')
   [ -z "$bad" ] || { echo "must not be in the repository:"; echo "$bad"; return 1; }
 }
-shell_syntax() { local f; for f in scripts/*.sh $A/tools/*.sh $A/shaders/*.sh; do bash -n "$f" || return 1; done; }
+bundle_files() {   # what a handheld needs to build the pack: every line still names a file
+  local p; while read -r p; do case $p in ""|\#*) ;; *) [ -n "$(git ls-files -co --exclude-standard -- "$p")" ] || { echo "$A/python/files.txt: nothing at $p"; return 1; } ;; esac; done < $A/python/files.txt
+}
+shell_syntax() { local f; for f in scripts/*.sh $A/tools/*.sh $A/shaders/*.sh $A/python/*.sh; do bash -n "$f" || return 1; done; }
 
 run private_files no_private_files
 run shell_syntax shell_syntax
+run bundle_files bundle_files
 run perf_report python3 scripts/perf_report.py --selftest
 run pack_cache python3 dm/tools/tests/test_pack_cache.py
 run pack_list python3 dm/tools/tests/test_pack_list.py

@@ -117,10 +117,43 @@ class RunTest(unittest.TestCase):
         r, _, _ = self.run_jobs(jobs_file(100), 20000, lambda: self.zone(1, 76900))
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
+    def guarded(self, script, later=None):
+        if later:
+            threading.Timer(0.6, later).start()
+        start = time.monotonic()
+        r = subprocess.run([self.dir / "run", "--guard", "/bin/sh", "-c", script], capture_output=True, text=True, timeout=30)
+        return r, time.monotonic() - start
+
+    def test_guard_passes_the_result_on(self):
+        r, _ = self.guarded("echo made; exit 5")
+        self.assertEqual(r.returncode, 5)
+        self.assertIn("made", r.stdout)
+        self.assertIn("hottest 50 C", r.stdout)
+
+    def test_guard_ends_everything_when_it_gets_hot(self):
+        mark = self.dir / "still_running"
+        mark.unlink(missing_ok=True)
+        r, t = self.guarded("(sleep 2; touch '%s') & sleep 20" % mark, lambda: self.zone(1, 81000))
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertLess(t, 2)
+        time.sleep(max(0, 2.6 - t))
+        self.assertFalse(mark.exists(), "a program started by the guarded one went on")
+
+    def test_guard_ends_everything_when_it_is_ended(self):
+        mark = self.dir / "still_running"
+        mark.unlink(missing_ok=True)
+        p = subprocess.Popen([self.dir / "run", "--guard", "/bin/sh", "-c", "(sleep 1.5; touch '%s') & sleep 20" % mark], stdout=subprocess.DEVNULL)
+        time.sleep(0.7)
+        p.terminate()
+        self.assertEqual(p.wait(5), 3)
+        time.sleep(1.2)
+        self.assertFalse(mark.exists())
+
     def test_no_reading(self):
         for i in (1, 2):
             self.zone(i, 0)
         self.assertEqual(self.run_jobs(jobs_file(5))[0].returncode, 4)
+        self.assertEqual(self.guarded("exit 0")[0].returncode, 4)
         self.zone(1, 50000)
         r, _, _ = self.run_jobs(jobs_file(500), 20000, lambda: self.zone(1, 0))
         self.assertEqual(r.returncode, 3, "a sensor that stops answering has to end the run")

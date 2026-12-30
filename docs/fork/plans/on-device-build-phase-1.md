@@ -13,10 +13,10 @@ Part of [on-device-build.md](on-device-build.md). Paths under `dm/`, "Rakanishu"
 | `gfx/tools/dmsh_xlate_native/` | The translator as a library, one function call per shader. From Rakanishu, with our `third_party/ryujinx` and our `Program.cs` |
 | `android/shaders/dmsh_shaders.cpp` | Translates, trims and checks shaders on several threads in one process. From Rakanishu, with our `third_party/spirv-tools` |
 | `android/shaders/dmsh_run.cpp` | Test program for adb: reads one file with all jobs, writes the results, prints time and peak memory. **Ends itself at 80 °C, or when it stays at 77 °C**, and doesn't start without a temperature sensor. `android/tests/test_dmsh_run.py` tests that |
-| `android/shaders/build_xlate.sh <android\|mac> <folder>` | Builds all of it, in about two minutes the first time. Result: `libdmsh_xlate.so` (3.3 MB) and `dmsh_run` (2.6 MB) |
+| `android/shaders/build_xlate.sh <android\|mac> <folder>` | Builds all of it, in about two minutes the first time. Result: `libdmsh_xlate.so` (3.3 MB), `dmsh_run` (2.6 MB) and the four query shaders |
 | `gfx/tools/dmsh_vk.py --write-jobs`, `--finish` | Writes the jobs file, and makes the finished shader files from the results |
 
-**No Python on the handheld in this phase.** The computer prepares the jobs and packs the results. The Python runtime is the large Linux build and can wait for phase 2.
+**No Python on the handheld in this phase.** The computer prepares the jobs and packs the results.
 
 ## The translator is built on the Mac
 
@@ -41,6 +41,8 @@ All shaders of 1.0.34, which are the same as those of 1.0.35, on an M1 Pro with 
 The four query shaders in a pack aren't part of this. The project wrote them itself, and they are compiled with another tool.
 
 ## Still to do: the handheld
+
+**[Phase 2](on-device-build-phase-2.md) has a single run that answers this too.** The commands here are for the shaders alone.
 
 **Gate: 6,927 the same on the Thor.** Write down time, memory and heat for 4 and 6 threads. Then the Duo, with the same commands.
 

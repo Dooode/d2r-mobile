@@ -63,7 +63,7 @@ The time left comes from the device's own speed so far, not from a fixed table. 
 |---|---|
 | 0. Pin every tool version, write a list of all 7,074 files with SHA-256, and fix the cache fault below | Two clean builds on a computer match. **Passed 2026-12-30**, see below |
 | 1. Only the shaders, on the Thor, started by adb, no app. Uses Rakanishu's translator build with our sources. **[Built, and identical on the Mac](on-device-build-phase-1.md) since 2026-12-30.** The run on the Thor is open | 6,927 of 6,927 identical. Time and peak memory written down |
-| 2. Python part on the device | Files match. Pictures may differ only as files, not in pixels, and with a known cause |
+| 2. Python part on the device | Files match. Pictures may differ only as files, not in pixels, and with a known cause. **[Built, and all 7,074 files identical on the Mac](on-device-build-phase-2.md) since 2026-12-30.** The run on the Thor is open and covers phase 1 too |
 | 3. In the app: the screens above, resume, heat, free space | Survives leaving the screen, screen off, a kill and a full disk on both devices, and checks itself against the list |
 
 Phase 1 is cheap and settles the largest risk: shaders are 87% of the output.
@@ -96,15 +96,15 @@ The pictures are now made in the work folder instead of `dm/ios/Gen`. The rule n
 
 **What the pins showed, for phase 2:**
 
-- **The computer uses two zlibs.** Pictures are packed by zlib-ng 2.3.3, which is inside Pillow. The overlay archive is packed by Python's own zlib, on a Mac the 1.2.12 of macOS. Rakanishu's Python for Android has zlib 1.3 for both, and Pillow 12.1.1, FreeType 2.14.1 and numpy 2.4.4, all older than ours. One side has to move, or packed files may differ although their content is the same.
+- **The computer uses two zlibs.** Pictures are packed by zlib-ng 2.3.3, which is inside Pillow. The overlay archive is packed by Python's own zlib, on a Mac the 1.2.12 of macOS. Rakanishu's Python for Android has zlib 1.3 for both, and Pillow 12.1.1, FreeType 2.14.1 and numpy 2.4.4, all older than ours. Solved in phase 2 with our own runtime: the same Pillow, zlib-ng and FreeType as on the computer, and the original zlib 1.3.1, which packs like the one of macOS.
 - **FriBiDi isn't used today.** Pillow lays out text without it unless it is installed on the computer, and here it isn't. So the handheld can do without it too, and the license question below goes away. On a computer that has FriBiDi the labels might differ. The build now says so.
 - The computer's SPIRV-Tools are v2026.5, those in the app v2026.3. It doesn't matter for our shaders: both give the same bytes for all 6,927 (phase 1).
 
 ## Challenges
 
-- **The Python runtime for Android must be built on Linux x86_64**, as far as we know. Rakanishu's script doesn't check this and stops halfway on a Mac. Phase 2 needs a container or GitHub's build machines, about 1.5 GB of work space, and the finished files kept outside the repository with their checksums. The translator builds [on a Mac](on-device-build-phase-1.md#the-translator-is-built-on-the-mac).
+- **The builder's own parts:** Rakanishu's scripts need Linux x86_64. Ours build on the Mac, both the [translator](on-device-build-phase-1.md#the-translator-is-built-on-the-mac) and the [Python runtime](on-device-build-phase-2.md#python-for-android-needs-no-linux). No container needed.
 - **Changes needed in what we take:** the journal deletes `*.part` files in the game folder, which isn't ours to clean; the first check of an unknown folder reads all 5.6 GB; when it builds from extracted files, only the page checks the space, not the service, so a resumed build isn't checked; repeated heat stops restart the art step from its beginning; a killed build waits until the page is opened again.
-- **License.** Pillow brings FriBiDi (LGPL-2.1+): it must stay a separate library, with its license text and source offered with every release. Not needed as far as we know: today's packs are made without it (phase 0). Ask for plain text layout in our three font calls with the next new pack, so that it stays that way on every computer.
+- **License.** FriBiDi (LGPL-2.1+) isn't in our runtime, because today's packs are made without it (phase 0). Ask for plain text layout in our three font calls with the next new pack, so that it stays that way on every computer too.
 
 - **Pictures.** PNG bytes depend on the Pillow and zlib version, text labels on FreeType. The versions are pinned since phase 0. Two computers of different kinds, a Mac and a Windows PC for example, haven't been compared yet.
 - **Android rules.** Programs may only start from the app's library folder, at most 32 child processes exist device-wide, long work needs a foreground service with a notification, limited to 6 hours a day.

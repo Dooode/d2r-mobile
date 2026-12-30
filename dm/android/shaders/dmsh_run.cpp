@@ -1,10 +1,12 @@
 // Test program for the shader part of the on-device build: runs a file of jobs through dmsh_shaders.cpp and says how long it took and how much
 // memory it needed. Used over adb and on a Mac, never part of the app. Plan: docs/fork/plans/on-device-build-phase-1.md.
 //   dmsh_run <translator library> <jobs file> <output folder> <threads>
+//   dmsh_run --guard <program> [arguments]     only the heat stop: runs another program and ends it, with everything it has started
 // The jobs come from `dmsh_vk.py --write-jobs`, and `dmsh_vk.py --finish` makes shader bundles of the results (<key>.spv and <key>.res.json).
 // Jobs file: "DMSHJOB1", count; per job stage, JSON length, code length, 16 characters key, JSON, code. Numbers are 32 bits, little endian.
 // Owner's limit for tests on a handheld: never over 80 C. scripts/cool.sh drives the fan, but it can only stop an app, so this program ends itself.
 #include <chrono>
+#include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -12,6 +14,7 @@
 #include <iterator>
 #include <string>
 #include <sys/resource.h>
+#include <sys/wait.h>
 #include <thread>
 #include <unistd.h>
 #include <vector>
@@ -45,17 +48,66 @@ int hottest(const std::vector<std::string> &zones) {
   return top / 1000;
 }
 
-void guard(std::vector<std::string> zones, Clock::time_point start) {
-  for (int n = 0, last = 0;; n++) {
-    int h = hottest(zones);
-    if (h == 0 || h >= LIMIT || (h >= STOP_AT && last >= STOP_AT)) {
-      std::printf("STOP: %s%d C after %.0f s, this run doesn't count\n", h ? "" : "no temperature reading, ", h, since(start));
-      std::fflush(stdout);
-      _exit(3);
-    }
-    if (n % 20 == 0) { std::printf("%.0f s: %d C\n", since(start), h); std::fflush(stdout); }
+// Watches the sensors. check() says why the work has to stop, or nothing
+struct Watch {
+  std::vector<std::string> zones = sensors();
+  Clock::time_point start = Clock::now();
+  int count = 0, last = 0, top = 0;
+
+  bool usable() const { return !zones.empty() && hottest(zones) > 0; }
+  std::string check() {
+    const int h = hottest(zones);
+    const bool stop = h == 0 || h >= LIMIT || (h >= STOP_AT && last >= STOP_AT);
     last = h;
-    std::this_thread::sleep_for(std::chrono::milliseconds(250));
+    top = h > top ? h : top;
+    char line[120];
+    if (stop) {
+      std::snprintf(line, sizeof line, "STOP: %s%d C after %.0f s, this run doesn't count", h ? "" : "no temperature reading, ", h, since(start));
+      return line;
+    }
+    if (count++ % 20 == 0) { std::printf("%.0f s: %d C\n", since(start), h); std::fflush(stdout); }
+    return "";
+  }
+};
+
+void guard(Watch w) {
+  for (;; std::this_thread::sleep_for(std::chrono::milliseconds(250))) {
+    const std::string why = w.check();
+    if (why.empty()) continue;
+    std::printf("%s\n", why.c_str());
+    std::fflush(stdout);
+    _exit(3);
+  }
+}
+
+pid_t child = 0;
+void end_child(int) {   // Ctrl-C or a lost connection: leave nothing running
+  kill(-child, SIGKILL);
+  _exit(3);
+}
+
+int run_guarded(char **command, Watch w, bool watch) {
+  child = fork();
+  if (child < 0) { std::perror("fork"); return 2; }
+  if (child == 0) {
+    setpgid(0, 0);
+    execvp(command[0], command);
+    std::perror(command[0]);
+    _exit(127);
+  }
+  setpgid(child, child);   // here too, so that it is done whichever of the two runs first
+  for (int s : {SIGINT, SIGTERM, SIGHUP}) std::signal(s, end_child);
+  for (int status = 0;; std::this_thread::sleep_for(std::chrono::milliseconds(250))) {
+    if (waitpid(child, &status, WNOHANG) == child) {
+      if (watch) std::printf("ended after %.0f s, hottest %d C\n", since(w.start), w.top);
+      return WIFEXITED(status) ? WEXITSTATUS(status) : 1;
+    }
+    const std::string why = watch ? w.check() : "";
+    if (why.empty()) continue;
+    kill(-child, SIGKILL);
+    waitpid(child, &status, 0);
+    std::printf("%s\n", why.c_str());
+    return 3;
   }
 }
 
@@ -78,6 +130,14 @@ bool save(const std::string &path, const void *data, size_t size) {
 }
 
 int main(int argc, char **argv) {
+  Watch watch;
+#ifdef DMSH_SENSOR_OPTIONAL
+  const bool guarded = !watch.zones.empty();
+#else
+  const bool guarded = true;
+  if (!watch.usable()) { std::fprintf(stderr, "no temperature sensor can be read, not running without one\n"); return 4; }
+#endif
+  if (argc >= 3 && std::strcmp(argv[1], "--guard") == 0) return run_guarded(argv + 2, watch, guarded);
   if (argc != 5) { std::fprintf(stderr, "usage: dmsh_run <translator library> <jobs file> <output folder> <threads>\n"); return 2; }
   const std::string out = argv[3];
   const int threads = std::atoi(argv[4]);
@@ -95,11 +155,7 @@ int main(int argc, char **argv) {
   const uint32_t count = number();
 
   const auto start = Clock::now();
-  auto zones = sensors();
-#ifndef DMSH_SENSOR_OPTIONAL
-  if (zones.empty() || hottest(zones) == 0) { std::fprintf(stderr, "no temperature sensor can be read, not running without one\n"); return 4; }
-#endif
-  if (!zones.empty()) std::thread(guard, zones, start).detach();
+  if (guarded) std::thread(guard, watch).detach();
   char err[512] = "";
   dmsh_pool *pool = dmsh_pool_open(argv[1], threads, err, sizeof err);
   if (!pool) { std::fprintf(stderr, "%s\n", err); return 2; }

@@ -26,7 +26,8 @@
 # Usage: dmsh_vk.py <Switch package directory> <output directory> [keys...]     environment: XLATE (translator), MAIN (main NSO), J (parallelism), SPIRV_OPT / SPIRV_VAL
 #        dmsh_vk.py --compare <reference .xgs directory> <output directory>    compare byte by byte: identical / different (the different ones split into SPIR-V / binding table / other)
 #        dmsh_vk.py --write-jobs <Switch package directory> <jobs file>        everything the translation needs in one file, for dm/android/shaders/dmsh_run.cpp
-#        dmsh_vk.py --finish <jobs file> <result directory> <output directory>  make the bundles from what dmsh_run wrote
+#        dmsh_vk.py --finish <jobs file> <result directory> <output directory> [<i>/<n>]  make the bundles from what dmsh_run wrote, and delete that;
+#                                                                              with i/n only every n-th one, so that several can run side by side
 import os, re, sys, json, struct, hashlib, shutil, subprocess, tempfile, collections, concurrent.futures as cf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -231,13 +232,15 @@ def export(key, stage, c1, spv, res):
     return {'identity': {'key': key}, 'sha256': hashlib.sha256(spv).hexdigest(), 'stage': stage, 'capabilities': sorted(set(caps)),
             'descriptors': descs, 'interfaces': inputs, 'frozen_job': {'c1': c1.hex()}}
 
-def finish(jobs_file, results, out):
+def finish(jobs_file, results, out, share='0/1'):
     """Bundles from the results of dmsh_run, which has done everything up to spirv-val"""
     d = open(jobs_file, 'rb').read(); at = 12; count, = struct.unpack_from('<I', d, 8); bad = []
     if d[:8] != b'DMSHJOB1': sys.exit('not a jobs file: ' + jobs_file)
-    os.makedirs(out, exist_ok=True)
-    for _ in range(count):
-        _, nj, nc = struct.unpack_from('<3I', d, at); j = json.loads(d[at + 28:at + 28 + nj]); at += 28 + nj + nc; key = j['key']
+    os.makedirs(out, exist_ok=True); mine, shares = map(int, share.split('/')); done = 0
+    for n in range(count):
+        _, nj, nc = struct.unpack_from('<3I', d, at); start = at + 28; at = start + nj + nc
+        if n % shares != mine: continue
+        j = json.loads(d[start:start + nj]); key = j['key']
         try:
             spv = open(os.path.join(results, key + '.spv'), 'rb').read()
             with open(os.path.join(results, key + '.res.json')) as f: vk = export(key, j['stage'], bytes.fromhex(j['c1']), spv, json.load(f))
@@ -245,12 +248,14 @@ def finish(jobs_file, results, out):
                 m = __import__('pathlib').Path(t, key + '.vk.json'); m.write_text(json.dumps(vk, ensure_ascii=False), encoding='utf-8'); m.with_name(key + '.spv').write_bytes(spv)
                 data = pack_game_shaders.pack(m)[1]
             with open(os.path.join(out, key + '.xgs'), 'wb') as f: f.write(data)
+            done += 1
+            for x in ('.spv', '.res.json'): os.remove(os.path.join(results, key + x))   # as large as the bundles: don't keep both
         except (OSError, ValueError, KeyError) as e: bad.append('%s: %s' % (key, e))
-    print('%d of %d bundles made' % (count - len(bad), count))
+    print('%d of %d bundles made' % (done, done + len(bad)))
     for b in bad[:8]: print('  ' + b[:200])
     return not bad
 
-if MODE == '--finish': sys.exit(0 if finish(dm_dir, out, sys.argv[3]) else 1)
+if MODE == '--finish': sys.exit(0 if finish(dm_dir, out, *sys.argv[3:]) else 1)
 
 # ---- 主流程 ----
 # ---- Main flow ----

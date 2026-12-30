@@ -63,11 +63,12 @@ def find_glslc():
     except SystemExit: return None
 
 
-def found(dotnet=True):
-    """Name -> version on this computer. dotnet=False leaves .NET out, for builds with a finished translator."""
+def found(dotnet=True, shaders=True):
+    """Name -> version on this computer. dotnet=False leaves .NET out, for builds with a finished translator. shaders=False leaves out everything for shaders."""
+    r = {'python': platform.python_version(), 'zlib': zlib.ZLIB_RUNTIME_VERSION, **{n: package(n) for n in PIP}, **pillow_parts()}
+    if not shaders: return r
     glslc = find_glslc(); shaderc = output(glslc, '--version') if glslc else ''
-    r = {'python': platform.python_version(), 'zlib': zlib.ZLIB_RUNTIME_VERSION, **{n: package(n) for n in PIP}, **pillow_parts(),
-         'shaderc': first(r'^shaderc v?(\S+)', shaderc), 'glslang': first(r'^glslang v?(\S+)', shaderc),
+    r = {**r, 'shaderc': first(r'^shaderc v?(\S+)', shaderc), 'glslang': first(r'^glslang v?(\S+)', shaderc),
          'spirv-tools': first(r'^SPIRV-Tools v?(\S+)', output(os.environ.get('SPIRV_OPT') or 'spirv-opt', '--version'))}
     if dotnet:
         exe = shutil.which('dotnet') or os.path.expanduser('~/.dotnet/dotnet')
