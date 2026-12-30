@@ -2,7 +2,7 @@
 # Keeps a connected handheld cool while anything is tested on it. Leave it running for the whole test; bench.sh starts it by itself.
 #   scripts/cool.sh [minutes]    default 60; ends by itself once the game is closed and the device is cool
 #   scripts/cool.sh stop         end it now
-# Fan at full speed from 60 C on, until the end; then the fan mode set before comes back. At 77 C the game goes to the background, where it pauses; if that doesn't
+# Fan at full speed from 60 C on, until the end; then the fan mode set before comes back. When it stays hot (80 C for two seconds, 77 C for three) the game goes to the background, where it pauses; if that doesn't
 # help within 15 s it is closed. A line with STOP means the test doesn't count. With two devices connected, set ANDROID_SERIAL.
 set -eu
 cd "$(dirname "$0")/.."; source scripts/env.sh

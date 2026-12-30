@@ -1,5 +1,7 @@
 # AYN Thor Max: most late frames follow a timer outside the game
 
+> **Settled the same day:** the command reads the fan speed, and all fast cores avoid the late frames ([figures](2026-12-30-thor-cores.md)).
+
 **Result.** At 60 fps on the clean device, about three quarters of the bursts of late frames come in a rhythm of 1.52 s. In 84% of the late frames neither the renderer nor the GPU was slow. The rhythm fits the command that AYN's settings app starts every 1.5 s, which in the [trace of 29 December](2026-12-29-thor-camp-long-frames.md) kept CPU 7 busy while our main thread, tied to CPU 7, waited for it. So the steps that make the renderer faster (357, 359) can't remove these late frames. Stepping aside might.
 
 Not proven yet: that it is this command in these runs too. The log couldn't tell waiting for a core from sleeping. Builds from today on can.

@@ -7,16 +7,16 @@ description: Measure frame rate, GPU time and CPU time on a connected Android ha
 
 A number counts only when a single thing differs between the two runs.
 
-`scripts/bench.sh start [target]`, walk to the spot, `scripts/bench.sh record <name>`, and at the end `scripts/bench.sh clean` do the steps below. The owner walks the character; the script does the rest.
+Without the owner: `scripts/bench.sh auto <name> [sec] [target]` starts cool, enters the camp, records and closes the game. `scripts/bench.sh start [target]`, walk to the spot, `scripts/bench.sh record <name>`, and at the end `scripts/bench.sh clean` do the steps below. The owner walks the character; the script does the rest.
 
 **Without the owner:** on a device where D2R Dev has no saves, the hero selection comes up by itself about 30 s after `start` and stands still. It is heavier than the camp and repeats to about 0.02 ms, so use it first for GPU changes. Wake the screen before (`adb shell input keyevent KEYCODE_WAKEUP`): the game doesn't start on a sleeping device.
 
 ## Temperature
 
-The owner's limits: fan on above 65 °C, never over 80 °C at the hottest CPU or GPU sensor.
+The owner's limits: fan on above 65 °C, not over 80 °C at the hottest CPU or GPU sensor, except for a peak of about a second.
 
 - `bench.sh` keeps `scripts/cool.sh` running from `start` to `clean`. For everything else (the owner plays, a trace, a loop of your own) start `scripts/cool.sh` in the background first, and `scripts/cool.sh stop` at the end.
-- It sets the fan to full speed from 60 °C on and leaves it there, so both runs of a comparison are cooled alike. At 77 °C it sends the game to the background, where it pauses. A run with a `STOP` line doesn't count: let the device cool below 50 °C, lower the load, repeat.
+- It sets the fan to full speed from 60 °C on and leaves it there, so both runs of a comparison are cooled alike. At 80 °C for two seconds, or 77 °C for three, it sends the game to the background, where it pauses. A run with a `STOP` line doesn't count: let the device cool below 50 °C, lower the load, repeat.
 - It can switch the fan only on AYN devices. If it prints a line with `FAN`, ask the owner to switch the fan on by hand before going on. That is to be expected on the Retroid Pocket Duo, which hasn't been tried.
 - Don't leave the device working with the screen off: AYN switches the fan off then.
 
