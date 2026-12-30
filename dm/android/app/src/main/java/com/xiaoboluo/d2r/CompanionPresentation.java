@@ -27,6 +27,7 @@ import android.widget.TextView;
 // A tap on the map gives it the whole screen, the next one brings the row back.
 // The window never takes the focus. Otherwise the game would stop hearing the controller after a touch on the second screen.
 final class CompanionPresentation extends Presentation implements SurfaceHolder.Callback {
+    static native void nativeScreen(boolean there);   // for the Custom tab: its row is only there when the device has such a screen
     static native void nativeSurface(Object surface, int w, int h);
     static native int nativeState();
     static native boolean nativeRow(int[] numbers);

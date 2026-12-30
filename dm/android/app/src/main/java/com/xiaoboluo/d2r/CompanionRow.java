@@ -2,8 +2,11 @@ package com.xiaoboluo.d2r;
 
 import android.content.Context;
 import android.content.res.Resources;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
@@ -12,7 +15,10 @@ import android.graphics.Typeface;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import java.io.File;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 
 // The row under the second screen's map: ammunition, the four belt slots, town portal. The numbers come from dm/host/dm_companion_row.h.
 // The slots keep their place whatever is in them, so a thumb finds them without looking. Only a character without any ranged weapon has another layout:
@@ -23,15 +29,15 @@ final class CompanionRow extends ViewGroup {
 
     static final int NUMBERS = 13;   // NUMBERS: what nativeRow() fills in, see dm/android/companion_android.c
     private static final int WIDTH = 1196, LOW = 20, LABEL = 0xfffff6e3, NAME = 0xffc7b377, WARNING = 0xffffa800;
-    private static final String[] AMMO = { "", "arrows", "bolts", "javelins", "knives", "axes", "thrown" };
+    private static final String[] AMMO = { "", "aqv", "cqv", "jav", "tkf", "tax", "opl" };   // one of the game's items for each kind
     private static final int[] AMMO_NAME = { 0, R.string.dmCompanionArrows, R.string.dmCompanionBolts, R.string.dmCompanionJavelins, R.string.dmCompanionKnives, R.string.dmCompanionAxes, R.string.dmCompanionPotions },
         AMMO_NONE = { 0, R.string.dmCompanionNoArrows, R.string.dmCompanionNoBolts, R.string.dmCompanionNoJavelins, R.string.dmCompanionNoKnives, R.string.dmCompanionNoAxes, R.string.dmCompanionNoPotions };
 
-    private final Slot ammo, portal; private final Slot[] belt = new Slot[4]; private final float k; private final Typeface font;
+    private final Slot ammo, portal; private final Slot[] belt = new Slot[4]; private final float k; private final Typeface font; private final File pictures; private final Map<String, Bitmap> read = new HashMap<>();
     private final Resources words; private int[] shown; private boolean large;
 
     CompanionRow(Context c, Resources words, float k, Taps taps) {   // words: resources in the language of the app
-        super(c); this.words = words; this.k = k; font = Typeface.create(c.getResources().getFont(R.font.launch), Typeface.BOLD);
+        super(c); this.words = words; this.k = k; pictures = new File(c.getFilesDir(), "dm/overlay/itemart"); font = Typeface.create(c.getResources().getFont(R.font.launch), Typeface.BOLD);
         addView(ammo = new Slot(c, null));
         for (int i = 0; i < 4; i++) { int column = i; addView(belt[i] = new Slot(c, () -> taps.drink(column))); }
         addView(portal = new Slot(c, taps::portal));
@@ -53,6 +59,11 @@ final class CompanionRow extends ViewGroup {
         if (was != large) requestLayout();
         return first || was != large;
     }
+    // The game's own pictures, one for each of its item codes, from the import pack (dm/android/tools/gen_item_pics.py). null when there is none
+    private Bitmap picture(String code) {
+        if (!read.containsKey(code)) read.put(code, BitmapFactory.decodeFile(new File(pictures, code + ".png").getPath()));
+        return read.get(code);
+    }
     private static String code(int v) { return new String(new char[] { (char) (v & 255), (char) (v >> 8 & 255), (char) (v >> 16 & 255) }); }
 
     @Override protected void onMeasure(int w, int h) {
@@ -72,14 +83,14 @@ final class CompanionRow extends ViewGroup {
     // One slot: frame, picture, number, and a name below if it has one
     private final class Slot extends View {
         private static final int EDGE = 7;
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private final RectF r = new RectF(); private final Runnable tap;
-        private CompanionArt art; private String name; private int count = -1, color; private boolean usable, down; private int boxW, boxH; private Shader inside;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG); private final RectF r = new RectF(); private final Runnable tap;
+        private Bitmap art; private String name; private int count = -1, color; private boolean usable, down; private int boxW, boxH; private Shader inside;
 
         Slot(Context c, Runnable tap) { super(c); this.tap = tap; setFocusable(false); p.setTypeface(font); p.setFontFeatureSettings("lnum"); }   // digits as high as capitals
 
         void box(int w, int h) { if (w != boxW || h != boxH) { boxW = w; boxH = h; inside = new RadialGradient(w / 2f, h / 2f, Math.max(w, h) * .6f, 0xff1c1b1a, 0xff0a0909, Shader.TileMode.CLAMP); } }
         void set(String picture, int count, String name, boolean usable, int color) {
-            art = picture == null ? null : CompanionArt.of(picture); this.count = count; this.name = name; this.usable = usable; this.color = color;
+            art = picture == null ? null : picture(picture); this.count = count; this.name = name; this.usable = usable; this.color = color;
             setContentDescription(name); if (!usable) down = false; invalidate();
         }
 
@@ -100,10 +111,11 @@ final class CompanionRow extends ViewGroup {
             p.setColor(Color.BLACK); c.drawRect(edge, edge, boxW - edge, boxH - edge, p);
             p.setShader(inside); c.drawRect(edge + 2 * k, edge + 2 * k, boxW - edge - 2 * k, boxH - edge - 2 * k, p); p.setShader(null);
             if (art != null) {
-                float half = boxW * .35f * (down ? .92f : 1); r.set(boxW / 2f - half, boxH / 2f - half, boxW / 2f + half, boxH / 2f + half);
-                if (usable) art.draw(c, r, p);
+                float size = down ? .92f : 1, w = boxW * .37f * size, h = boxH * .42f * size; r.set(boxW / 2f - w, boxH / 2f - h, boxW / 2f + w, boxH / 2f + h);   // a quiver is tall and thin
+                Matrix m = new Matrix(); m.setRectToRect(new RectF(0, 0, art.getWidth(), art.getHeight()), r, Matrix.ScaleToFit.CENTER);
+                if (usable) c.drawBitmap(art, m, p);
                 else { android.graphics.ColorMatrix grey = new android.graphics.ColorMatrix(); grey.setSaturation(0); android.graphics.ColorMatrix dark = new android.graphics.ColorMatrix(); dark.setScale(.45f, .45f, .45f, 1); grey.postConcat(dark);
-                    p.setColorFilter(new android.graphics.ColorMatrixColorFilter(grey)); art.draw(c, r, p); p.setColorFilter(null); }
+                    p.setColorFilter(new android.graphics.ColorMatrixColorFilter(grey)); c.drawBitmap(art, m, p); p.setColorFilter(null); }
             }
             if (down) { p.setColor(0x2effe296); c.drawRect(edge + 3 * k, edge + 3 * k, boxW - edge - 3 * k, boxH - edge - 3 * k, p); }
             p.setShadowLayer(4 * k, 0, 2 * k, Color.BLACK);

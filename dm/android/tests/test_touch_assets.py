@@ -4,6 +4,7 @@ Validate Android imported-asset contracts with synthetic tiny files, without gam
 import importlib.util
 import json
 from pathlib import Path
+import re
 import tempfile
 import unittest
 
@@ -18,14 +19,15 @@ def load(name):
 
 
 stage = load('stage_touch_assets')
+pics = load('gen_item_pics')
 strings = load('gen_strings')
 
 
 class AssetContract(unittest.TestCase):
     def test_complete_payload_and_tamper(self):
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp); native = root / 'art'; hud = root / 'hud'; overlay = root / 'overlay'
-            native.mkdir(); hud.mkdir(); (overlay / 'data').mkdir(parents=True)
+            root = Path(temp); native = root / 'art'; hud = root / 'hud'; items = root / 'items'; overlay = root / 'overlay'
+            native.mkdir(); hud.mkdir(); items.mkdir(); (overlay / 'data').mkdir(parents=True)
             for name in [f'dm_native_skill_{i}.png' for i in range(9)] + ['dm_native_circle.png', 'dm_native_map.png', 'dm_native_menu.png']:
                 (native / name).write_bytes(b'synthetic-art')
             # 技能钮的银色剪影 sil_*（gen_hud_v4.py 出）也是 HUD 必备件 | The skill buttons' silver silhouettes sil_* (from gen_hud_v4.py) are required HUD files too
@@ -37,16 +39,24 @@ class AssetContract(unittest.TestCase):
             (hud / 'ui.json').write_text(json.dumps(ui), encoding='utf-8')
             for name in ('ctrl_touch', 'touch_strings.tsv', 'data/.build.config', 'data/test.data'):
                 (overlay / name).write_bytes(b'synthetic-overlay')
+            for code in pics.CODES:
+                (items / (code + '.png')).write_bytes(b'synthetic-item')
             (hud / 'glyph.png').unlink()
             with self.assertRaisesRegex(ValueError, 'missing or unsafe HUD asset'):
-                stage.stage(native, hud, overlay)
+                stage.stage(native, hud, items, overlay)
             self.assertFalse((overlay / 'touchart').exists())
             (hud / 'glyph.png').write_bytes(b'synthetic-hud')
-            stage.stage(native, hud, overlay)
+            (items / 'tbk.png').unlink()
+            with self.assertRaisesRegex(ValueError, 'missing or unsafe item picture: tbk'):
+                stage.stage(native, hud, items, overlay)
+            self.assertFalse((overlay / 'touchart').exists())
+            (items / 'tbk.png').write_bytes(b'synthetic-item')
+            stage.stage(native, hud, items, overlay)
             fingerprint = stage.overlay_contract.source_fingerprint(Path(__file__).resolve().parents[3])
             entries = stage.overlay_contract.verify_manifest(overlay, fingerprint)
             self.assertIn('touchart/dm_native_skill_8.png', entries)
             self.assertIn('hud_v4_ui/glyph.png', entries)
+            self.assertIn('itemart/hp5.png', entries)
             self.assertIn('hud_v4_ui/sil_dm_native_skill_8.png', entries)
             # 技能钮底座取自仓库（ControlArt/dm_mobile_socket.png），同样进 manifest | The skill-button socket comes from the repository (ControlArt/dm_mobile_socket.png) and is in the manifest too
             self.assertIn('touchart/dm_mobile_socket.png', entries)
@@ -58,6 +68,20 @@ class AssetContract(unittest.TestCase):
             (overlay / 'touchart/dm_native_skill_8.png').write_bytes(b'changed')
             with self.assertRaises(stage.overlay_contract.ContractError):
                 stage.overlay_contract.verify_manifest(overlay, fingerprint)
+
+    def test_item_pictures(self):
+        """From an item code to its picture, and the codes the row asks for (CompanionRow.java) are all made."""
+        items = json.dumps([{'hp1': {'asset': 'potion/Lesser_Healing_Potion'}}, {'xyz': {}}]).encode('utf-8-sig')
+        self.assertEqual(pics.assets({'hd/items/items.json': items}.__getitem__), {'hp1': 'potion/lesser_healing_potion'})
+        line = '|'.join(['x'] * 9 + ['data:data/hd/global/UI/items/misc/potion/Lesser_Healing_Potion.sprite', 'x'])
+        self.assertEqual(pics.sprite_paths([line, 'short|line', line.replace('.sprite', '.json'), line.replace('/misc/', '/other/')]),
+                         {'potion/lesser_healing_potion': 'data/hd/global/UI/items/misc/potion/Lesser_Healing_Potion.sprite'})
+        self.assertEqual(len(set(pics.CODES)), len(pics.CODES))
+        row = (TOOLS.parent / 'app/src/main/java/com/xiaoboluo/d2r/CompanionRow.java').read_text(encoding='utf-8')
+        kinds = re.search(r'String\[\] AMMO = \{ "", (.*?) \}', row)[1]
+        self.assertEqual(tuple(re.findall(r'"([a-z0-9]+)"', kinds)), pics.AMMO)
+        for code in re.findall(r'\? "([a-z0-9]{3})" : "([a-z0-9]{3})"', row)[0]:
+            self.assertIn(code, pics.CODES)
 
     def test_hud_strings_available_in_all_languages(self):
         with tempfile.TemporaryDirectory() as temp:

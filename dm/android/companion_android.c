@@ -38,6 +38,7 @@ static void *run(void *arg) {
     }
     return NULL;
 }
+JNIEXPORT void JNICALL Java_com_xiaoboluo_d2r_CompanionPresentation_nativeScreen(JNIEnv *env, jclass cls, jboolean there) { (void)env; (void)cls; dm_companion_screen(there); }
 // surface = NULL: the second screen is gone
 JNIEXPORT void JNICALL Java_com_xiaoboluo_d2r_CompanionPresentation_nativeSurface(JNIEnv *env, jclass cls, jobject surface, jint width, jint height) {
     (void)cls;

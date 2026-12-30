@@ -103,6 +103,7 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     private CamButtons camButtons;
     private CamThreats camThreats;
     private CompanionPresentation companion;   // the second screen
+    private static volatile boolean secondScreen;   // "Second Screen" in the Custom tab. The engine tells it once it has read the settings
     private boolean visible;
 
     @Override protected void onCreate(Bundle b) {
@@ -404,13 +405,20 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
         nativeFocus(3);
     }
 
-    // The map on the device's second screen, only while the game is visible. Test version: off unless the file files/dm/companion exists
+    // The map on the device's second screen, only while the game is visible
     private void updateCompanion() {
-        android.view.Display d = started && visible && new File(getFilesDir(), "dm/companion").exists() ? CompanionPresentation.find(displays, view.getDisplay()) : null;
+        android.view.Display there = started && visible ? CompanionPresentation.find(displays, view.getDisplay()) : null, d = secondScreen ? there : null;
+        if (started && visible) CompanionPresentation.nativeScreen(there != null);
         if (companion != null && (d == null || !companion.isShowing() || companion.getDisplay().getDisplayId() != d.getDisplayId())) { companion.dismiss(); companion = null; }
         if (companion != null || d == null) return;
         companion = new CompanionPresentation(this, d);
         try { companion.show(); } catch (WindowManager.InvalidDisplayException e) { android.util.Log.w("dm", "companion: " + e); companion = null; }
+    }
+
+    // Called by the native worker thread (text_input_jni.c): at startup, and when the player changes the row
+    private static void secondScreen(boolean on) {
+        secondScreen = on; DmActivity activity = current.get();
+        if (activity != null) activity.runOnUiThread(() -> { if (!activity.isDestroyed()) activity.updateCompanion(); });
     }
 
     // Back leaves the game running, as it did when this was the app's first screen. From an error page it leads to the launch screens

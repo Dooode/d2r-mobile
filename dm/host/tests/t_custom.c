@@ -11,6 +11,9 @@ static int checks, fails, cam = -1, q3d = -1, scale = -1, group = DM_LG_EN;
 void dm_3d_scale_level_set(int v) { scale = v; }
 void dm_cam_set_mode(int v) { cam = v; }
 void dm_3d_quality_mode_set(int v) { q3d = v; }
+static int second = -1, has_second;
+void dm_companion_want(int v) { second = v; }
+int dm_companion_has_screen(void) { return has_second; }
 const char *dm_save_commitdir(void) { return NULL; }
 int dm_lang_group(void) { return group; }
 const char *dm_str(uint8_t *b, const char *k) { (void)b; return k; }
@@ -61,6 +64,14 @@ int main(void) {
     for (int i = 0; i < NK; i++) CHECK(i == K_LANG || i == K_VOICE || dm_custom_get(k_row[i].key) == k_row[i].def);
     CHECK(preset_of() == PS_NONE && !offered(PRESET, PS_MIX) && !dirty()); CHECK(dm_custom_get("no_such_key") == 1); CHECK(dm_custom_lang_explicit() == -1 && dm_custom_get("lang") == 1); CHECK(dm_fps_setting() == 60);
     CHECK(cam == 0 && q3d == 0 && scale == 1);
+
+    // The second screen: on unless the player turns it off, handed on at once, and no row without such a screen. It is no extra, so the presets leave it alone
+    CHECK(second == 1 && left_out(K("second_screen"))); has_second = 1; CHECK(!left_out(K("second_screen"))); has_second = 0;
+    change(K("second_screen"), 0); CHECK(second == 1); press("AcceptChanges"); CHECK(second == 0 && has("second_screen=0") && preset_of() == PS_NONE); second = -1; boot(); CHECK(!dm_custom_get("second_screen") && second == 0);
+    change(PRESET, PS_ALL); CHECK(!shown(K("second_screen"))); press("CancelChanges"); press("ResetToDefaults"); press("AcceptChanges"); CHECK(second == 1 && has("second_screen=1"));
+    // Rows the pack has before the app can do it: never shown, never written
+    CHECK(left_out(K("rumble")) && left_out(K("driver")) && !left_out(K("free_tp")) && !has("rumble=3") && !has("driver=0") && dm_custom_get("rumble") == 3);
+    CHECK(left_out(K("item_notes"))); group = DM_LG_ES; CHECK(!left_out(K("item_notes"))); group = DM_LG_EN;
 
     // A file from before this page: its values keep their meaning, new rows get their defaults, bad lines are ignored, merc_pot=0 does not count without merc_pot_v2
     put("auto_mana=0\neco_fps=1\nq3d=1\ntouch_swap_above=1\nbright=9\ncam=2\nmerc_pot=0\nrubbish\nold_key=5\n"); boot();

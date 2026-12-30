@@ -104,7 +104,7 @@ Also, besides diagnostics, `diag.c` holds the entry hook of every server tick: w
 |---|---|
 | `dm_custom.c`, `dm_custom.h` | The "Options → Custom" page: all feature switches are read and written here; modules only call `dm_custom_get` |
 | `dm_cloudsync.c` | The core of iCloud save sync: comparing and moving files between the local save directory and one cloud directory, without touching the iCloud API |
-| `dm_companion.c` | Marks the map in the game's interface drawing list, so that the engine can draw it for a second screen (`dm_companion_mark.h`, `../gfx/vulkan/engine/xbg_companion.h`). Reads belt, ammunition and town portal for the row under it (`dm_companion_row.h`, tested by `tests/t_companion_row.c`). `DM_COMPANION=1` logs every change of these numbers |
+| `dm_companion.c` | Marks the map in the game's interface drawing list, so that the engine can draw it for a second screen (`dm_companion_mark.h`, `../gfx/vulkan/engine/xbg_companion.h`). Reads belt, ammunition and town portal for the row under it (`dm_companion_row.h`, tested by `tests/t_companion_row.c`). `DM_COMPANION=1` logs every change of these numbers. The switch is `second_screen` in `dm_custom.c`; its row is only there when the device has a second screen (`DM_TEST_SECOND_SCREEN=1` shows it on a computer) |
 | `dm_unit.h` | A small shared helper: reads which level a unit is in |
 
 ## tests/

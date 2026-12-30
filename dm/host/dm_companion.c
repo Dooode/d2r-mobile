@@ -28,10 +28,22 @@ typedef struct { uint32_t *w; uint64_t n, cap; } ui_list;
 typedef struct { uint64_t a, b, c, d; } ui_room;   // more than 16 bytes, so it is returned through x8, as the game's function expects
 typedef void (*draw_fn)(uint64_t, uint64_t, uint64_t, uint64_t);
 
-static _Atomic int g_on, g_main, g_covered, g_broken;
+static _Atomic int g_on, g_main, g_covered, g_broken, g_screen;
 static uint8_t *g_b;
 static draw_fn g_draw;
 
+void dm_companion_want(int on) {
+#ifdef __ANDROID__
+    void front_android_second_screen(int on); front_android_second_screen(on);   // the app opens or closes its window on the second screen, and that calls dm_companion_enable
+#else
+    (void)on;
+#endif
+}
+void dm_companion_screen(int there) { atomic_store(&g_screen, there != 0); }
+int dm_companion_has_screen(void) {
+    static int test = -1; if (test < 0) { const char *e = getenv("DM_TEST_SECOND_SCREEN"); test = e && *e == '1'; }   // for a look at the Custom tab on a computer
+    return test || atomic_load(&g_screen);
+}
 void dm_companion_enable(int on) { atomic_store(&g_on, on != 0 && !atomic_load(&g_broken)); }
 int dm_companion_on(void) { return atomic_load_explicit(&g_on, memory_order_relaxed); }
 int dm_companion_main(void) { return atomic_load(&g_main); }

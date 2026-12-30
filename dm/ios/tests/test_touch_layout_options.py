@@ -66,7 +66,7 @@ def check(name, gone, pad=False, voice=False, **env):
             assert y < r['y'] and r['y'] + r['height'] < y + 180, (name, k, r)
             if n:   # ◄ value ►: the two halves of the row are its buttons
                 assert ctl['type'] == 'CarouselWidget' and ctl['fields']['states'] == ['%sV%d' % (tk, j) for j in vals], (name, k)
-                want = ['%sV%d' % (tk, j) for j in vals] + ([tk + 'Desc'] if k in ('lang', 'voice') else ['%sD%d' % (tk, j) for j in range(n)])
+                want = ['%sV%d' % (tk, j) for j in vals] + ([tk + 'Desc'] if k in ('lang', 'voice', 'driver') else ['%sD%d' % (tk, j) for j in range(n)])
                 assert not [t for t in want if t not in table], (name, k)
                 p, q = nodes['TouchCustom_%s_Prev' % k]['fields'], nodes['TouchCustom_%s_Next' % k]['fields']
                 assert p['onClickMessage'].endswith(':Left:TouchCustom_' + k) and q['onClickMessage'].endswith(':Right:TouchCustom_' + k), (name, k)
@@ -88,12 +88,15 @@ def check(name, gone, pad=False, voice=False, **env):
 count = check('Android', ('icloud', 'voice'), DM_OVERLAY_NO_ICLOUD='1')
 check('Android, controller', ('icloud', 'voice', 'touch_swap_above'), pad=True, DM_OVERLAY_NO_ICLOUD='1')
 check('Android, movies', ('icloud',), voice=True, DM_OVERLAY_NO_ICLOUD='1', MOVIE_FFMPEG='1')
-check('iOS', ('inf_stamina', 'voice'))
-check('Mac', ('inf_stamina', 'scale3d', 'voice'), DM_OVERLAY_MAC='1')
+ANDROID = ('inf_stamina', 'second_screen', 'rumble', 'driver')
+check('iOS', ANDROID + ('voice',))
+check('Mac', ANDROID + ('scale3d', 'voice'), DM_OVERLAY_MAC='1')
 for v in VARS: os.environ.pop(v, None)
 
 host = host_rows(False)
 assert [host[k][0] for k in ('touch_swap_above', 'bright', 'scale3d', 'cam', 'fps_cap', 'q3d')] == [0, 0, 1, 0, 2, 0]
+assert [host[k][0] for k in ('second_screen', 'rumble', 'driver')] == [1, 3, 0]
+assert {k for k, v in host.items() if 'F_LATER' in v[2]} == {'rumble', 'driver'}, 'rows of the pack whose feature is not in the app yet'
 assert all(d == 0 for k, (d, n, f) in host.items() if 'F_PRESET' in f), 'the preset "Original" is the default: every extra is off'
 for sec, ks in layout._CUSTOM_PAGE[:3]:   # what the preset row promises: the first three sections, plus the two rows named in its description
     for k in ks: assert k == 'preset' or 'F_PRESET' in host[k][2], k

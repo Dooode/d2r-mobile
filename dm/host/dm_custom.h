@@ -17,7 +17,7 @@
 // free_respec unlimited respecs at Akara (dm_respec.c) / town_wp waypoints arrive in the middle of town (dm_townwp.c) / shop_refresh the vendors' restock button (dm_shoprefresh.c) /
 // stash_sort picked-up gems and runes go to the shared pages (dm_pouch.c) /
 // endgame Greater Rift, Boss Rush, Elysium characters and the Kill Board (dm_rift.c, dm_bossrush.c, dm_cursor.c, dm_kills.c) / quick_restart the pause menu's button (dm_custom.c, dm_cursor.c) /
-// runeword the list of runewords an item can become (dm_runeword.c). "Gameplay Preset" on the page has no key: it is worked out from the rows it switches.
+// runeword the list of runewords an item can become (dm_runeword.c). second_screen: map, belt and portal on a device's second screen (dm_companion.c), on by default. "Gameplay Preset" on the page has no key: it is worked out from the rows it switches.
 int dm_custom_get(const char *key);
 int dm_custom_lang_explicit(void);   // 语言开关（键 lang）在设置文件里写着的值：-1 没写过（不动原版设置）/ 0 中文 / 1 English / 2 Español / 4 한국어 / 5 Português；hle_fs.c 挂存档时读 | Value of the language switch (key lang) as written in the settings file: -1 never written (original settings left alone) / 0 Chinese / 1 English / 2 Spanish / 4 Korean / 5 Portuguese; read by hle_fs.c at save mount
 int dm_custom_voice_explicit(void);   // 单独配音开关（键 voice）：-1 没写过 / 0 中文配音 / 1 英文配音；hle_fs.c 挂存档时读

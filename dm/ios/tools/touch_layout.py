@@ -1206,17 +1206,18 @@ _CUSTOM_PAGE = (
     ('SecRules', ('preset', 'endgame', 'inf_stamina', 'free_ident', 'free_tp', 'free_respec', 'town_wp', 'shop_refresh', 'quick_restart', 'runeword')),
     ('SecAuto', ('auto_mana', 'merc_pot', 'pot_pick', 'gem_pick', 'stash_sort', 'auto_buff')),
     ('SecLoot', ('loot_filter', 'drop_light', 'drop_haptic', 'store_btn', 'item_notes')),
-    ('SecUi', ('map_mark', 'boss_pct', 'touch_swap_above', 'icloud')),
-    ('SecGfx', ('cam', 'bright', 'scale3d', 'q3d', 'fps_cap')),
+    ('SecUi', ('map_mark', 'boss_pct', 'second_screen', 'rumble', 'touch_swap_above', 'icloud')),
+    ('SecGfx', ('cam', 'bright', 'scale3d', 'q3d', 'fps_cap', 'driver')),
     ('SecLang', ('lang', 'voice')),
 )
-_CUSTOM_CHOICES = {'preset': 3, 'touch_swap_above': 2, 'cam': 3, 'bright': 3, 'scale3d': 3, 'fps_cap': 4, 'lang': 5, 'voice': 2}   # number of values; every other row is on/off
+_CUSTOM_CHOICES = {'preset': 3, 'rumble': 4, 'touch_swap_above': 2, 'cam': 3, 'bright': 3, 'scale3d': 3, 'fps_cap': 4, 'driver': 2, 'lang': 5, 'voice': 2}   # number of values; every other row is on/off
 _LANG_VALUES = (0, 1, 2, 4, 5)   # as stored, in the order of dm_custom.c k_lang. 3 was Russian (docs/fork/plans/remove-russian.md); the numbers are in players' files and stay
 # Rows that would do nothing are left out: iCloud exists only on iOS / Mac, original stamina only on Android (elsewhere the game program is signed and cannot be changed at load,
-# loader.c stamina_apply), the Mac host ignores the 3D scale, voices need the movie decoder, and the skill set switch is a touch button.
+# loader.c stamina_apply), the Mac host ignores the 3D scale, voices need the movie decoder, and the skill set switch is a touch button. The second screen, the vibration strength and
+# the choice of a graphics driver are Android's. The app takes a row out of the page when it can do nothing on this device, or when its feature comes with a later version (dm_custom.c left_out).
 def _custom_hidden(pad):
     android = os.environ.get('DM_OVERLAY_NO_ICLOUD') == '1'   # set by d2rm_android.py
-    return ({'icloud'} if android else {'inf_stamina'}) | ({'scale3d'} if os.environ.get('DM_OVERLAY_MAC') else set()) | (set() if os.environ.get('MOVIE_FFMPEG') == '1' else {'voice'}) | ({'touch_swap_above'} if pad else set())
+    return ({'icloud'} if android else {'inf_stamina', 'second_screen', 'rumble', 'driver'}) | ({'scale3d'} if os.environ.get('DM_OVERLAY_MAC') else set()) | (set() if os.environ.get('MOVIE_FFMPEG') == '1' else {'voice'}) | ({'touch_swap_above'} if pad else set())
 _CUSTOM_LINE_H = 180   # every row and section title, as on the other option pages
 _CUSTOM_W = 1720
 def _custom_key(key): return 'dmCustom' + ''.join(w.capitalize() for w in key.split('_'))   # auto_mana -> dmCustomAutoMana (@key stops at an underscore)
@@ -1229,7 +1230,7 @@ def _custom_row(key, y):
     n, t = _CUSTOM_CHOICES.get(key, 0), _custom_key(key); w = 1000 if n else 1250   # a description stops where the row's control starts
     def text(name, yy, h, s, style): return '        { "type": "TextBoxWidget", "name": "%s", "fields": { "rect": { "x": 0, "y": %d, "width": %d, "height": %d }, "text": "%s", "style": %s } },\n' % (name, yy, w, h, s, style)
     out = (text('TouchCustom_%s_Text' % key, y + 24, 72, '@' + t, '"$StyleSettingsText"')
-           + text('TouchCustom_%s_Desc' % key, y + 96, 58, '@' + t + ('Desc' if not n or key in ('lang', 'voice') else 'D0'), _CUSTOM_NOTE))
+           + text('TouchCustom_%s_Desc' % key, y + 96, 58, '@' + t + ('Desc' if not n or key in ('lang', 'voice', 'driver') else 'D0'), _CUSTOM_NOTE))
     if key == 'lang':   # "takes effect after a restart" in the language just chosen: the global font has the letters of all of them, the page's own font does not
         out += text('TouchCustomLangHint', y + 96, 58, '', '{ "fontColor": "$FontColorOrange", "fontFace": "BlizzardGlobal", "pointSize": 30, "alignment": { "h": "left", "v": "center" } }')
     if not n:

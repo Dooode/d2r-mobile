@@ -5,6 +5,9 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+void dm_companion_want(int on);        // any thread: the player's choice, "Second Screen" in the Custom tab
+void dm_companion_screen(int there);   // any thread: the device has (1) or does not have (0) a second screen to show it on
+int dm_companion_has_screen(void);
 void dm_companion_enable(int on);      // any thread: the front end shows (1) or no longer shows (0) the second screen
 int dm_companion_on(void);
 int dm_companion_main(void);           // the player wants the map on the main screen too (map key, touch layer's map button)
