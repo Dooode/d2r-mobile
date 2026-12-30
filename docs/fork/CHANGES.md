@@ -8,8 +8,8 @@ Everything this fork changed compared with [jhaizhou-ops/d2r-mobile](https://git
 
 | Date | Change | From | Checked |
 |---|---|---|---|
-| 2026-12-30 | Custom tab with a controller: the page no longer scrolls up and down by itself after opening, and holding up or down keeps the selected row in view. With a controller and by touch, the ticks are there at once instead of one frame late. Same import pack | fork, found by the owner on the Thor | tests, frame by frame on a Mac; not on a device yet |
-| 2026-12-30 | Dynamic Resolution no longer lowers the picture when the GPU isn't the brake. The first version did, and made the Thor slower | fork | tests; not on a device yet ([figures](perf/2026-12-30-pr349-thor.md)) |
+| 2026-12-30 | Custom tab with a controller: the page no longer scrolls up and down by itself after opening, and holding up or down keeps the selected row in view. With a controller and by touch, the ticks are there at once instead of one frame late. Same import pack | fork, found by the owner on the Thor | tests, frame by frame on a Mac; installed on the Thor, the owner is testing |
+| 2026-12-30 | Dynamic Resolution no longer lowers the picture when the GPU isn't the brake. The first version did, and made the Thor slower | fork | tests; installed on the Thor, not measured there yet ([figures](perf/2026-12-30-pr349-thor.md)) |
 | 2026-12-30 | Framerate Cap with 30, 40, 60 and 120 FPS replaces Power Saver. 60 stays the default, a saved Power Saver becomes 30, 120 needs a 120 Hz screen. On 90 and 144 Hz screens 60 now means 60 | upstream PR 349, LoVisH, reworked | tests, on a Mac; on the Thor only at 60 |
 | 2026-12-30 | Dynamic Resolution follows the time the GPU needs instead of late frames alone, and reacts in about 350 ms | upstream PR 349, LoVisH, reworked | on the Thor: slower, corrected by the entry above |
 | 2026-12-30 | Seven switches for what differs from the original: Unlimited Stamina, Free Identify, Free Town Portal, Unlimited Respecs, Start Near Waypoint, Vendor Restock Button, Auto-Sort Gems and Runes. All on by default. Gameplay Preset sets every rule change and helper at once | fork | each one on and off in a running game on a Mac; the owner is testing on the Thor |
@@ -47,8 +47,8 @@ App and pack belong together. "Fingerprint" is the first line of the pack's `ove
 
 | Date | Code | Fingerprint | State |
 |---|---|---|---|
-| 2026-12-30 | 36152ab | dc72f599 | Custom tab scrolling fix and resolution fix. Same packs as the row below. Not installed yet |
-| 2026-12-30 | 6345005 | dc72f599 | Custom tab, Framerate Cap. On the Thor since 01:32, with the 1.0.35 pack |
+| 2026-12-30 | 36152ab | dc72f599 | Custom tab scrolling fix and resolution fix. Same packs as the row below. On the Thor since 02:11 |
+| 2026-12-30 | 6345005 | dc72f599 | Custom tab, Framerate Cap. On the Thor from 01:32 to 02:11, with the 1.0.35 pack |
 | 2026-12-29 | bb90667, branch `android/pr-352` | ff59cdd6 | Played on the Thor until 2026-12-30, 01:32 |
 | 2026-12-29 | f50c19a | ff59cdd6 | In the project folder, `apk/` and `import-pack/` |
 
