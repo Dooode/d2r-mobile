@@ -1,0 +1,35 @@
+# The repository files a pack build reads, for make_bundle.sh: files or folders as git knows them. Found by watching what a build opens.
+# When a script needs another file, the build from a bundle fails with its name: add it here.
+dm/PRODUCT
+dm/android/tools/stage_touch_assets.py
+dm/data/casc_overlay/borrowed_paths.tsv
+dm/gfx/nvn/nvn_builtin.h
+dm/gfx/nvn/nvn_tex.c
+dm/gfx/nvn/nvn_tex.h
+dm/gfx/nvn/shader_facts.tsv
+dm/gfx/nvn/shader_map.tsv
+dm/gfx/tex
+dm/gfx/tools/dmsh_facts.py
+dm/gfx/tools/dmsh_vk.py
+dm/gfx/tools/pack_builtin_queries.py
+dm/gfx/tools/pack_game_shaders.py
+dm/host/dm_kills.c
+dm/host/dm_port_*.h
+dm/i18n/ui_text.tsv
+dm/ios/NativeHUD/touch/close.png
+dm/ios/Sources/ControlArt/dm_mobile_socket.png
+dm/ios/Sources/TouchArt/native_art_manifest.json
+dm/ios/docs/native_art_v1_geometry.json
+dm/ios/docs/touch_layout_spec_native_binding_v5.json
+dm/ios/tools
+dm/tools/casc_overlay.py
+dm/tools/d2rm_android.py
+dm/tools/d2rm_pack.py
+dm/tools/dmx.py
+dm/tools/pack_list.py
+dm/tools/pack_tools.py
+dm/tools/patch_nso.py
+dm/tools/port_addr.py
+dm/tools/unpack_shaders.py
+dm/tools/winlf
+dm/verify/nsoimg.py

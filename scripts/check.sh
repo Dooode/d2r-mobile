@@ -34,13 +34,19 @@ no_private_files() {
   [ -z "$bad" ] || { echo "must not be in the repository:"; echo "$bad"; return 1; }
 }
 apk() { bash $A/tools/shell_apk.sh -PdmAppId=com.xiaoboluo.d2r.dev && python3 scripts/no_russian.py --apk "$DM_ROOT/build/android_shell/D2RMobile-android.apk"; }
-shell_syntax() { local f; for f in scripts/*.sh $A/tools/*.sh; do bash -n "$f" || return 1; done; }
+bundle_files() {   # what a handheld needs to build the pack: every line still names a file
+  local p; while read -r p; do case $p in ""|\#*) ;; *) [ -n "$(git ls-files -co --exclude-standard -- "$p")" ] || { echo "$A/python/files.txt: nothing at $p"; return 1; } ;; esac; done < $A/python/files.txt
+}
+shell_syntax() { local f; for f in scripts/*.sh $A/tools/*.sh $A/shaders/*.sh $A/python/*.sh; do bash -n "$f" || return 1; done; }
 
 run private_files no_private_files
 run shell_syntax shell_syntax
 run cool scripts/cool_test.sh
 run perf_report python3 scripts/perf_report.py --selftest
 run late_frames python3 scripts/late_frames.py --selftest
+run bundle_files bundle_files
+run pack_cache python3 dm/tools/tests/test_pack_cache.py
+run pack_list python3 dm/tools/tests/test_pack_list.py
 run i18n_literals python3 dm/i18n/scan_literals.py
 run i18n_table python3 dm/ios/tools/dm_i18n.py --check
 run no_russian python3 scripts/no_russian.py
@@ -55,6 +61,7 @@ run audio_reopen c $A/tests/test_audio_reopen.c audio_reopen -w -I$A/tests/fake_
 run pin_policy c $A/tests/pin_policy_test.c pin_policy
 run touch_assets python3 $A/tests/test_touch_assets.py
 run touch_snapshot touch_snapshot
+run shader_runner python3 $A/tests/test_dmsh_run.py
 for t in cam writeback_skip adreno_policy memo_table; do run "$t" cpp "${t}_test"; done
 for t in dispatch_guard:dispatch spirv_quad:quad forward_temps:temps ldc_fold:ldc raster_facts:raster warp32:warp; do run "${t%:*}" cpp "${t%:*}_test" "$V/xbg_spirv_${t#*:}.cpp"; done
 for t in copy_stride_test event_order_test pipeline_memo_source_test resident_texel_test source_structure_test test_read_preflight_order; do run "$t" python3 "$T/$t.py"; done
