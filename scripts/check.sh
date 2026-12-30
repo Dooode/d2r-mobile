@@ -40,6 +40,7 @@ run shell_syntax shell_syntax
 run perf_report python3 scripts/perf_report.py --selftest
 run i18n_literals python3 dm/i18n/scan_literals.py
 run i18n_table python3 dm/ios/tools/dm_i18n.py --check
+run launch_title python3 dm/android/tools/gen_title.py --check
 run mode_scan python3 dm/host/tests/mode_scan.py dm
 run native_write_scan python3 dm/host/tests/native_write_scan.py dm/host
 run lifecycle c $A/tests/lifecycle_dispatch_test.c lifecycle
