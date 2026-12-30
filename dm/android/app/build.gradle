@@ -39,6 +39,8 @@ android {
         // 产物代号（dm/PRODUCT 首行）：导入包的 pack_info.txt 要与它相同（DmActivity.ensureImported）
         // Product code (first line of dm/PRODUCT): an import pack's pack_info.txt must match it (DmActivity.ensureImported)
         buildConfigField 'String', 'DM_PRODUCT', "\"${file('../../PRODUCT').readLines()[0].trim()}\""
+        // The code of the touch pictures' sources, as CMakeLists.txt puts it into the native part: a pack must have the same one (GameFolder)
+        buildConfigField 'String', 'DM_OVERLAY', "\"${providers.exec { commandLine(project.findProperty('dmPython') ?: 'python3', file('../../ios/tools/overlay_contract.py').path) }.standardOutput.asText.get().trim()}\""
         minSdk 31
         targetSdk 36
         // 跟发布版本走：versionName = 发布版本号，versionCode = 主 × 10000 + 次 × 100 + 修订（2.0.0 → 20000），只增不减，旧版才能被覆盖升级

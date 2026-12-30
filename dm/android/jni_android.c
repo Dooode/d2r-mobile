@@ -26,6 +26,7 @@
 #include "front_android.h"
 #include "lifecycle_dispatch.h"
 #include "overlay_validate.h"
+#include "romfs_link.h"
 #include "dm_overlay_contract.h"
 #include <sys/stat.h>
 #include <unistd.h>
@@ -108,16 +109,8 @@ static void mkdirs(const char *p) {
 // The ".holes" extent tables of zero-stripped archives are linked too: hle_fs.c looks for them next to the archive (in romfs/data/); without them a zero-stripped archive is read at physical offsets, and everything after its first stripped range comes from the wrong place (decompression failures, then a crash)
 static int link_romfs(const char *romfs) {
     char data[1100]; snprintf(data, sizeof data, "%s/data", romfs); mkdirs(data);
-    DIR *d = opendir(g_src); if (!d) { LOG("【红】资源目录打不开 %s：errno %d（没给「所有文件访问」权限？）", g_src, errno); return -1; }
-    struct dirent *e; int n = 0;
-    while ((e = readdir(d))) {
-        const char *nm = e->d_name; size_t l = strlen(nm);
-        if (!(l > 5 && !strcmp(nm + l - 5, ".data")) && !(l > 11 && !strcmp(nm + l - 11, ".data.holes")) && strcmp(nm, ".build.config") && strcmp(nm, "build.config")) continue;
-        char from[1100], to[1100]; snprintf(from, sizeof from, "%s/%s", g_src, nm);
-        snprintf(to, sizeof to, "%s/%s", data, strcmp(nm, "build.config") ? nm : ".build.config");   // 电脑上常被存成无点名 | often saved without the leading dot on a computer
-        unlink(to); if (!symlink(from, to)) n++;
-    }
-    closedir(d);
+    int n = romfs_link(g_src, data);
+    if (n < 0) LOG("【红】资源目录打不开 %s：errno %d（没给「所有文件访问」权限？）", g_src, errno);
     return n;
 }
 

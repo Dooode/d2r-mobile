@@ -42,7 +42,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.ref.WeakReference;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -93,6 +92,9 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     private TouchOverlay touchOverlay;
     private boolean started;
     private boolean importing, savesTransferred;
+    private boolean failed;      // an error page is shown, the game can't start any more in this process
+    private GameFolder folder;   // where the game files are
+    private final Runnable retry = this::startHost;
     private boolean libraryLoaded;
     private boolean resumed;
     private boolean sharingLog;
@@ -120,6 +122,8 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
         gameFrame = new FrameLayout(this);
         gameFrame.addView(view, new FrameLayout.LayoutParams(-1, -1));
         setContentView(gameFrame);
+        // Android 16 no longer sends the back gesture as a key
+        if (android.os.Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::leave);
         immersive();
     }
 
@@ -209,47 +213,33 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     // Older import packs lack it and still import; when a new import pack lacks it, the old copy is removed
     private static final String[] OPTIONAL_ITEMS = {"overlay_variants"};
 
-    private static String readText(File f) {
-        try { return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8); } catch (IOException e) { return null; }
-    }
-
-    private static String packProduct(String info) {
-        if (info != null) for (String line : info.split("\n")) if (line.startsWith("PRODUCT=")) return line.substring(8).trim();
-        return null;
-    }
-
     // true = 可以接着启动；false = 正在导入或已显示错误
     // true = startup can continue; false = importing, or an error is shown
-    private boolean ensureImported(File source) {
+    private boolean ensureImported(GameFolder folder) {
         if (importing) return false;
-        File runtime = new File(getFilesDir(), "dm");
-        String want = readText(new File(source, "pack_info.txt")), have = readText(new File(runtime, "pack_info.txt"));
-        if (want != null && !want.equals(have)) {
-            String product = packProduct(want);
-            if (!BuildConfig.DM_PRODUCT.equals(product)) { showStartError(getString(R.string.dmAndroidImportVersion, product)); return false; }
-            importing = true;
-            TextView t = new TextView(this);
-            t.setTextSize(20); t.setPadding(64, 64, 64, 64); t.setText(getString(R.string.dmAndroidImporting, 0));
-            setContentView(t);
-            new Thread(() -> {
-                String error = null;
-                try { importPack(source, runtime, percent -> runOnUiThread(() -> t.setText(getString(R.string.dmAndroidImporting, percent)))); }
-                catch (IOException e) { error = e.getMessage() == null ? e.toString() : e.getMessage(); }
-                String failure = error;
-                runOnUiThread(() -> {
-                    importing = false;
-                    if (failure != null) showStartError(getString(R.string.dmAndroidImportFailed, failure));
-                    else startHost();
-                });
-            }, "dm-import").start();
-            return false;
-        }
+        GameFolder.Pack have = Storages.imported(this), use = GameFolder.use(folder, have, Storages.WANTED), any = folder != null && folder.pack != null ? folder.pack : have;
         // 已导入的是给别的版本做的（App 升级了、导入包没重做）：同样要重做导入包。开发时直接推进来的没有 pack_info.txt，不核
         // The imported pack was made for another version (the app was updated, the pack was not remade): it has to be remade too.
         // Files pushed directly during development have no pack_info.txt and are not checked
-        String product = packProduct(have);
-        if (have != null && !BuildConfig.DM_PRODUCT.equals(product)) { showStartError(getString(R.string.dmAndroidImportVersion, product)); return false; }
-        return true;
+        if (use == null && any != null) { showStartError(any.missing != null ? getString(R.string.dmAndroidImportFailed, "missing " + any.missing) : BuildConfig.DM_PRODUCT.equals(any.product) ? getString(R.string.dmAndroidInvalidOverlay) : getString(R.string.dmAndroidImportVersion, any.product)); return false; }
+        if (use == null || use == have) return true;
+        File source = use.dir, runtime = new File(getFilesDir(), "dm");
+        importing = true;
+        TextView t = new TextView(this);
+        t.setTextSize(20); t.setPadding(64, 64, 64, 64); t.setText(getString(R.string.dmAndroidImporting, 0));
+        setContentView(t);
+        new Thread(() -> {
+            String error = null;
+            try { importPack(source, runtime, percent -> runOnUiThread(() -> t.setText(getString(R.string.dmAndroidImporting, percent)))); }
+            catch (IOException e) { error = e.getMessage() == null ? e.toString() : e.getMessage(); }
+            String failure = error;
+            runOnUiThread(() -> {
+                importing = false;
+                if (failure != null) showStartError(getString(R.string.dmAndroidImportFailed, failure));
+                else startHost();
+            });
+        }, "dm-import").start();
+        return false;
     }
 
     private interface Progress { void percent(int p); }
@@ -315,7 +305,7 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     private void transferSaves(File game) {
         String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date());
         for (SaveTransfer.Result r : SaveTransfer.run(game, new File(getFilesDir(), "save"), stamp)) {
-            String where = r.path == null ? null : "Download/S2X/D2R Mobile/" + r.path;
+            String where = r.path == null ? null : Storages.shortPath(this, new File(game, r.path));
             String text = switch (r.kind) {
                 case SaveTransfer.EXPORTED -> getString(R.string.dmAndroidSaveExported, where);
                 case SaveTransfer.EXPORT_EMPTY -> getString(R.string.dmAndroidSaveExportEmpty);
@@ -335,9 +325,16 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     private void startHost() {
         if (bootFailure != 0) { showBootFailure(); return; }
         if (started || importing || !resumed || !ensureFileAccess()) return;
-        File downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-        if (!libraryLoaded && !savesTransferred) { savesTransferred = true; transferSaves(new File(downloads, "S2X/D2R Mobile")); }
-        if (!libraryLoaded && !ensureImported(new File(downloads, "S2X/D2R Mobile/android"))) return;
+        // The launch screens hold the lock while they export or import saves
+        if (!GameLock.take(getFilesDir())) { view.removeCallbacks(retry); view.postDelayed(retry, 200); return; }
+        File earlier = new File(Environment.getExternalStorageDirectory(), "Download/S2X/D2R Mobile");
+        if (!libraryLoaded) folder = Storages.find(this);
+        if (!libraryLoaded && !savesTransferred) {
+            savesTransferred = true; File home = Storages.home(folder);
+            transferSaves(home);
+            if (!home.equals(earlier)) transferSaves(earlier);
+        }
+        if (!libraryLoaded && !ensureImported(folder)) return;
         if (gameFrame.getParent() == null) setContentView(gameFrame);
         if (!libraryLoaded) {
             // 与 jni_android.c 选运行目录同一条规则：内部目录有主程序就用内部目录，否则用外部私有目录
@@ -371,14 +368,8 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
         if (ext == null) { showStartError(getString(R.string.dmAndroidStorage)); return; }
         nativeSurface(view.getHolder().getSurface(), view.getWidth(), view.getHeight());
         updateRefresh();
-        // 资源目录缺省 Download/S2X/D2R Mobile/data；没有这个目录、而早先的 Download/data 在时沿用早先的位置，已装好的手机不必搬数据。
-        // 按目录判断而不按 .build.config：它也可以由导入的覆盖层提供，资源目录里就没有。
-        // The resource directory defaults to Download/S2X/D2R Mobile/data; when that directory does not exist but the earlier
-        // Download/data does, the earlier one is kept, so existing installs need not move their data. The test is the directory,
-        // not .build.config: the imported overlay can provide that file, and then the resource directory has none.
-        File data = new File(downloads, "S2X/D2R Mobile/data"), earlier = new File(downloads, "data");
-        if (!data.isDirectory() && earlier.isDirectory()) data = earlier;
-        String src = data.getAbsolutePath();
+        // Where the search found the archives (GameFolder). Without any, the start fails there and the message says so
+        String src = (folder != null && folder.data != null ? folder.data : new File(earlier, "data")).getAbsolutePath();
         int result = nativeStart(getFilesDir().getAbsolutePath(), ext.getAbsolutePath(), src, Locale.getDefault().toLanguageTag());
         if (result < 0) {
             int resource = switch (result) {
@@ -410,7 +401,12 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
         nativeFocus(3);
     }
 
+    // Back leaves the game running, as it did when this was the app's first screen. From an error page it leads to the launch screens
+    private void leave() { if (failed) finish(); else moveTaskToBack(true); }
+    @SuppressWarnings("deprecation") @Override public void onBackPressed() { leave(); }
+
     private void showStartError(String message) {
+        failed = true;
         TextView t = new TextView(this);
         t.setText(message); t.setTextSize(20); t.setPadding(64, 64, 64, 64);
         setContentView(t);
@@ -699,7 +695,8 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     @Override protected void onPause() { resumed = false; stopRumble(); if (camSensor != null) camSensor.stop(); if (camButtons != null) camButtons.stop(); if (camThreats != null) camThreats.stop(); if (inputDialog != null) inputDialog.dismiss(); releaseTouches(); PadInput.reset(); if (touchOverlay != null) touchOverlay.setInputEnabled(false); if (started) nativeFocus(0); super.onPause(); }
     @Override protected void onStart() { super.onStart(); if (started) nativeFocus(2); }
     @Override protected void onStop() { if (started) nativeFocus(1); com.xiaoboluo.d2r.widget.HeroWidgetProvider.requestUpdate(this); super.onStop(); }
-    @Override protected void onDestroy() { if (displays != null) displays.unregisterDisplayListener(this); if (inputDialog != null) inputDialog.dismiss(); if (current.get() == this) current.clear(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (displays != null) displays.unregisterDisplayListener(this); if (inputDialog != null) inputDialog.dismiss(); if (current.get() == this) current.clear(); super.onDestroy();
+        if (failed && isFinishing()) android.os.Process.killProcess(android.os.Process.myPid()); }   // the next Play starts afresh
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) immersive(); else releaseTouches(); }
 
     @Override public void surfaceCreated(SurfaceHolder h) {}

@@ -8,7 +8,8 @@ Everything this fork changed compared with [jhaizhou-ops/d2r-mobile](https://git
 
 | Date | Change | From | Checked |
 |---|---|---|---|
-| 2026-12-30 | For the coming launch screens: saves can be exported as one ZIP and imported from ZIPs. Every file in a ZIP is checked before anything is used, and of several backups of one phone only the newest brings its shared stash. No button leads there yet | fork | tests, with a break after every single step; not on a device yet |
+| 2026-12-30 | The app finds the game files by itself: in `Download/Diablo 2 Mobile` or `Diablo 2 Mobile` on the internal storage or an SD card, in the earlier places, or in a folder the player chooses. Before the start it checks all 18 archives, the hidden `.build.config`, and that the built files belong to the same game version and to this app version. Until now a half-copied archive or files of two game versions crashed the game without a message. Links to archives of an earlier folder no longer stay. Same import pack | fork | tests; on an emulator with stand-in files, a virtual SD card included; not on a device yet |
+| 2026-12-30 | For the coming launch screens: saves can be exported as one ZIP and imported from ZIPs. Every file in a ZIP is checked before anything is used, and of several backups of one phone only the newest brings its shared stash. | fork | tests, with a break after every single step; not on a device yet |
 | 2026-12-30 | Save import is safer. The same backup imported twice no longer adds its gold and stash items again. An import that Android ends halfway is finished at the next start. A damaged file stops the import before anything changes, and the message names it. "zanna" no longer comes in beside "Zanna". The hidden `._` files a Mac puts on SD cards are ignored; before, they became broken characters. Same import pack | fork; journal and ledger after [D2R-Rakanishu](https://github.com/N1v0k/D2R-Rakanishu) (MIT), N1v0k | tests, with a break after every single step; not on a device yet |
 | 2026-12-30 | Custom tab with a controller: the page no longer scrolls up and down by itself after opening, and holding up or down keeps the selected row in view. With a controller and by touch, the ticks are there at once instead of one frame late. Same import pack | fork, found by the owner on the Thor | tests, frame by frame on a Mac; works on the Thor, reported by the owner |
 | 2026-12-30 | Dynamic Resolution no longer lowers the picture when the GPU isn't the brake. The first version did | fork | ran on the Thor, but the measurement was disturbed and has to be repeated ([figures](perf/2026-12-30-pr349-thor.md)) |
@@ -33,6 +34,7 @@ Everything this fork changed compared with [jhaizhou-ops/d2r-mobile](https://git
 
 | Date | Change |
 |---|---|
+| 2026-12-30 | `scripts/check.sh` also tests the folder search, the save lock, the links to the archives, and the controller navigation: 46 parts. Texts of the launch screens are in `dm/i18n/android_text.tsv`: unlike `ui_text.tsv`, a change there needs no new import pack |
 | 2026-12-30 | `scripts/check.sh` also runs the two frame pacing tests: 41 parts |
 | 2026-12-29 | `scripts/bench.sh` takes one measurement on a connected device, `scripts/perf_report.py` prints the difference with its standard error |
 

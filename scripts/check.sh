@@ -43,6 +43,7 @@ run i18n_table python3 dm/ios/tools/dm_i18n.py --check
 run mode_scan python3 dm/host/tests/mode_scan.py dm
 run native_write_scan python3 dm/host/tests/native_write_scan.py dm/host
 run lifecycle c $A/tests/lifecycle_dispatch_test.c lifecycle
+run romfs_link c $A/tests/test_romfs_link.c romfs_link
 run debug_env c $A/tests/test_debug_env.c debug_env
 run touch_assets python3 $A/tests/test_touch_assets.py
 run touch_snapshot touch_snapshot
@@ -62,6 +63,8 @@ else skip "occlusion_batch, texel_memo_lifetime, texture_cache" "no Android NDK"
 if [ -x "${JAVA_HOME:-/nonexistent}/bin/javac" ]; then
   run java_text_input java_test TextInputRulesTest $J/TextInputRules.java
   run java_save_transfer java_test SaveTransferTest $J/SaveTransfer.java
+  run java_game_folder java_test GameFolderTest $J/GameFolder.java
+  run java_game_lock java_test GameLockTest $J/GameLock.java
   run java_share_log java_test ShareLogTest $J/ShareLog.java
   run java_save_summary java_test SaveSummaryReaderTest $J/widget/SaveSummaryReader.java
 else skip "Java tests" "no JDK 17 (JAVA_HOME)"; fi
