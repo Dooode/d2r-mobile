@@ -56,6 +56,7 @@ App and pack belong together. "Fingerprint" is the first line of the pack's `ove
 
 | Date | Code | Fingerprint | State |
 |---|---|---|---|
+| 2026-12-30 | 0c1bae1, branch `android/late-frames` | dc72f599 | Contains 6d5e4da, plus the pipeline table (357), the faster hash (359), causes in the late-frame log, and stepping aside from a busy core (off). Same packs. In the project folder, not on a device yet |
 | 2026-12-30 | 6d5e4da, branch `android/pr-360` | dc72f599 | Contains c1678a7, plus the 30 FPS idle test switch (off) and vertex buffer batching. Same packs. In the project folder, not on a device yet |
 | 2026-12-30 | c1678a7 | dc72f599 | Left stick in the Custom tab. Same packs as below. In the project folder, not on a device yet |
 | 2026-12-30 | 36152ab | dc72f599 | Custom tab scrolling fix and resolution fix. Same packs as the row below. On the Thor since 02:11 |
