@@ -48,6 +48,7 @@ App and pack belong together. "Fingerprint" is the first line of the pack's `ove
 
 | Date | Code | Fingerprint | State |
 |---|---|---|---|
+| 2026-12-30 | c1678a7 | dc72f599 | Left stick in the Custom tab. Same packs as below. In the project folder, not on a device yet |
 | 2026-12-30 | 36152ab | dc72f599 | Custom tab scrolling fix and resolution fix. Same packs as the row below. On the Thor since 02:11 |
 | 2026-12-30 | 6345005 | dc72f599 | Custom tab, Framerate Cap. On the Thor from 01:32 to 02:11, with the 1.0.35 pack |
 | 2026-12-29 | bb90667, branch `android/pr-352` | ff59cdd6 | Played on the Thor until 2026-12-30, 01:32 |
