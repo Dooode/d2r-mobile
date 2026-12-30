@@ -47,7 +47,7 @@ App and pack belong together. "Fingerprint" is the first line of the pack's `ove
 
 | Date | Code | Fingerprint | State |
 |---|---|---|---|
-| 2026-12-30 | 0db0174 | dc72f599 | Resolution fix. Same packs as the row below. Not installed yet |
+| 2026-12-30 | 36152ab | dc72f599 | Custom tab scrolling fix and resolution fix. Same packs as the row below. Not installed yet |
 | 2026-12-30 | 6345005 | dc72f599 | Custom tab, Framerate Cap. On the Thor since 01:32, with the 1.0.35 pack |
 | 2026-12-29 | bb90667, branch `android/pr-352` | ff59cdd6 | Played on the Thor until 2026-12-30, 01:32 |
 | 2026-12-29 | f50c19a | ff59cdd6 | In the project folder, `apk/` and `import-pack/` |
