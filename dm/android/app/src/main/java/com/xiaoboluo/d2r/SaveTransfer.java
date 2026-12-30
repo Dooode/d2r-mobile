@@ -195,6 +195,9 @@ final class SaveTransfer {
         return out;
     }
 
+    // How many things wait in "Saves import"
+    static int waiting(File folder) { return visible(new File(folder, ZIP_IMPORT_DIR)).size(); }
+
     private static boolean isZip(File f) { return f.isFile() && f.getName().toLowerCase(Locale.ROOT).endsWith(".zip"); }
 
     private static long newest(File zip) {

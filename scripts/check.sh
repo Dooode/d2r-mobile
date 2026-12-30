@@ -65,6 +65,8 @@ if [ -x "${JAVA_HOME:-/nonexistent}/bin/javac" ]; then
   run java_save_transfer java_test SaveTransferTest $J/SaveTransfer.java
   run java_game_folder java_test GameFolderTest $J/GameFolder.java
   run java_game_lock java_test GameLockTest $J/GameLock.java
+  run java_pad_nav java_test PadNavTest $J/PadNav.java $J/MenuFocus.java
+  run java_menu_focus java_test MenuFocusTest $J/MenuFocus.java $J/PadNav.java
   run java_share_log java_test ShareLogTest $J/ShareLog.java
   run java_save_summary java_test SaveSummaryReaderTest $J/widget/SaveSummaryReader.java
 else skip "Java tests" "no JDK 17 (JAVA_HOME)"; fi

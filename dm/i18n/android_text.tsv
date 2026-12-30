@@ -1,0 +1,106 @@
+键	中文	English	Español	Español MX	Português (Brasil)	Русский	한국어	用在哪
+dmLaunchPlay	开始游戏	Play	Jugar		Jogar	Играть	게임 시작	Start: main button
+dmLaunchCustomize	设置	Customize	Personalizar		Personalizar	Настройки	설정	Start: button, and title of that screen
+dmLaunchBack	返回	Back	Atrás		Voltar	Назад	뒤로	button and controller help
+dmLaunchSelect	选择	Select	Elegir		Selecionar	Выбрать	선택	controller help for A
+dmLaunchOk	确定	OK	Aceptar		OK	ОК	확인	dialog button
+dmLaunchCancel	取消	Cancel	Cancelar		Cancelar	Отмена	취소	dialog button
+dmLaunchContinue	继续	Continue	Continuar		Continuar	Продолжить	계속	dialog button
+dmLaunchReady	游戏文件已就绪	Game files ready	Archivos del juego listos		Arquivos do jogo prontos	Файлы игры готовы	게임 파일 준비 완료	Start: message
+dmLaunchReadyCard	版本 %1$s，在 SD 卡上	Version %1$s, on the SD card	Versión %1$s, en la tarjeta SD		Versão %1$s, no cartão SD	Версия %1$s, на SD-карте	버전 %1$s, SD 카드	Start and Customize
+dmLaunchReadyDevice	版本 %1$s，在本机上	Version %1$s, on this device	Versión %1$s, en este dispositivo		Versão %1$s, neste dispositivo	Версия %1$s, на этом устройстве	버전 %1$s, 이 기기	Start and Customize
+dmLaunchFirst	需要游戏文件	Game files needed	Se necesitan los archivos del juego		Arquivos do jogo necessários	Нужны файлы игры	게임 파일이 필요합니다	Start: message
+dmLaunchFirstNote	App 不含游戏文件，请使用你自己的。	No game files are included. You use your own.	No se incluyen archivos del juego. Usas los tuyos.		Nenhum arquivo do jogo está incluído. Você usa os seus.	Файлы игры не входят в приложение. Вы используете свои.	게임 파일은 포함되어 있지 않습니다. 직접 준비한 파일을 사용합니다.	Start: message
+dmLaunchGet	获取游戏文件	Get Game Files	Obtener archivos		Obter arquivos	Добавить файлы	게임 파일 준비	Start: button
+dmLaunchMissing	找不到游戏文件	Game files not found	No se encuentran los archivos del juego		Arquivos do jogo não encontrados	Файлы игры не найдены	게임 파일을 찾을 수 없습니다	Start: message
+dmLaunchMissingCard	SD 卡插好了吗？	Is the SD card inserted?	¿Está insertada la tarjeta SD?		O cartão SD está inserido?	SD-карта вставлена?	SD 카드가 삽입되어 있나요?	Start: message
+dmLaunchMissingDevice	文件夹被移动或删除了吗？	Was the folder moved or deleted?	¿Se movió o se borró la carpeta?		A pasta foi movida ou apagada?	Папку переместили или удалили?	폴더를 옮기거나 삭제했나요?	Start: message
+dmLaunchOld	游戏文件需要更新	Game files need an update	Los archivos del juego necesitan una actualización		Os arquivos do jogo precisam de atualização	Файлы игры нужно обновить	게임 파일을 업데이트해야 합니다	Start: message
+dmLaunchOldNote	它们是为另一个版本的 App 制作的。	They were made for another version of this app.	Se hicieron para otra versión de esta app.		Foram feitos para outra versão deste app.	Они созданы для другой версии приложения.	이 앱의 다른 버전용으로 만들어진 파일입니다.	Start: message
+dmLaunchBroken	游戏文件不完整	Game files are incomplete	Los archivos del juego están incompletos		Os arquivos do jogo estão incompletos	Файлы игры неполные	게임 파일이 완전하지 않습니다	Start: message
+dmLaunchBrokenNote	检查页会显示缺了什么。	The check shows what is missing.	La comprobación muestra lo que falta.		A verificação mostra o que falta.	Проверка покажет, чего не хватает.	검사 화면에서 빠진 항목을 볼 수 있습니다.	Start: message
+dmLaunchMixed	游戏文件版本不一致	Game files don't match	Los archivos del juego no coinciden		Os arquivos do jogo não combinam	Файлы игры не подходят друг к другу	게임 파일 버전이 서로 다릅니다	Start: message
+dmLaunchMixedNote	它们来自两个不同的游戏版本。	They are from two versions of the game.	Son de dos versiones distintas del juego.		São de duas versões diferentes do jogo.	Они от двух разных версий игры.	서로 다른 두 게임 버전의 파일입니다.	Start: message
+dmLaunchDetails	查看详情	Show Details	Ver detalles		Ver detalhes	Подробнее	자세히 보기	Start: button
+dmLaunchAccess	需要文件访问权限	File access needed	Se necesita acceso a los archivos		Acesso aos arquivos necessário	Нужен доступ к файлам	파일 접근 권한이 필요합니다	Start: message
+dmLaunchAccessNote	App 要从存储里读取游戏文件。	The app reads the game files from your storage.	La app lee los archivos del juego desde tu almacenamiento.		O app lê os arquivos do jogo do seu armazenamento.	Приложение читает файлы игры из хранилища.	앱이 저장소에서 게임 파일을 읽습니다.	Start: message
+dmLaunchAllow	允许访问	Allow Access	Permitir acceso		Permitir acesso	Разрешить	접근 허용	Start: button
+dmLaunchAllowTitle	允许访问文件	Allow File Access	Permitir acceso a archivos		Permitir acesso aos arquivos	Доступ к файлам	파일 접근 허용	dialog title
+dmLaunchAllowText	游戏从你的存储里读取文件。安卓会打开它自己的页面，请在那里允许。	The game reads its files from your storage. Android opens its own page where you allow this.	El juego lee sus archivos desde tu almacenamiento. Android abre su propia página para permitirlo.		O jogo lê os arquivos do seu armazenamento. O Android abre uma página própria para permitir isso.	Игра читает файлы из хранилища. Android откроет свою страницу, где это можно разрешить.	게임이 저장소에서 파일을 읽습니다. 안드로이드 설정 화면이 열리면 허용해 주세요.	dialog
+dmLaunchFiles	游戏文件	Game Files	Archivos del juego		Arquivos do jogo	Файлы игры	게임 파일	screen title and section on Customize
+dmLaunchBuilt	预制文件	Pre-built Files	Archivos preparados		Arquivos prontos	Готовые файлы	미리 만든 파일	Game Files: heading
+dmLaunchBuiltHead	使用在电脑上制作的文件	Use files built on a computer	Usa los archivos creados en un ordenador	Usa los archivos creados en una computadora	Use arquivos criados em um computador	Файлы, созданные на компьютере	컴퓨터에서 만든 파일 사용	Game Files
+dmLaunchBuiltText	做好的整个文件夹。不需要在本机上制作。	The finished folder. No building on this device.	La carpeta terminada. No se crea nada en este dispositivo.		A pasta pronta. Nada é criado neste dispositivo.	Готовая папка. На устройстве ничего собирать не нужно.	완성된 폴더입니다. 이 기기에서 만들 필요가 없습니다.	Game Files
+dmLaunchTreeBuilt	预制文件	built files	archivos creados		arquivos criados	собранные файлы	만든 파일	Game Files: explains the folder android
+dmLaunchTreeData	游戏数据	game data	datos del juego		dados do jogo	данные игры	게임 데이터	Game Files: explains the folder data
+dmLaunchBuiltPlace	把文件夹复制到本机或 SD 卡。放在 Download 里会自动找到。	Copy the folder to this device or to its SD card. In Download, the app finds it by itself.	Copia la carpeta a este dispositivo o a su tarjeta SD. En Download, la app la encuentra sola.		Copie a pasta para este dispositivo ou para o cartão SD. Em Download, o app a encontra sozinho.	Скопируйте папку на устройство или SD-карту. В Download приложение найдёт её само.	폴더를 이 기기나 SD 카드에 복사하세요. Download에 두면 앱이 자동으로 찾습니다.	Game Files
+dmLaunchChoose	选择文件夹	Choose Folder	Elegir carpeta		Escolher pasta	Выбрать папку	폴더 선택	button
+dmLaunchGuide	打开教程	Open Guide	Abrir guía		Abrir guia	Инструкция	안내 열기	button, opens the browser
+dmLaunchSource	Nintendo Switch 文件	Nintendo Switch Files	Archivos de Nintendo Switch		Arquivos do Nintendo Switch	Файлы Nintendo Switch	Nintendo Switch 파일	check: title and row
+dmLaunchNothing	这里没有游戏文件	No Game Files Here	Aquí no hay archivos del juego		Não há arquivos do jogo aqui	Здесь нет файлов игры	게임 파일이 없습니다	check: title
+dmLaunchInternal	本机	This device	Este dispositivo		Este dispositivo	Это устройство	이 기기	check: start of the path
+dmLaunchCard	SD 卡	SD card	Tarjeta SD		Cartão SD	SD-карта	SD 카드	check: start of the path
+dmLaunchRowPack	预制文件	Built Files	Archivos creados		Arquivos criados	Собранные файлы	만든 파일	check: row
+dmLaunchPackOk	文件齐全。	All files are there.	Están todos los archivos.		Todos os arquivos estão lá.	Все файлы на месте.	모든 파일이 있습니다.	check
+dmLaunchPackIn	已经复制到 App 里。	Already copied into the app.	Ya están copiados en la app.		Já copiados para o app.	Уже скопированы в приложение.	이미 앱에 복사되어 있습니다.	check
+dmLaunchPackBad	缺少 %1$s。请重新复制 android 文件夹。	Missing: %1$s. Copy the folder android again.	Falta: %1$s. Copia otra vez la carpeta android.		Falta: %1$s. Copie a pasta android de novo.	Нет %1$s. Скопируйте папку android ещё раз.	%1$s 파일이 없습니다. android 폴더를 다시 복사하세요.	check
+dmLaunchPackNone	缺少 android 文件夹。	The folder android is missing.	Falta la carpeta android.		Falta a pasta android.	Нет папки android.	android 폴더가 없습니다.	check
+dmLaunchRowData	游戏数据	Game Data	Datos del juego		Dados do jogo	Данные игры	게임 데이터	check: row
+dmLaunchDataOk	数据包齐全。	All archives are there.	Están todos los paquetes.		Todos os pacotes estão lá.	Все архивы на месте.	모든 데이터 파일이 있습니다.	check
+dmLaunchDataBad	%2$d 个数据包中有 %1$d 个缺失或不完整。请重新复制 data 文件夹。	Missing or incomplete: %1$d of %2$d archives. Copy the folder data again.	Ausentes o incompletos: %1$d de %2$d paquetes. Copia otra vez la carpeta data.		Ausentes ou incompletos: %1$d de %2$d pacotes. Copie a pasta data de novo.	Нет или неполные: %1$d из %2$d архивов. Скопируйте папку data ещё раз.	데이터 파일 %2$d개 중 %1$d개가 없거나 완전하지 않습니다. data 폴더를 다시 복사하세요.	check
+dmLaunchDataNone	缺少 data 文件夹。	The folder data is missing.	Falta la carpeta data.		Falta a pasta data.	Нет папки data.	data 폴더가 없습니다.	check
+dmLaunchDataConfig	缺少 .build.config。电脑可能会隐藏这个文件，请把它复制到 data 文件夹。	.build.config is missing. Your computer may hide it. Copy it into the folder data.	Falta .build.config. Puede estar oculto en tu ordenador. Cópialo en la carpeta data.	Falta .build.config. Puede estar oculto en tu computadora. Cópialo en la carpeta data.	Falta .build.config. Seu computador pode ocultá-lo. Copie-o para a pasta data.	Нет .build.config. Компьютер может скрывать его. Скопируйте его в папку data.	.build.config가 없습니다. 컴퓨터에서 숨겨져 있을 수 있습니다. data 폴더에 복사하세요.	check: row
+dmLaunchRowVersion	游戏版本	Game Version	Versión del juego		Versão do jogo	Версия игры	게임 버전	check: row
+dmLaunchVersionOk	%1$s，支持这个版本。	%1$s. This version is supported.	%1$s. Esta versión es compatible.		%1$s. Esta versão é compatível.	%1$s. Эта версия поддерживается.	%1$s. 지원되는 버전입니다.	check
+dmLaunchVersionBad	不支持这个版本。需要 1.0.34 或 1.0.35。	Not supported. The app needs 1.0.34 or 1.0.35.	No es compatible. La app necesita la 1.0.34 o la 1.0.35.		Não compatível. O app precisa da 1.0.34 ou 1.0.35.	Не поддерживается. Нужна 1.0.34 или 1.0.35.	지원되지 않습니다. 1.0.34 또는 1.0.35가 필요합니다.	check
+dmLaunchVersionMixed	预制文件是 %1$s 的，游戏数据是 %2$s 的。	The built files are for %1$s, the game data is %2$s.	Los archivos creados son para la %1$s, los datos del juego son de la %2$s.		Os arquivos criados são para a %1$s, os dados do jogo são da %2$s.	Собранные файлы для %1$s, а данные игры от %2$s.	만든 파일은 %1$s용이고 게임 데이터는 %2$s입니다.	check
+dmLaunchRowApp	App 版本	App Version	Versión de la app		Versão do app	Версия приложения	앱 버전	check: row
+dmLaunchAppOk	为这个版本的 App 制作。	Built for this version of the app.	Creados para esta versión de la app.		Criados para esta versão do app.	Собраны для этой версии приложения.	이 앱 버전용입니다.	check
+dmLaunchAppBad	为另一个版本的 App 制作。	Built for another version of the app.	Creados para otra versión de la app.		Criados para outra versão do app.	Собраны для другой версии приложения.	다른 앱 버전용입니다.	check
+dmLaunchRowProgram	游戏程序	Game Program	Programa del juego		Programa do jogo	Программа игры	게임 프로그램	check: row
+dmLaunchProgramOk	在 ExeFS 中找到。	Found in ExeFS.	Encontrado en ExeFS.		Encontrado em ExeFS.	Найдена в ExeFS.	ExeFS에서 찾았습니다.	check
+dmLaunchProgramBad	ExeFS 文件夹不完整。	The folder ExeFS is incomplete.	La carpeta ExeFS está incompleta.		A pasta ExeFS está incompleta.	Папка ExeFS неполная.	ExeFS 폴더가 완전하지 않습니다.	check
+dmLaunchNoBuilt	不在这里。它们有 android 和 data 文件夹。	Not here. They have the folders android and data.	No están aquí. Tienen las carpetas android y data.		Não estão aqui. Eles têm as pastas android e data.	Здесь нет. У них есть папки android и data.	여기에 없습니다. android와 data 폴더가 있어야 합니다.	check
+dmLaunchNoSource	不在这里。它们有 ExeFS 和 RomFS 文件夹。	Not here. They have the folders ExeFS and RomFS.	No están aquí. Tienen las carpetas ExeFS y RomFS.		Não estão aqui. Eles têm as pastas ExeFS e RomFS.	Здесь нет. У них есть папки ExeFS и RomFS.	여기에 없습니다. ExeFS와 RomFS 폴더가 있어야 합니다.	check
+dmLaunchGood	文件没有问题，可以开始游戏。	These files are ready to play.	Estos archivos están listos para jugar.		Estes arquivos estão prontos para jogar.	С этими файлами можно играть.	이 파일로 바로 플레이할 수 있습니다.	check: verdict
+dmLaunchGoodCopy	第一次开始游戏时会把它们复制到 App 里，需要一两分钟。	The first start copies them into the app. This takes a minute or two.	El primer inicio los copia en la app. Tarda uno o dos minutos.		O primeiro início os copia para o app. Leva um ou dois minutos.	При первом запуске они копируются в приложение. Это займёт минуту-две.	처음 시작할 때 앱으로 복사됩니다. 1~2분 정도 걸립니다.	check: verdict
+dmLaunchBadPack	这些文件还不能用。	These files can't be used yet.	Estos archivos aún no se pueden usar.		Estes arquivos ainda não podem ser usados.	Эти файлы пока нельзя использовать.	아직 사용할 수 없는 파일입니다.	check: verdict
+dmLaunchBadOld	这些文件需要重新制作。	These files must be built again.	Hay que volver a crear estos archivos.		Estes arquivos precisam ser criados de novo.	Эти файлы нужно собрать заново.	파일을 다시 만들어야 합니다.	check: verdict
+dmLaunchBadOldNote	请在电脑上用这个版本 App 的工具制作。	Build them on a computer with the tools of this app version.	Créalos en un ordenador con las herramientas de esta versión de la app.	Créalos en una computadora con las herramientas de esta versión de la app.	Crie-os em um computador com as ferramentas desta versão do app.	Соберите их на компьютере инструментами этой версии приложения.	컴퓨터에서 이 앱 버전의 도구로 만드세요.	check: verdict
+dmLaunchBadSource	这些文件要先制作。	These files must be built first.	Primero hay que crear los archivos del juego.		Os arquivos do jogo precisam ser criados primeiro.	Сначала файлы нужно собрать.	먼저 게임 파일을 만들어야 합니다.	check: verdict
+dmLaunchBadSourceNote	请在电脑上制作。教程里有说明。	Build them on a computer. The guide shows how.	Créalos en un ordenador. La guía explica cómo.	Créalos en una computadora. La guía explica cómo.	Crie-os em um computador. O guia mostra como.	Соберите их на компьютере. В инструкции описано как.	컴퓨터에서 만드세요. 방법은 안내에 있습니다.	check: verdict
+dmLaunchBadNothing	这个文件夹里没有游戏文件。	There are no game files in this folder.	En esta carpeta no hay archivos del juego.		Não há arquivos do jogo nesta pasta.	В этой папке нет файлов игры.	이 폴더에는 게임 파일이 없습니다.	check: verdict
+dmLaunchUse	使用这些文件	Use These Files	Usar estos archivos		Usar estes arquivos	Использовать	이 파일 사용	check: button
+dmLaunchOther	其他文件夹	Other Folder	Otra carpeta		Outra pasta	Другая папка	다른 폴더	check: button
+dmLaunchSaves	存档	Saves	Partidas		Jogos salvos	Сохранения	저장 파일	Customize: section
+dmLaunchExport	导出存档	Export Saves	Exportar partidas		Exportar jogos salvos	Экспорт сохранений	저장 파일 내보내기	Customize: row
+dmLaunchExportText	把所有角色和共享仓库放进一个 ZIP 文件。	Puts all characters and the shared stash into one ZIP file.	Guarda todos los personajes y el alijo compartido en un archivo ZIP.		Coloca todos os personagens e o baú compartilhado em um arquivo ZIP.	Все персонажи и общий тайник в одном ZIP-файле.	모든 캐릭터와 공유 보관함을 ZIP 파일 하나에 담습니다.	Customize
+dmLaunchExportDone	已保存为 %1$s	Saved as %1$s	Guardado como %1$s		Salvo como %1$s	Сохранено: %1$s	%1$s(으)로 저장했습니다	Customize
+dmLaunchExportGo	导出	Export	Exportar		Exportar	Экспорт	내보내기	Customize: button
+dmLaunchExportNone	还没有存档可以导出。	There are no saves to export yet.	Todavía no hay partidas que exportar.		Ainda não há jogos salvos para exportar.	Пока нет сохранений для экспорта.	아직 내보낼 저장 파일이 없습니다.	Customize
+dmLaunchExportFail	导出没有完成	The Export Didn't Finish	La exportación no terminó		A exportação não terminou	Экспорт не завершён	내보내기를 끝내지 못했습니다	dialog title
+dmLaunchImport	导入存档	Import Saves	Importar partidas		Importar jogos salvos	Импорт сохранений	저장 파일 가져오기	Customize: row
+dmLaunchImportText	读取你放进“Saves import”文件夹的存档。	Reads the saves you put into the folder “Saves import”.	Lee las partidas que pongas en la carpeta “Saves import”.		Lê os jogos salvos que você colocar na pasta “Saves import”.	Читает сохранения из папки “Saves import”.	“Saves import” 폴더에 넣은 저장 파일을 읽습니다.	Customize. The folder's name stays English
+dmLaunchImportReady	“Saves import”文件夹里有 %1$d 项等待导入。	Waiting in the folder “Saves import”: %1$d	En espera en la carpeta “Saves import”: %1$d		Aguardando na pasta “Saves import”: %1$d	Ожидают в папке “Saves import”: %1$d	“Saves import” 폴더에서 대기 중: %1$d	Customize
+dmLaunchImportGo	导入	Import	Importar		Importar	Импорт	가져오기	Customize: button, dialog button
+dmLaunchImportAsk	导入存档？	Import Saves?	¿Importar partidas?		Importar jogos salvos?	Импортировать сохранения?	저장 파일을 가져올까요?	dialog title
+dmLaunchImportAskText	只会添加新角色。本机上已有的角色保持不变。	New characters are added. Characters that are already on this device stay as they are.	Se añaden los personajes nuevos. Los que ya están en este dispositivo no cambian.	Se agregan los personajes nuevos. Los que ya están en este dispositivo no cambian.	Os personagens novos são adicionados. Os que já estão neste dispositivo não mudam.	Новые персонажи добавятся. Те, что уже есть на устройстве, не изменятся.	새 캐릭터만 추가됩니다. 이 기기에 이미 있는 캐릭터는 그대로 유지됩니다.	dialog
+dmLaunchImportEmpty	没有可导入的存档	No Saves to Import	No hay partidas que importar		Nenhum jogo salvo para importar	Нечего импортировать	가져올 저장 파일이 없습니다	dialog title
+dmLaunchImportEmptyText	请先把 ZIP 或角色文件夹放进“%1$s”。	Put a ZIP or a character's folder into “%1$s” first.	Pon primero un ZIP o la carpeta de un personaje en “%1$s”.		Coloque primeiro um ZIP ou a pasta de um personagem em “%1$s”.	Сначала положите ZIP или папку персонажа в “%1$s”.	먼저 ZIP 파일이나 캐릭터 폴더를 “%1$s”에 넣으세요.	dialog
+dmLaunchImportDone	存档已导入	Saves Imported	Partidas importadas		Jogos salvos importados	Сохранения импортированы	저장 파일을 가져왔습니다	dialog title
+dmLaunchImportNone	没有导入新内容	Nothing New Imported	No se importó nada nuevo		Nada novo foi importado	Ничего нового не импортировано	새로 가져온 항목이 없습니다	dialog title
+dmLaunchAdded	已添加：%1$s	Added: %1$s	Añadido: %1$s	Agregado: %1$s	Adicionado: %1$s	Добавлено: %1$s	추가됨: %1$s	dialog, names of characters
+dmLaunchKept	已经在本机上，保持不变：%1$s	Already on this device, unchanged: %1$s	Ya están en este dispositivo, sin cambios: %1$s		Já neste dispositivo, sem mudanças: %1$s	Уже на устройстве, без изменений: %1$s	이미 이 기기에 있어 변경 없음: %1$s	dialog, names of characters
+dmLaunchStash	共享仓库	shared stash	alijo compartido		baú compartilhado	общий тайник	공유 보관함	dialog, in the list after Added
+dmLaunchSettings	游戏设置	game settings	ajustes del juego	configuración del juego	configurações do jogo	настройки игры	게임 설정	dialog, in the list after Added
+dmLaunchStashMerge	备份的共享仓库会在你进游戏打开储藏箱时并入。	The backup's shared stash is added when you open the stash in the game.	El alijo compartido de la copia se añade al abrir el alijo en el juego.	El alijo compartido de la copia se agrega al abrir el alijo en el juego.	O baú compartilhado da cópia é adicionado quando você abre o baú no jogo.	Общий тайник из копии добавится, когда вы откроете тайник в игре.	백업의 공유 보관함은 게임에서 보관함을 열 때 추가됩니다.	dialog
+dmLaunchStashTwice	这份备份的共享仓库以前已经并入，不会重复添加。	This backup's shared stash was added before. Nothing is added twice.	El alijo compartido de esta copia ya se añadió. Nada se añade dos veces.	El alijo compartido de esta copia ya se agregó. Nada se agrega dos veces.	O baú compartilhado desta cópia já foi adicionado. Nada é adicionado duas vezes.	Общий тайник из этой копии уже добавлен. Дважды ничего не добавляется.	이 백업의 공유 보관함은 이미 추가되었습니다. 두 번 추가되지 않습니다.	dialog
+dmLaunchStashOwn	这份备份来自本机，所以它的共享仓库不会再添加。	This backup is from this device, so its shared stash isn't added again.	Esta copia es de este dispositivo, así que su alijo compartido no se añade otra vez.	Esta copia es de este dispositivo, así que su alijo compartido no se agrega otra vez.	Esta cópia é deste dispositivo, por isso o baú compartilhado não é adicionado de novo.	Эта копия с этого устройства, поэтому её общий тайник не добавляется снова.	이 기기에서 만든 백업이므로 공유 보관함은 다시 추가되지 않습니다.	dialog
+dmLaunchImportNot	没有导入：%1$s	Not imported: %1$s	No importado: %1$s		Não importado: %1$s	Не импортировано: %1$s	가져오지 못함: %1$s	dialog, name of a ZIP or a reason
+dmLaunchNoSaves	%1$s（里面没有存档）	%1$s (no saves in it)	%1$s (no contiene partidas)		%1$s (sem jogos salvos)	%1$s (нет сохранений)	%1$s (저장 파일 없음)	dialog, name of a ZIP, in the list after Not imported
+dmLaunchBusy	请稍候…	Please wait…	Espera…		Aguarde…	Подождите…	잠시만요…	button during export and import
+dmLaunchRunning	游戏正在运行	The Game Is Running	El juego está abierto		O jogo está aberto	Игра запущена	게임이 실행 중입니다	dialog title
+dmLaunchRunningText	请先关闭游戏，再导出或导入存档。	Close the game first. Then export or import saves.	Cierra primero el juego. Después exporta o importa las partidas.		Feche o jogo primeiro. Depois exporte ou importe os jogos salvos.	Сначала закройте игру. Затем экспортируйте или импортируйте сохранения.	먼저 게임을 종료한 다음 저장 파일을 내보내거나 가져오세요.	dialog
+dmLaunchFolderNo	无法读取这个文件夹	This Folder Can't Be Read	No se puede leer esta carpeta		Não é possível ler esta pasta	Эту папку нельзя прочитать	이 폴더를 읽을 수 없습니다	dialog title
+dmLaunchFolderNoText	请选择本机或 SD 卡上的文件夹。	Choose a folder on this device or on the SD card.	Elige una carpeta de este dispositivo o de la tarjeta SD.		Escolha uma pasta neste dispositivo ou no cartão SD.	Выберите папку на устройстве или SD-карте.	이 기기나 SD 카드에 있는 폴더를 선택하세요.	dialog
+dmLaunchWindowNo	这台设备没有文件夹选择窗口。请把文件夹“Diablo 2 Mobile”复制到 Download，App 会自动找到。	This device has no folder window. Copy the folder “Diablo 2 Mobile” to Download. The app finds it there by itself.	Este dispositivo no tiene ventana de carpetas. Copia la carpeta “Diablo 2 Mobile” a Download. La app la encuentra sola.		Este dispositivo não tem janela de pastas. Copie a pasta “Diablo 2 Mobile” para Download. O app a encontra sozinho.	На этом устройстве нет окна выбора папок. Скопируйте папку “Diablo 2 Mobile” в Download, и приложение найдёт её само.	이 기기에는 폴더 선택 창이 없습니다. “Diablo 2 Mobile” 폴더를 Download에 복사하면 앱이 자동으로 찾습니다.	dialog

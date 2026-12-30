@@ -4,6 +4,7 @@ Generate Android startup resources from the shared string table; no game files.
 """
 import argparse
 import importlib.util
+import re
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -17,9 +18,18 @@ def generate(output):
               "dmNamePickIme", "dmNameTooShort", "dmNameEdge", "dmCancel", "dmConfirm", "dmTcCancel", "dmHudLife", "dmHudMana",
               "dmPauseShareLog", "dmShareLogFile"}
     rows = [r for r in table.rows() if r[0].startswith("dmAndroid") or r[0] in shared]
+    # The launch screens have a table of their own: ui_text.tsv is part of the import pack's fingerprint, and one changed word there makes
+    # every player rebuild the pack
+    table.TABLE = str(dm / "i18n/android_text.tsv")
+    launch = table.rows()
+    for row in launch:
+        places = [sorted(re.findall(r"%\d\$[sd]", text)) for text in row[1:]]
+        if any(p != places[0] for p in places) or any("%" in re.sub(r"%\d\$[sd]", "", text) for text in row[1:]):
+            raise SystemExit(f"android_text.tsv: {row[0]} has different placeholders in some languages: {places}")
+    rows += launch
     # 葡语用 values-pt（系统 pt-BR / pt-PT 都会落到这一份；项目把 pt 统一映射到原版 ptBR）
     # Portuguese goes to values-pt (both pt-BR and pt-PT systems fall back to it; the project maps every pt to the original ptBR)
-    for folder, column in (("values", 2), ("values-zh", 1), ("values-pt", 5)):
+    for folder, column in (("values", 2), ("values-zh", 1), ("values-pt", 5), ("values-es", 3), ("values-b+es+419", 4), ("values-ru", 6), ("values-ko", 7)):
         lines = ['<?xml version="1.0" encoding="utf-8"?>', '<resources>']
         for row in rows:
             value = escape(row[column]).replace("\\", "\\\\").replace("'", "\\'").replace('"', '\\"').replace("\n", "\\n")
