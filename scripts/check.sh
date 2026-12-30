@@ -37,6 +37,7 @@ shell_syntax() { local f; for f in scripts/*.sh $A/tools/*.sh; do bash -n "$f" |
 
 run private_files no_private_files
 run shell_syntax shell_syntax
+run cool scripts/cool_test.sh
 run perf_report python3 scripts/perf_report.py --selftest
 run i18n_literals python3 dm/i18n/scan_literals.py
 run i18n_table python3 dm/ios/tools/dm_i18n.py --check

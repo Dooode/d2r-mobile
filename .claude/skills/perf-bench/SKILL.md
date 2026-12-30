@@ -11,10 +11,19 @@ A number counts only when a single thing differs between the two runs.
 
 **Without the owner:** on a device where D2R Dev has no saves, the hero selection comes up by itself about 30 s after `start` and stands still. It is heavier than the camp and repeats to about 0.02 ms, so use it first for GPU changes. Wake the screen before (`adb shell input keyevent KEYCODE_WAKEUP`): the game doesn't start on a sleeping device.
 
+## Temperature
+
+The owner's limits: fan on above 65 °C, never over 80 °C at the hottest CPU or GPU sensor.
+
+- `bench.sh` keeps `scripts/cool.sh` running from `start` to `clean`. For everything else (the owner plays, a trace, a loop of your own) start `scripts/cool.sh` in the background first, and `scripts/cool.sh stop` at the end.
+- It sets the fan to full speed from 60 °C on and leaves it there, so both runs of a comparison are cooled alike. At 77 °C it sends the game to the background, where it pauses. A run with a `STOP` line doesn't count: let the device cool below 50 °C, lower the load, repeat.
+- It can switch the fan only on AYN devices. If it prints a line with `FAN`, ask the owner to switch the fan on by hand before going on. That is to be expected on the Retroid Pocket Duo, which hasn't been tried.
+- Don't leave the device working with the screen off: AYN switches the fan off then.
+
 ## Setup, the same for both runs
 
 - Same save, standing in the Act 1 camp near the fire without moving. Add a second scene with fighting for changes that affect CPU time.
-- Same power mode and fan setting on the handheld, screen refresh rate noted, not charging. Start both runs at about the same battery temperature: `adb shell dumpsys battery | grep temperature`.
+- Same power mode on the handheld, screen refresh rate noted, not charging. Start both runs at about the same battery temperature: `adb shell dumpsys battery | grep temperature`.
 - Fix the 3D resolution, otherwise the engine turns any gain into sharpness and the frame rate doesn't move:
   `printf 'DM_3D_SCALE=0.75\nDM_3D_SCALE_DYN=0\nDM_3D_SCALE_FLOOR=0.60\n' | adb shell "run-as com.xiaoboluo.d2r.dev sh -c 'cat > files/dm/android-debug.env'"`
 - If both runs sit at the 60 fps cap, compare `GPU ms` and `submit CPU ms`, or raise the scale to 1.00.

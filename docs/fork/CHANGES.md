@@ -32,6 +32,7 @@ Everything this fork changed compared with [jhaizhou-ops/d2r-mobile](https://git
 
 | Date | Change |
 |---|---|
+| 2026-12-30 | `scripts/cool.sh` keeps a handheld cool during tests: fan at full speed from 60 °C on, the game to the background at 77 °C, closed if that doesn't help. `scripts/bench.sh` starts it by itself and writes the temperatures into its report. Fan switched on and back on the Thor; the stop is only tested with invented readings. `scripts/check.sh`: 42 parts |
 | 2026-12-30 | `scripts/check.sh` also runs the two frame pacing tests: 41 parts |
 | 2026-12-29 | `scripts/bench.sh` takes one measurement on a connected device, `scripts/perf_report.py` prints the difference with its standard error |
 

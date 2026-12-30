@@ -10,7 +10,7 @@ description: Prove that a change works in the running game on a connected Androi
 1. `adb devices` must show one device. With none, stop here and report "checks pass, not run on a device".
 2. Install beside the real app: `adb install -r "$DM_ROOT/build/android_shell/D2RMobile-android.apk"`. The package is `com.xiaoboluo.d2r.dev`. If the install fails with a signature mismatch, stop and tell the owner: the only way past it is an uninstall, and that deletes the saves.
 3. First run only: the owner allows "All files access", and the app imports the pack from `Download/S2X/D2R Mobile/`.
-4. Start it: `adb shell am start -n com.xiaoboluo.d2r.dev/com.xiaoboluo.d2r.DmActivity`
+4. Start `scripts/cool.sh` in the background (fan and temperature limits, see the `perf-bench` skill; `scripts/cool.sh stop` at the end). Then start the app: `adb shell am start -n com.xiaoboluo.d2r.dev/com.xiaoboluo.d2r.DmActivity`
 5. Ask the owner to reach the scene the change affects. The game can't be driven reliably over adb.
 6. Collect proof into a new folder under `$DM_ROOT/runs/`:
    - `adb exec-out run-as com.xiaoboluo.d2r.dev cat files/dm/boot.log > boot.log`
