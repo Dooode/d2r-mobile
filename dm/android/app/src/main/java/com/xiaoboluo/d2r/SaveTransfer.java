@@ -7,6 +7,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
@@ -14,8 +16,12 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 
 // 存档导出 / 导入（#140、#174、#193）：存档在 App 的内部目录 files/save，没 root 拿不出来，卸载就没了。不加菜单，按 #140 的提法用游戏文件夹
@@ -60,12 +66,20 @@ import java.util.UUID;
 // Only done before the native library loads (DmActivity.startHost): the game has not mounted the saves yet, so files/save is the last committed
 // version; a leftover save.work is discarded at the next mount (hle_fs.c). Plain Java without Android classes, testable on the host
 // (dm/android/tests/SaveTransferTest.java)
+// How this fork keeps the saves safe (the ideas of a journal and a ledger are from D2R-Rakanishu 1.1.0, N1v0k, MIT):
+// - Every file that would be used is checked first. A damaged one stops the import before anything changes, and the message names it.
+// - Everything is copied to files/save.import.part, then files/save-transfer-journal says what moves where, then it moves. If Android ends the app
+//   in between, the next start finishes the import. Only what the same run moved is ever taken back, so nothing the player has used since.
+// - files/save-transfer-ledger remembers every shared stash and Chronicle that came in, copied or merged, by its contents. The same one is never
+//   added a second time. An export carries the ledger along, because the stash in it already contains those.
+// - Names are compared without regard to case, and files whose names start with a dot (a Mac's "._" files) are ignored.
 final class SaveTransfer {
     private SaveTransfer() {}
 
     static final int EXPORTED = 1, EXPORT_EMPTY = 2, IMPORTED = 3, IMPORT_REJECTED = 4, FAILED = 5, IMPORT_PARTIAL = 6;
     static final String EXPORT_MARKER = "export", EXPORT_DIR = "save-export", IMPORT_DIR = "save-import", INBOX = "_cloudinbox";
     static final String SOURCE_FILE = "export-source.txt", ID_FILE = "save-transfer-id", ELYSIUM = "sw_elysium.txt";
+    static final String LEDGER = "save-transfer-ledger", LEDGER_COPY = "import-ledger.txt", JOURNAL = "save-transfer-journal";
     static final int MERGE_NONE = 0, MERGE_QUEUED = 1, MERGE_ALREADY = 2, MERGE_SAME_PHONE = 3;
 
     // kind = 上面的结果之一；path = 相对游戏文件夹的路径（导出到哪 / 认不出时改成的名字）或导进来的名字（逗号隔开），失败时是原因；
@@ -86,6 +100,11 @@ final class SaveTransfer {
     // game = Download/S2X/D2R Mobile/, save = files/save, stamp = date-time (e.g. 20261101-153000); returns an empty list without markers
     static List<Result> run(File game, File save, String stamp) {
         List<Result> out = new ArrayList<>();
+        try {
+            Result r = resume(save);
+            if (r != null) out.add(r);
+            if (r != null && r.kind == IMPORT_PARTIAL) return out;
+        } catch (IOException e) { out.add(new Result(FAILED, reason(e))); return out; }
         File marker = new File(game, EXPORT_MARKER);
         if (marker.exists()) {
             try {
@@ -111,83 +130,209 @@ final class SaveTransfer {
 
     private static String exportTo(File game, File save, String stamp) throws IOException {
         File target = unused(new File(new File(game, EXPORT_DIR), stamp));
-        copyComplete(save, target, installId(save));
+        copyComplete(save, target, installId(save), readList(beside(save, LEDGER)));
         return EXPORT_DIR + "/" + target.getName();
     }
 
-    // 逐项加：角色文件夹、共享仓库文件夹、Settings、编年史仓库侧文件；手机上已有同名的跳过（已有的共享仓库、内容不同的编年史仓库侧文件改走并回收件箱）。每项先拷进 files/save.import.part/<名字>（存档目录旁边，不在里面），拷完再改名到位，
-    // 中途失败不留半个角色；别的文件（说明、系统生成的小文件）不导。按名字顺序导。
-    // 中途失败时，这一次已经加进来的几项再删掉，存档回到导入之前（提示里「原存档没动」才是真的），save-import 不改名、下次打开再导；
-    // 删不掉（极少见）就报 IMPORT_PARTIAL，提示里列出已经加进来的名字
-    // Add item by item: character folders, shared stash folders, Settings, the Chronicle stash side file; anything whose name the phone already has is
-    // skipped (a shared stash the phone already has, and a Chronicle stash side file with different contents, go to the merge inbox instead). Each item is copied into files/save.import.part/<name> first (next to the save directory, not
-    // inside it) and renamed into place once complete, so a failure halfway leaves no half character; other files (notes, small files the system makes)
-    // are not imported. Items are imported in name order. When it fails halfway, the items this run already added are deleted again, so the saves are as
-    // before the import (and the message's "your saves are unchanged" is true); save-import is not renamed and is imported again at the next start. If
-    // they cannot be deleted (rare), the result is IMPORT_PARTIAL and the message lists the names already added
+    // Adds item by item: character folders, shared stash folders, Settings, the Chronicle stash side file. What the phone already has is skipped, except
+    // that a shared stash or Chronicle with other contents goes to the merge inbox. Other files (notes, small files the system makes) are not imported.
+    // When it fails, the saves are as before the import, save-import keeps its name, and the next start tries again.
     private static Result importFrom(File game, File root, File in, File save, String stamp) throws IOException {
-        File[] list = root.listFiles();
-        if (list == null) throw new IOException("list " + root.getName());
-        Arrays.sort(list, (a, b) -> a.getName().compareTo(b.getName()));
-        if (!save.isDirectory() && !save.mkdirs()) throw new IOException("mkdir " + save.getName());
-        File part = new File(save.getAbsoluteFile().getParentFile(), save.getName() + ".import.part");
+        if (root.listFiles() == null) throw new IOException("list " + root.getName());
+        mkdirs(save);
+        File part = beside(save, save.getName() + ".import.part");
         deleteTree(part);
+        Journal j = new Journal();
         StringBuilder added = new StringBuilder(), skipped = new StringBuilder();
-        List<File> stashes = new ArrayList<>(), vaults = new ArrayList<>(), placed = new ArrayList<>();
-        List<String> characters = new ArrayList<>();
-        ListBefore elysium = null;
+        List<File> stashes = new ArrayList<>(), vaults = new ArrayList<>();
+        List<String> stashKeys = new ArrayList<>(), ledger = readList(beside(save, LEDGER)), elysium = readList(new File(root, ELYSIUM));
+        Set<String> taken = new HashSet<>();
+        for (File f : visible(save)) taken.add(f.getName().toLowerCase(Locale.ROOT));
+        boolean already = false, characterSkipped = false;
         byte[] buffer = new byte[1 << 16];
-        int merge;
         try {
-            try {
-                for (File c : list) {
-                    // 编年史仓库侧文件（存档根的单个文件，#241：原先只导文件夹，它被漏掉，存进编年史的物品全没了）
-                    // The Chronicle stash side file (a single file at the saves root, #241: only folders used to be imported, so it was left behind and every item stored in the Chronicle was lost)
-                    if (isVault(c)) {
-                        File dst = new File(save, c.getName());
-                        if (dst.exists()) { if (!sameBytes(c, dst)) vaults.add(c); continue; }
-                        if (!part.isDirectory() && !part.mkdirs()) throw new IOException("mkdir " + part.getName());
-                        File tmp = new File(part, c.getName());
-                        copyTree(c, tmp, buffer);
-                        if (!tmp.renameTo(dst)) throw new IOException("rename " + c.getName());
-                        placed.add(dst); append(added, c.getName());
-                        continue;
-                    }
-                    if (!c.isDirectory() || !(isCharacter(c) || isStash(c) || c.getName().equals("Settings"))) continue;
-                    // 角色文件夹按里面那份 .d2s 的名字（大小写照它）放进来。#281：玩家把 Zanna 的文件放在 zanna/ 下，Download 不分大小写，
-                    // 所以认得出来；拷进区分大小写的 files/save 后文件夹与文件名对不上，游戏读不进她。名字只差大小写的文件一并改成同一个写法。
-                    // A character folder is placed under the name of its .d2s file, with that file's capitalisation. #281: the player put Zanna's
-                    // files in zanna/; Download ignores case, so it was recognised, but in the case-sensitive files/save the folder and the file
-                    // names no longer matched and the game could not load her. Files whose names differ from it only in case are renamed to match.
-                    boolean character = isCharacter(c);
-                    String name = character ? characterName(c) : c.getName();
-                    File dst = new File(save, name);
-                    if (dst.exists() && isStash(c)) { stashes.add(c); continue; }
-                    if (dst.exists()) { append(skipped, name); continue; }
-                    File tmp = new File(part, name);
-                    copyTree(c, tmp, buffer);
-                    if (character) matchCase(tmp, name);
-                    if (!tmp.renameTo(dst)) throw new IOException("rename " + name);
-                    placed.add(dst); append(added, name);
-                    if (character) characters.add(name);
+            for (File c : visible(root)) {
+                // #281: a character folder is placed under the name of its .d2s file, with that file's capitalisation. The player had put Zanna's files
+                // in zanna/; Download ignores case, files/save doesn't, and the game could not load her.
+                boolean vault = isVault(c), character = !vault && c.isDirectory() && isCharacter(c), stash = !vault && !character && c.isDirectory() && isStash(c);
+                if (!vault && !character && !stash && !(c.isDirectory() && c.getName().equals("Settings"))) continue;
+                String name = character ? characterName(c) : c.getName();
+                if (name.matches(".*[\t\r\n].*")) throw new IOException("name " + name.replaceAll("[\t\r\n]", "?"));
+                boolean onPhone = !taken.add(name.toLowerCase(Locale.ROOT));
+                if (onPhone && !vault && !stash) { append(skipped, name); characterSkipped |= character; continue; }
+                String key = vault || stash ? (vault ? "vault " : "stash ") + name + " " + digest(c) : null;
+                if (onPhone) {
+                    File have = new File(save, name);
+                    if (ledger.contains(key)) { already = true; continue; }
+                    // Still the same as on the phone: there is nothing to merge, but its gold would be added again
+                    if (digest(have).equals(digest(c))) { already |= stash; j.ledger.add(new String[] { "", key }); continue; }
                 }
-            } finally { deleteTree(part); }
-            elysium = elysium(root, save, characters);
-            merge = stashes.isEmpty() && vaults.isEmpty() ? MERGE_NONE : fromThisPhone(root, save) ? MERGE_SAME_PHONE : queueMerge(save, stashes, vaults);
+                check(c, vault, character, stash);
+                if (onPhone) { (vault ? vaults : stashes).add(c); stashKeys.add(key); continue; }
+                stage(c, new File(part, name), buffer);
+                if (character) { matchCase(new File(part, name), name); j.characters.add(name); if (elysium.contains(name)) j.elysium.add(name); }
+                if (key != null) j.ledger.add(new String[] { name, key });
+                j.adds.add(name); append(added, name);
+            }
+            int merge = already ? MERGE_ALREADY : MERGE_NONE;
+            boolean different = !stashes.isEmpty() || !vaults.isEmpty();
+            if ((different || already) && fromThisPhone(root, save)) merge = MERGE_SAME_PHONE;
+            else if (different) {
+                String entry = queueMerge(save, part, stashes, vaults);
+                merge = entry == null ? MERGE_ALREADY : MERGE_QUEUED;
+                if (entry != null) j.adds.add(entry);
+                for (String k : stashKeys) j.ledger.add(new String[] { entry == null ? "" : entry, k });
+            }
+            // The backup's stash already contains what its phone had imported. Not when a character stays behind: it may hold some of those items
+            boolean stashCame = false;
+            for (String[] l : j.ledger) stashCame |= !l[0].isEmpty();
+            if (stashCame && !characterSkipped) for (String l : readList(new File(root, LEDGER_COPY))) j.ledger.add(new String[] { "", l });
+            j.in = in.getAbsolutePath(); j.done = unused(new File(game, IMPORT_DIR + ".done-" + stamp)).getAbsolutePath();
+            j.result = new Result(IMPORTED, added.length() == 0 ? null : added.toString(), skipped.length() == 0 ? null : skipped.toString(), merge);
+            mkdirs(part);
+            step();
+            j.write(beside(save, JOURNAL));
+        } catch (IOException e) { deleteTree(part); throw e; }
+        step();
+        return apply(save, j);
+    }
+
+    // What an import moves into files/save, written down before the first move
+    private static final class Journal {
+        final List<String> adds = new ArrayList<>(), characters = new ArrayList<>(), elysium = new ArrayList<>();   // elysium = those of characters that belong on that list
+        final List<String[]> ledger = new ArrayList<>();   // { the entry of adds it belongs to or "", line }
+        String in, done; Result result;
+
+        void write(File f) throws IOException {
+            List<String> l = new ArrayList<>();
+            for (String a : adds) l.add("add\t" + a);
+            for (String c : characters) l.add("character\t" + c + "\t" + (elysium.contains(c) ? "elysium" : ""));
+            for (String[] x : ledger) l.add("ledger\t" + x[0] + "\t" + x[1]);
+            l.add("folder\t" + in + "\t" + done);
+            l.add("result\t" + result.merge + "\t" + (result.path == null ? "" : result.path) + "\t" + (result.skipped == null ? "" : result.skipped));
+            writeList(f, l);
+        }
+        static Journal read(File f) throws IOException {
+            Journal j = new Journal();
+            for (String line : readList(f)) {
+                String[] x = line.split("\t", -1);
+                switch (x[0]) {
+                    case "add": j.adds.add(x[1]); break;
+                    case "character": j.characters.add(x[1]); if (!x[2].isEmpty()) j.elysium.add(x[1]); break;
+                    case "ledger": j.ledger.add(new String[] { x[1], x[2] }); break;
+                    case "folder": j.in = x[1]; j.done = x[2]; break;
+                    case "result": j.result = new Result(IMPORTED, x[2].isEmpty() ? null : x[2], x[3].isEmpty() ? null : x[3], Integer.parseInt(x[1])); break;
+                    default: break;
+                }
+            }
+            if (j.in == null || j.result == null) throw new IOException("journal");
+            return j;
+        }
+    }
+
+    // An import Android ended halfway: finish it. Before the game loads, so the saves are still as that import left them
+    private static Result resume(File save) throws IOException {
+        File journal = beside(save, JOURNAL);
+        if (!journal.isFile()) {   // ended while still copying: nothing was moved, and save-import is still there
+            if (beside(save, save.getName() + ".import.part").exists()) cleanUp(save);
+            return null;
+        }
+        // The copies are gone, so that import was finished and only its journal stayed behind
+        if (!beside(save, save.getName() + ".import.part").isDirectory()) { deleteTree(journal); return null; }
+        Journal j;
+        try { j = Journal.read(journal); } catch (IOException e) { cleanUp(save); throw e; }
+        return apply(save, j);
+    }
+
+    // Moves the copies into place. Safe to run again after a break: what is in place already has left files/save.import.part
+    private static Result apply(File save, Journal j) throws IOException {
+        File part = beside(save, save.getName() + ".import.part");
+        List<String> moved = new ArrayList<>(), lines = new ArrayList<>();
+        ListBefore elysium = null;
+        try {
+            for (String a : j.adds) {
+                File from = new File(part, a), to = new File(save, a);
+                if (!from.exists() || to.exists()) continue;
+                mkdirs(to.getParentFile());
+                if (!from.renameTo(to)) throw new IOException("rename " + a);
+                moved.add(a);
+                step();
+            }
+            elysium = elysium(save, j.characters, j.elysium);
+            step();
+            for (String[] l : j.ledger) lines.add(l[1]);
+            addToLedger(save, lines);
+            step();
         } catch (IOException e) {
-            // 撤回这一次已经加进来的（都是手机上原来没有的，删掉就回到导入之前）
-            // Take back what this run already added (none of it was on the phone before, so deleting it restores the state before the import)
+            for (String a : moved) new File(save, a).renameTo(new File(part, a));
             StringBuilder kept = new StringBuilder();
-            for (File p : placed) { try { deleteTree(p); } catch (IOException ignored) { } if (p.exists()) append(kept, p.getName()); }
             if (elysium != null) { try { elysium.restore(); } catch (IOException x) { append(kept, ELYSIUM); } }
+            List<String> characters = new ArrayList<>(), marked = new ArrayList<>(); lines.clear();
+            for (String a : j.adds) if (new File(save, a).exists()) {   // from the run before a break, or it can't be moved back
+                append(kept, a);
+                if (j.characters.contains(a)) { characters.add(a); if (j.elysium.contains(a)) marked.add(a); }
+                for (String[] l : j.ledger) if (l[0].equals(a)) lines.add(l[1]);
+            }
+            if (kept.length() > 0) { try { elysium(save, characters, marked); addToLedger(save, lines); } catch (IOException ignored) { } }
+            cleanUp(save);
             if (kept.length() == 0) throw e;
             return new Result(IMPORT_PARTIAL, reason(e), kept.toString(), MERGE_NONE);
         }
-        // 加完：save-import 改不了名也不算失败（下次打开再导一遍，已有的都会跳过）
-        // Done adding: failing to rename save-import is not a failure (the next start imports again, and everything already there is skipped)
-        File done = unused(new File(game, IMPORT_DIR + ".done-" + stamp));
-        try { moveDir(in, done); } catch (IOException ignored) { }
-        return new Result(IMPORTED, added.length() == 0 ? null : added.toString(), skipped.length() == 0 ? null : skipped.toString(), merge);
+        // Failing to rename save-import is not a failure: the next start imports again, and everything already there is skipped
+        File in = new File(j.in), done = new File(j.done);
+        if (in.isDirectory() && !done.exists()) { try { moveDir(in, done); } catch (IOException ignored) { } }
+        step();
+        cleanUp(save);
+        return j.result;
+    }
+
+    private static void cleanUp(File save) {
+        for (String n : new String[] { save.getName() + ".import.part", JOURNAL }) { try { deleteTree(beside(save, n)); } catch (IOException ignored) { } step(); }
+    }
+
+    // For the unit test only: ends the import after this many steps, as Android would (0 = never)
+    static int endAfterForTest;
+    static final class EndedForTest extends RuntimeException { private static final long serialVersionUID = 1; }
+    private static void step() { if (endAfterForTest > 0 && --endAfterForTest == 0) throw new EndedForTest(); }
+
+    private static void addToLedger(File save, List<String> lines) throws IOException {
+        List<String> all = readList(beside(save, LEDGER)); int before = all.size();
+        for (String l : lines) if (!all.contains(l)) all.add(l);
+        if (all.size() > before) writeList(beside(save, LEDGER), all);
+    }
+
+    // Throws when a file of this item is damaged. Only the outer shape is checked: the right kind of file, and complete
+    private static void check(File c, boolean vault, boolean character, boolean stash) throws IOException {
+        if (vault && !validVault(Files.readAllBytes(c.toPath()))) throw new IOException("damaged file " + c.getName());
+        if (character) { File f = characterFile(c); if (!validCharacter(Files.readAllBytes(f.toPath()))) throw new IOException("damaged file " + c.getName() + "/" + f.getName()); }
+        if (stash) for (File f : visible(c)) if (f.getName().endsWith(".d2i") && !validStash(Files.readAllBytes(f.toPath()))) throw new IOException("damaged file " + c.getName() + "/" + f.getName());
+    }
+    private static ByteBuffer little(byte[] d) { return ByteBuffer.wrap(d).order(ByteOrder.LITTLE_ENDIAN); }
+    // Magic number, version, and from version 0x5c on the file's own length
+    static boolean validCharacter(byte[] d) { ByteBuffer b = little(d); return d.length >= 16 && b.getInt(0) == 0xaa55aa55 && (b.getInt(4) < 0x5c || b.getInt(8) == d.length); }
+    // Pages one after another, each with the magic number and its length (dm_cloudmerge.c d2i_split)
+    static boolean validStash(byte[] d) {
+        ByteBuffer b = little(d); int o = 0;
+        while (o < d.length) {
+            if (d.length - o < 68 || b.getInt(o) != 0xaa55aa55) return false;
+            int n = b.getInt(o + 16);
+            if (n < 68 || n > d.length - o) return false;
+            o += n;
+        }
+        return o > 0;
+    }
+    // Header and the entries it counts (dm_vault.c vault_load)
+    static boolean validVault(byte[] d) {
+        ByteBuffer b = little(d);
+        if (d.length < 8 || b.getInt(0) != 0x54565753 || b.getShort(4) != 1) return false;
+        int o = 8;
+        for (int i = b.getShort(6) & 0xffff; i > 0; i--) {
+            if (d.length - o < 6) return false;
+            int n = b.getShort(o + 4) & 0xffff;
+            if (n == 0 || n > d.length - o - 6) return false;
+            o += 6 + n;
+        }
+        return true;
     }
 
     // 备份那份共享仓库进并回收件箱：files/save/_cloudinbox/<毫秒>-import/{mine.pack, import.sha256}，先写在 .part 里、齐了再改名（收件箱里只会看到整个条目）。
@@ -197,7 +342,8 @@ final class SaveTransfer {
     // renamed once complete (the inbox only ever sees whole entries). Pack: magic "SWPK1\n\0\0" | timestamp u64 | flags u32 (0) | file count u32 | per file:
     // path length u16, path (relative to the save directory), modification time u64 (ms), length u32, contents, little endian (dm_cloudsync.c). Not
     // added again when the inbox already has an entry with the same digest
-    private static int queueMerge(File save, List<File> stashes, List<File> vaults) throws IOException {
+    // Written to the same place below files/save.import.part. Returns the entry's path, null when an entry with this digest exists
+    private static String queueMerge(File save, File stage, List<File> stashes, List<File> vaults) throws IOException {
         List<File> files = new ArrayList<>(); List<String> rels = new ArrayList<>();
         for (File d : stashes) collect(d, d.getName(), files, rels);
         for (File v : vaults) { files.add(v); rels.add(v.getName()); }
@@ -206,8 +352,7 @@ final class SaveTransfer {
         for (int i = 0; i < order.length; i++) order[i] = i;
         Arrays.sort(order, (a, b) -> rels.get(a).compareTo(rels.get(b)));
         byte[][] data = new byte[order.length][];
-        MessageDigest md;
-        try { md = MessageDigest.getInstance("SHA-256"); } catch (NoSuchAlgorithmException e) { throw new IOException("sha256"); }
+        MessageDigest md = sha256();
         for (int k = 0; k < order.length; k++) {
             int i = order[k]; data[k] = Files.readAllBytes(files.get(i).toPath());
             md.update(rels.get(i).getBytes(StandardCharsets.UTF_8)); md.update((byte) 0); md.update(data[k]); md.update((byte) 0);
@@ -217,14 +362,13 @@ final class SaveTransfer {
         File[] entries = inbox.listFiles();
         if (entries != null) for (File e : entries) {
             File h = new File(e, "import.sha256");
-            if (h.isFile() && digest.equals(new String(Files.readAllBytes(h.toPath()), StandardCharsets.US_ASCII).trim())) return MERGE_ALREADY;
+            if (h.isFile() && digest.equals(new String(Files.readAllBytes(h.toPath()), StandardCharsets.US_ASCII).trim())) return null;
         }
         long now = System.currentTimeMillis();
-        File entry = unused(new File(inbox, now + "-import"));
-        File part = new File(entry.getPath() + ".part");
-        deleteTree(part);
-        if (!part.mkdirs()) throw new IOException("mkdir " + part.getName());
-        try (OutputStream out = new FileOutputStream(new File(part, "mine.pack"))) {
+        String entry = INBOX + "/" + unused(new File(inbox, now + "-import")).getName();
+        File part = new File(stage, entry);
+        mkdirs(part);
+        try (FileOutputStream out = new FileOutputStream(new File(part, "mine.pack"))) {
             ByteArrayOutputStream b = new ByteArrayOutputStream();
             b.write(new byte[] { 'S', 'W', 'P', 'K', '1', '\n', 0, 0 }); le(b, now, 8); le(b, 0, 4); le(b, order.length, 4);
             for (int k = 0; k < order.length; k++) {
@@ -232,11 +376,10 @@ final class SaveTransfer {
                 if (p.length >= 256) throw new IOException("path " + rels.get(i));
                 le(b, p.length, 2); b.write(p); le(b, files.get(i).lastModified(), 8); le(b, data[k].length, 4); b.write(data[k]);
             }
-            b.writeTo(out);
+            b.writeTo(out); out.getFD().sync();
         }
         Files.write(new File(part, "import.sha256").toPath(), (digest + "\n").getBytes(StandardCharsets.US_ASCII));
-        if (!part.renameTo(entry)) { deleteTree(part); throw new IOException("rename " + entry.getName()); }
-        return MERGE_QUEUED;
+        return entry;
     }
 
     // 极乐世界名单：对这一次导进来的角色（characters）照备份名单设，手机名单里别的名字照旧、顺序不变；名单空了就删掉文件（同 dm_elysium.c list_set）。
@@ -244,9 +387,8 @@ final class SaveTransfer {
     // The Elysium list: set from the backup's list for the characters this import adds (characters); the phone's other names stay, in their order;
     // an empty list deletes the file (as dm_elysium.c list_set does). Written to .tmp and renamed, so no half list is left. Returns how it was before,
     // to restore it when the import fails; null when nothing changed
-    private static ListBefore elysium(File root, File save, List<String> characters) throws IOException {
+    private static ListBefore elysium(File save, List<String> characters, List<String> backup) throws IOException {
         if (characters.isEmpty()) return null;
-        List<String> backup = readList(new File(root, ELYSIUM));
         File list = new File(save, ELYSIUM);
         List<String> phone = readList(list), out = new ArrayList<>();
         for (String n : phone) if (!characters.contains(n)) out.add(n);
@@ -254,13 +396,7 @@ final class SaveTransfer {
         if (out.equals(phone)) return null;
         ListBefore before = new ListBefore(list, list.isFile() ? Files.readAllBytes(list.toPath()) : null);
         if (out.isEmpty()) { Files.deleteIfExists(list.toPath()); return before; }
-        StringBuilder text = new StringBuilder();
-        for (String n : out) text.append(n).append('\n');
-        File tmp = new File(list.getPath() + ".tmp");
-        try {
-            Files.write(tmp.toPath(), text.toString().getBytes(StandardCharsets.UTF_8));
-            Files.move(tmp.toPath(), list.toPath(), StandardCopyOption.REPLACE_EXISTING);
-        } finally { Files.deleteIfExists(tmp.toPath()); }
+        writeList(list, out);
         return before;
     }
 
@@ -276,6 +412,17 @@ final class SaveTransfer {
         return out;
     }
 
+    // Written beside it, made durable, then renamed: a break leaves the old or the new contents, never half
+    private static void writeList(File f, List<String> lines) throws IOException {
+        StringBuilder text = new StringBuilder();
+        for (String l : lines) text.append(l).append('\n');
+        File tmp = new File(f.getPath() + ".tmp");
+        try {
+            try (FileOutputStream out = new FileOutputStream(tmp)) { out.write(text.toString().getBytes(StandardCharsets.UTF_8)); out.getFD().sync(); }
+            Files.move(tmp.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        } finally { Files.deleteIfExists(tmp.toPath()); }
+    }
+
     // 名单改之前的内容（null = 原来没有这个文件）
     // The list's contents before the change (null = the file did not exist)
     private static final class ListBefore {
@@ -287,7 +434,8 @@ final class SaveTransfer {
     // 这次安装的标识：files/save-transfer-id，第一次导出时生成（只在导出时写，平时不多出文件）；卸载时随 App 数据一起没了
     // This install's id: files/save-transfer-id, created on the first export (written only when exporting, so no extra file otherwise); it goes away
     // with the App's data on uninstall
-    private static File idFile(File save) { return new File(save.getAbsoluteFile().getParentFile(), ID_FILE); }
+    private static File idFile(File save) { return beside(save, ID_FILE); }
+    private static File beside(File save, String name) { return new File(save.getAbsoluteFile().getParentFile(), name); }
 
     private static String installId(File save) throws IOException {
         File f = idFile(save);
@@ -311,8 +459,29 @@ final class SaveTransfer {
         if (f.isDirectory()) {
             File[] list = f.listFiles();
             if (list == null) throw new IOException("list " + f.getName());
-            for (File c : list) collect(c, rel + "/" + c.getName(), files, rels);
+            for (File c : list) if (!hidden(c)) collect(c, rel + "/" + c.getName(), files, rels);
         } else if (f.isFile()) { files.add(f); rels.add(rel); }
+    }
+
+    // A stash folder or a single file by its contents, wherever it lies
+    private static String digest(File c) throws IOException {
+        List<File> files = new ArrayList<>(); List<String> rels = new ArrayList<>();
+        collect(c, "", files, rels);
+        TreeMap<String, File> sorted = new TreeMap<>();
+        for (int i = 0; i < files.size(); i++) sorted.put(rels.get(i), files.get(i));
+        MessageDigest md = sha256();
+        for (Map.Entry<String, File> f : sorted.entrySet()) { md.update(f.getKey().getBytes(StandardCharsets.UTF_8)); md.update((byte) 0); md.update(Files.readAllBytes(f.getValue().toPath())); md.update((byte) 0); }
+        return hex(md.digest());
+    }
+    private static MessageDigest sha256() throws IOException { try { return MessageDigest.getInstance("SHA-256"); } catch (NoSuchAlgorithmException e) { throw new IOException("sha256"); } }
+
+    // Not saves: a Mac's "._" files, .Trashes and the like
+    private static boolean hidden(File f) { return f.getName().startsWith("."); }
+    private static List<File> visible(File dir) {
+        List<File> out = new ArrayList<>(); File[] list = dir.listFiles();
+        if (list != null) for (File f : list) if (!hidden(f)) out.add(f);
+        out.sort((a, b) -> a.getName().compareTo(b.getName()));
+        return out;
     }
 
     private static void le(ByteArrayOutputStream b, long v, int n) { for (int i = 0; i < n; i++) b.write((int) (v >>> (8 * i)) & 0xff); }
@@ -365,11 +534,9 @@ final class SaveTransfer {
         return f.isFile() && n.endsWith(".swvault") && (n.startsWith("ModernSharedStash") || n.startsWith("SharedStash"));
     }
 
-    private static boolean sameBytes(File a, File b) throws IOException { return Arrays.equals(Files.readAllBytes(a.toPath()), Files.readAllBytes(b.toPath())); }
-
     private static boolean isStash(File dir) {
         File[] inner = dir.getName().startsWith("ModernSharedStash") ? dir.listFiles() : null;
-        if (inner != null) for (File f : inner) if (f.isFile() && f.getName().endsWith(".d2i")) return true;
+        if (inner != null) for (File f : inner) if (f.isFile() && !hidden(f) && f.getName().endsWith(".d2i")) return true;
         return false;
     }
 
@@ -393,7 +560,7 @@ final class SaveTransfer {
         File[] list = in.listFiles();
         if (list == null) return;
         File only = null; int dirs = 0;
-        for (File c : list) if (c.isDirectory()) { dirs++; only = c; }
+        for (File c : list) if (c.isDirectory() && !hidden(c)) { dirs++; only = c; }
         if (dirs == 1) arrangeFlat(only);
     }
 
@@ -402,7 +569,7 @@ final class SaveTransfer {
         if (list == null) return;
         for (File f : list) {
             String n = f.getName();
-            if (!f.isFile() || !n.toLowerCase(Locale.ROOT).endsWith(".d2s")) continue;
+            if (!f.isFile() || hidden(f) || !n.toLowerCase(Locale.ROOT).endsWith(".d2s")) continue;
             String base = n.substring(0, n.length() - ".d2s".length());
             File to = new File(dir, base);
             if (to.exists() && !to.isDirectory()) continue;
@@ -422,7 +589,7 @@ final class SaveTransfer {
             if (!settings.mkdirs()) throw new IOException("mkdir Settings");
             for (File f : list) {
                 String n = f.getName();
-                if (f.isFile() && (n.equals("Settings.json") || n.equals("lootfilter.json") || n.endsWith(".fltr"))) moveFile(f, new File(settings, n));
+                if (f.isFile() && !hidden(f) && (n.equals("Settings.json") || n.equals("lootfilter.json") || n.endsWith(".fltr"))) moveFile(f, new File(settings, n));
             }
         }
     }
@@ -441,7 +608,7 @@ final class SaveTransfer {
         File[] list = dir.listFiles();
         if (list == null) return null;
         File only = null; int dirs = 0;
-        for (File c : list) if (c.isDirectory()) { dirs++; only = c; }
+        for (File c : list) if (c.isDirectory() && !hidden(c)) { dirs++; only = c; }
         return dirs == 1 && looksLikeSaves(only) ? only : null;
     }
 
@@ -460,11 +627,12 @@ final class SaveTransfer {
     }
 
     // 拷到 <目标>.part、写上来源标识再改名：中途失败不留半份 | Copy to <target>.part, write the source id, then rename: a failure halfway leaves no half copy
-    private static void copyComplete(File from, File to, String source) throws IOException {
+    private static void copyComplete(File from, File to, String source, List<String> ledger) throws IOException {
         File part = new File(to.getPath() + ".part");
         deleteTree(part);
         copyTree(from, part, new byte[1 << 16]);
         Files.write(new File(part, SOURCE_FILE).toPath(), (source + "\n").getBytes(StandardCharsets.US_ASCII));
+        if (!ledger.isEmpty()) writeList(new File(part, LEDGER_COPY), ledger);
         File parent = to.getParentFile();
         if (parent != null && !parent.isDirectory() && !parent.mkdirs()) throw new IOException("mkdir " + parent.getName());
         try { moveDir(part, to); } catch (IOException e) { try { deleteTree(part); } catch (IOException ignored) { } throw e; }
@@ -517,6 +685,23 @@ final class SaveTransfer {
             for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
         }
     }
+
+    // Copy one item of a backup, without hidden files, and make it durable: the journal will rely on it
+    private static void stage(File from, File to, byte[] buffer) throws IOException {
+        if (from.isDirectory()) {
+            mkdirs(to);
+            if (from.listFiles() == null) throw new IOException("list " + from.getName());
+            for (File c : visible(from)) stage(c, new File(to, c.getName()), buffer);
+            return;
+        }
+        mkdirs(to.getParentFile());
+        try (InputStream in = new FileInputStream(from); FileOutputStream out = new FileOutputStream(to)) {
+            for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
+            out.getFD().sync();
+        }
+    }
+
+    private static void mkdirs(File d) throws IOException { if (!d.isDirectory() && !d.mkdirs()) throw new IOException("mkdir " + d.getName()); }
 
     private static void deleteTree(File f) throws IOException {
         File[] list = f.isDirectory() ? f.listFiles() : null;
