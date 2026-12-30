@@ -36,3 +36,5 @@ The limit is 80 °C. Seven times a reading was above it, up to 84 °C, each for 
 - A start with the fan already on and below 45 °C is not enough: the guard stopped six of nine such starts, four of them at 81 °C or more.
 
 The owner accepts peaks of about a second (2026-12-30). The three starts after that, on a device that had rested, had no peak at all. The guard now stops the game at 80 °C in two readings in a row, 77 °C in three, or a single 88 °C.
+
+**The main menu is hotter than the camp.** Left alone at the character screen for 7 minutes (60 fps, 6.2 ms submit, 1,024 draws, fan on full), the Thor stood at 70 °C, then went to 81 °C and was stopped. Idle mode doesn't help there, because it waits for the first input. Worth changing if it becomes a setting. Don't leave the game in the menu between tests.
