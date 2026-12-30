@@ -1,6 +1,6 @@
 # Custom tab: plan
 
-Status: built on 2026-12-30, checked on a Mac, installed on the AYN Thor the same day. **The owner reports that it works well on the Thor**, after a scrolling fault with the controller was fixed (36152ab). Not tried on the Duo yet. The approved draft is [custom-tab-draft.html](custom-tab-draft.html) (open in a browser; it can also show the old page and controller mode).
+Status: built on 2026-12-30, checked on a Mac, installed on the AYN Thor the same day. **The owner reports that it works well on the Thor**, after a scrolling fault with the controller was fixed (36152ab). The left stick did nothing on this page; that is fixed too, not on a device yet. Not tried on the Duo yet. The approved draft is [custom-tab-draft.html](custom-tab-draft.html) (open in a browser; it can also show the old page and controller mode).
 
 Goal: let players switch off what differs from the original game, and make the Custom tab look and work like the game's own option tabs.
 
@@ -25,7 +25,7 @@ The port removed the original's hover descriptions because touch has no hover an
 4. Description: one sentence, says what happens when ticked, at most one line (1250 units; 1000 beside a carousel). On a carousel it follows the value shown.
 5. "(restart required)" as the game writes it. After a change the line turns orange: "Takes effect after you restart the game."
 6. The whole row is the touch target. Each carousel half is a target.
-7. Controller: up/down moves, left/right changes a value, A ticks or steps, holding repeats. The glow sits on the control, as on the other tabs.
+7. Controller, D-pad and left stick alike: up/down moves, left/right changes a value, A ticks or steps, holding repeats. The glow sits on the control, as on the other tabs.
 8. A row that can do nothing is not shown: Skill Set Switch on a controller, Item Notes outside Chinese and Spanish.
 9. Gameplay Preset switches every row of the first three sections plus Automap Markers and Enemy Health Percentage. Changing one row makes it Custom; the player's own mix is kept while they look at the other presets. It follows the game's Graphic Presets.
 10. Defaults stay as today, and saved choices carry over.

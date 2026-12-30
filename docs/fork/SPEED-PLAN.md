@@ -2,7 +2,7 @@
 
 Goal: a steady frame rate on the Retroid Pocket Duo and the AYN Thor Max. Steady matters more than high: 40 fps without drops plays better than 50 to 60.
 
-**What we know so far.** The Thor Max is limited by its GPU in heavy scenes: about 49 fps at 3D scale 0.75 with the GPU at full clock, while the CPU needs only 7 ms per frame ([figures](perf/2026-12-29-pr352-thor.md)). In the camp it reaches 60 fps with 12 ms of GPU time. So GPU time and resolution decide in the heavy scenes, and probably on the Duo's smaller Adreno 722 too. The Duo hasn't been measured yet.
+**What we know so far.** The Thor Max is limited by its GPU in heavy scenes: about 49 fps at 3D scale 0.75 with the GPU at full clock, while the CPU needs only 7 ms per frame ([figures](perf/2026-12-29-pr352-thor.md)). In the camp and the Blood Moor it holds 60 fps with 12 ms of GPU time, so 60 is the setting for the Thor. So GPU time and resolution decide in the heavy scenes, and probably on the Duo's smaller Adreno 722 too. The Duo hasn't been measured yet.
 
 ## Rules for every step
 
@@ -48,7 +48,7 @@ Left out, with the reason:
 - **Why:** probably the biggest gain for the Duo, because a steady 40 becomes possible. Also gives the Thor Max its 120 Hz option.
 - **Evidence:** the author ran an earlier version on a Retroid Pocket Flip 2. The current version and 120 Hz are untested, and there are no measured numbers.
 - **Take:** the frame rate options, the resolution controller and their tests. **Leave out:** the USB installers, the private bundle, the installer release workflow and the changes to `extract_game.py`, which are about half of its 48 files.
-- **State:** built on 2026-12-30 on `android/pr-349`, together with the new Custom tab because both change the import pack. Two runs on the Thor on 2026-12-30 were disturbed by a stuck command on the device and prove nothing ([figures](perf/2026-12-30-pr349-thor.md)). They have to be repeated. What differs from the pull request is in [PR-TRIAGE.md](PR-TRIAGE.md).
+- **State:** built on 2026-12-30 on `android/pr-349`, together with the new Custom tab because both change the import pack. On the Thor it holds 40 and 60 FPS at 85% in the camp and the Blood Moor ([figures](perf/2026-12-30-pr349-thor.md)). Open: a heavy fight, old against new controller, the Duo, and whether Pulse is what makes 60 steadier. What differs from the pull request is in [PR-TRIAGE.md](PR-TRIAGE.md).
 - **Compare old and new:** put `DM_3D_SCALE_FAST=0` into `files/dm/env` and restart for the old controller, remove the line for the new one. Same app, same pack. The log line `3D 渲染比例` in `boot.log` shows each change and how long it took.
 - **120 FPS** is offered only while the screen runs at 120 Hz or more. On 90 and 144 Hz screens, 60 now means 60; before, it was 90 and 72.
 - **40 fps** divides evenly into 120 Hz but not into 60 Hz. Check each screen's refresh rates first (`adb shell dumpsys display | grep fps`); on a 60 Hz screen, 40 will judder and 30 is the steady choice.

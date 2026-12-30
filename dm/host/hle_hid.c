@@ -407,6 +407,10 @@ static void fill(NpadState *s, uint32_t id, uint32_t style) {
       if (!(s->lx || s->ly) && (plx || ply)) { s->lx = plx; s->ly = ply; } if (!(s->rx || s->ry) && (prx || pry)) { s->rx = prx; s->ry = pry; } }
     { int dm_padmode_input_gate(uint64_t *); if (dm_padmode_input_gate(&s->buttons)) s->lx = s->ly = s->rx = s->ry = 0; }   // 手柄 / 触屏切换事务进行中：键和摇杆都不交给游戏；触发切换时按着的键松开前也不交（dm_padmode.c） | Controller / touch switch transaction in progress: neither keys nor sticks are handed to the game; keys held when the switch was triggered are not handed over either until released (dm_padmode.c)
     if (dm_pad_hook) dm_pad_hook(guest_ns(), &s->buttons, &s->lx, &s->ly, &s->rx, &s->ry);
+    // While one of our own pages has the four directions (controller mode, dm_padmode.c), the left stick is its D-pad and the game does not get it. Before the camera
+    // turns the stick, because a menu does not turn along; the script's stick keys are only written further down, so they are looked at here too
+    { uint64_t dm_padmode_page_stick(uint64_t, int32_t *, int32_t *); int32_t x = km & PK_LSL ? -32767 : km & PK_LSR ? 32767 : s->lx, y = km & PK_LSU ? 32767 : km & PK_LSD ? -32767 : s->ly, out = x || y;
+      s->buttons = dm_padmode_page_stick(s->buttons, &x, &y); if (out && !x && !y) { s->lx = s->ly = 0; km &= ~(uint64_t)PK_MASK; } }
     // 镜头实验：摇杆 / 瞄准按透视画面方向换成原版方向（dm_cam.c；镜头关着原样不动）。放在 dm_pad_hook 之后：安卓的触屏摇杆是在那里才填进来的
     // （touch_android.c dm_android_touch_step），放在前面它就没被换算，镜头转过以后推上仍按原版画面的「上」走（OnePlus 13 实测）。
     // iOS 与 Mac 键盘的摇杆从 dm_input_set 进来、早就在 s 里；Mac 的 dm_pad_hook 不给摇杆值，所以挪到这里对它们没有影响

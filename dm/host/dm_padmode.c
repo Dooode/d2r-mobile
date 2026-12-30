@@ -39,6 +39,7 @@
 #include "dm_input.h"
 #include "dm_i18n.h"
 #include "dm_modetx.h"
+#include "dm_padstick.h"
 #include "dm_mode_items.h"
 #include <stdatomic.h>
 #include <string.h>
@@ -209,9 +210,12 @@ uint64_t dm_padmode_page_keys(uint64_t mask) {   // 声明本帧要接管这些�
 }
 uint64_t dm_padmode_page_held(void) { return atomic_load(&g_pg_held); }   // 接管的键里此刻还按着的 | Those of the taken-over buttons that are still held right now
 void dm_padmode_page_pulse(uint64_t mask) { atomic_store(&g_pg_pulse, mask); atomic_store(&g_pg_pulse_n, 4); }
+static uint64_t page_mask(void) { return g_cur && dm_guest_frame() - atomic_load(&g_pg_frame) <= 3 ? atomic_load(&g_pg_mask) : 0; }
+// A page that takes over all four directions gets the left stick as well, as the D-pad (dm_padstick.h). A page with only some of them (character select) leaves it to the original
+uint64_t dm_padmode_page_stick(uint64_t bt, int32_t *x, int32_t *y) { static dm_padstick p; const uint64_t dirs = DM_BTN_UP | DM_BTN_DOWN | DM_BTN_LEFT | DM_BTN_RIGHT; return bt | dm_padstick_step(&p, (page_mask() & dirs) == dirs, x, y); }
 uint64_t dm_padmode_page_filter(uint64_t bt) {
     static uint64_t prev, eat; uint64_t down = bt & ~prev; prev = bt;
-    uint64_t m = g_cur && dm_guest_frame() - atomic_load(&g_pg_frame) <= 3 ? atomic_load(&g_pg_mask) : 0;
+    uint64_t m = page_mask();
     uint64_t pulse = 0; { int n = atomic_load(&g_pg_pulse_n); if (n > 0) { atomic_store(&g_pg_pulse_n, n - 1); pulse = atomic_load(&g_pg_pulse); } }
     if (m) { atomic_fetch_or(&g_pg_ev, down & m); atomic_store(&g_pg_held, bt & m); eat |= bt & m; return (bt & ~m) | pulse; }
     atomic_store(&g_pg_ev, 0); atomic_store(&g_pg_held, 0); eat &= bt; return (bt & ~eat) | pulse;

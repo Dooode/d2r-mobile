@@ -52,6 +52,11 @@ int main(int argc, char **argv) {
     ui("ControllerActionEnd"); s = read_state();
     CHECK(s.ly == 32767 && s.lx == 0, "两个重复Begin/一次End后，下一步LSU放行");
 
+    // One of our own pages takes the stick (dm_padmode_page_stick): the game gets the direction button and a centered stick, for the pad's stick and for the script's
+    { extern int t_page_stick; t_page_stick = 1; setup("LSD@+0.05"); s = read_state(); CHECK(s.buttons == DM_BTN_DOWN && !s.lx && !s.ly, "page has the stick: script LSD becomes the down button only");
+      setup(""); dm_pad_set(0, -30000, 0, 0, 5000); s = read_state(); CHECK(s.buttons == DM_BTN_LEFT && !s.lx && !s.ly && s.ry == 5000, "page has the stick: the pad's left stick becomes the left button only, the right stick stays");
+      t_page_stick = 0; s = read_state(); CHECK(!s.buttons && s.lx == -30000, "no page: the pad's stick reaches the game"); dm_pad_set(0, 0, 0, 0, 0); }
+
     setup("A@+0.05,B@+0.05"); CHECK(read_state().buttons == DM_BTN_A, "普通A按下");
     ui("ControllerActionBegin"); release();
     CHECK(neutral(read_state()), "单次Begin未End不放下一键");

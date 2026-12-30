@@ -38,6 +38,7 @@ run: \
 	$(B)/t_namegen \
 	$(B)/t_oe \
 	$(B)/t_padmap \
+	$(B)/t_padstick \
 	$(B)/t_port_1035 \
 	$(B)/t_rift_clock \
 	$(B)/t_rift_hud \
@@ -117,6 +118,7 @@ run: \
 	$(B)/t_custom 2>/dev/null
 	$(B)/t_scale3d_fast
 	$(B)/t_padmap
+	$(B)/t_padstick
 	$(B)/t_unit_level
 	$(B)/t_widget
 	$(B)/t_doorspot
@@ -142,6 +144,8 @@ $(B)/t_widget: t_widget.c ../dm_widget.h | $(B)
 	clang -O1 -Wall -Werror -I.. -o $@ t_widget.c ../dm_port.c
 $(B)/t_unit_level: t_unit_level.c ../dm_unit.h | $(B)
 	clang -O1 -Wall -Werror -I.. -o $@ t_unit_level.c
+$(B)/t_padstick: t_padstick.c ../dm_padstick.h ../dm_input.h | $(B)
+	clang -O1 -Wall -Werror -o $@ t_padstick.c
 $(B)/t_padmap: t_padmap.c ../dm_padmap.h ../dm_input.h | $(B)
 	clang -O1 -Wall -Werror -o $@ t_padmap.c
 $(B)/t_minimap_lift: t_minimap_lift.c ../dm_cursor.c ../dm_cursor.h | $(B)
