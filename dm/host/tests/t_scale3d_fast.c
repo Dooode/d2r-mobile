@@ -29,6 +29,8 @@ int main(void) {
     // Not the GPU's fault: a lower resolution would not help
     start(30, 0, 15, scale100, 8); CHECK(run(10, 43.5) == 0, "GPU at 45% of the period: the CPU is the brake");
     start(30, 0, 25, scale100, 8); CHECK(run(10, 43.5) == 0, "GPU time already fits");
+    start(60, 0, 15.2, scale85, 5); CHECK(run(10, 33) == 0, "AYN Thor, hero selection: 15.2 ms of a 33 ms frame, the GPU at 295 of 680 MHz"); CHECK(run(10, 22) == 0, "also at 69% of the frame");
+    start(60, 0, 21.7, scale85, 5); CHECK(run(0.5, 22) == 3, "the same device at full clock, 99% busy: (0.70 / 0.85)^2 * 21.7 = 14.7 <= 15");
     start(60, 0, 15.5, scale100, 8); run(2, 16.67); run(0.001, 120); CHECK(run(2, 16.67) == 0, "one stall of 120 ms is not a slow scene");
     start(60, 0, 15.5, scale100, 8); run(2, 16.67); run(0.001, 900); CHECK(run(2, 16.67) == 0, "nor is a stop of 900 ms");
 
@@ -42,6 +44,11 @@ int main(void) {
     start(60, 3, 13.2, scale100, 8); CHECK(run(1.8, 16.67) == 2, "13.2 ms at 85%: 14.8 at 90%, 16.5 at 95%: one level");
     start(60, 3, 14, scale100, 8); CHECK(run(29, 16.67) == 3, "14 ms at 85% would be 15.7 at 90%: not raised");
     CHECK(run(2, 16.67) == 2, "after 30 s it is tried all the same: an idle GPU clocks down, its time then looks full");
+
+    // The CPU is the brake: the resolution comes back, one level at a time, as long as the GPU stays below 75% of the frame
+    start(60, 5, 17, scale85, 5); CHECK(run(1.4, 28) == 5 && run(0.4, 28) == 4, "17 ms at 60%: 20 at 65%, 71% of 28 ms");
+    start(60, 5, 17, scale85, 5); CHECK(run(10, 26) == 5, "77% of 26 ms is too much");
+    start(60, 1, 20, scale85, 5); CHECK(run(10, 26) == 1, "77% busy: neither lower nor higher");
 
     // Taken back within 5 s: the next wait doubles, up to 20 s. A raise that lasted resets it
     start(60, 3, 10, scale100, 8); run(1.8, 16.67); CHECK(c_.level == 1, "raised"); applied(18); CHECK(run(0.6, 18.2) == 3, "taken back: (0.85 / 0.95)^2 * 18 = 14.4 <= 15"); CHECK(c_.raise_ms == 2500, "wait doubled");
