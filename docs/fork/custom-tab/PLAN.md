@@ -1,6 +1,6 @@
 # Custom tab: plan
 
-Status: built on 2026-12-30, checked on a Mac, **not yet run on a handheld**. The approved draft is [custom-tab-draft.html](custom-tab-draft.html) (open in a browser; it can also show the old page and controller mode).
+Status: built on 2026-12-30, checked on a Mac, installed on the AYN Thor the same day. **The owner's test is still open.** The approved draft is [custom-tab-draft.html](custom-tab-draft.html) (open in a browser; it can also show the old page and controller mode).
 
 Goal: let players switch off what differs from the original game, and make the Custom tab look and work like the game's own option tabs.
 
@@ -49,6 +49,8 @@ The port removed the original's hover descriptions because touch has no hover an
 | Auto-Sort Gems and Runes | They stay in the inventory until you move them |
 
 ## Checked, and still to check
+
+First start on the Thor (game 1.0.35, over the build of the day before): the pack was imported, the character was there, and both warm-up lists were kept (410 pipelines, 13 compute). No Vulkan errors in the log.
 
 Done on the Mac: `scripts/check.sh`; every new switch on and off in a running game; the page in all six languages.
 

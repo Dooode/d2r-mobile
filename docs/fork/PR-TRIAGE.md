@@ -19,11 +19,11 @@ Checked on 2026-12-29 against upstream `main` 13fe1ed, with 54 pull requests ope
 | 371 | Elysium mode: Hell act bosses drop the summoning statues again | Nothing else drops them, so the set could never be completed | Matters only in that mode. Not tested in the game |
 | 361 | Boss Rush: no duplicate boss after walking away from one | The host looked bosses up by an ID that changes when their room goes inactive | Matters only in that mode. Not tested in the game |
 
-## Partly taken, not measured yet
+## Partly taken, not accepted yet
 
 | PR | What we took | What we changed | Left out |
 |---|---|---|---|
-| 349 | Framerate Cap with 30, 40, 60 and 120 FPS, and a dynamic 3D resolution that follows GPU time | GPU time is summed over all submits of a frame; the pull request averaged each submit, which reads too low. It also raises more carefully after a failed try. Our defaults stay: 60 FPS and 85%, not the highest refresh rate and 100% | The USB installers and their release workflow, the private bundle and its build tools, the changes to `extract_game.py`, the fixed 900p profile, the debug diagnostics |
+| 349 | Framerate Cap with 30, 40, 60 and 120 FPS, and a dynamic 3D resolution that follows GPU time | GPU time is summed over all submits of a frame; the pull request averaged each submit, which reads too low. It lowers only when the GPU is busy for at least 80% of the frame: the pull request's rule made the Thor Max slower ([figures](perf/2026-12-30-pr349-thor.md)). It raises more carefully after a failed try. Our defaults stay: 60 FPS and 85%, not the highest refresh rate and 100% | The USB installers and their release workflow, the private bundle and its build tools, the changes to `extract_game.py`, the fixed 900p profile, the debug diagnostics |
 
 It is in the same import pack as the new Custom tab. It stays only if it passes step 2 of [SPEED-PLAN.md](SPEED-PLAN.md) on a device.
 
@@ -31,7 +31,7 @@ Vibration in combat (issue 328, asked for on a Pocket Duo) had no pull request. 
 
 ## Next: speed
 
-352, 349, 360, 357 and 359, in that order, one at a time. 349 is built and waits for its measurement. The reasons, what to leave out and the pass mark for each are in [SPEED-PLAN.md](SPEED-PLAN.md).
+352, 349, 360, 357 and 359, in that order, one at a time. 349 is built, corrected after a first run on the Thor, and waits for its measurement. The reasons, what to leave out and the pass mark for each are in [SPEED-PLAN.md](SPEED-PLAN.md).
 
 **352, partly taken on branch `android/pr-352`, not merged.** Only the skipped loads. No gain on the Thor Max, waits for a measurement on the Duo.
 

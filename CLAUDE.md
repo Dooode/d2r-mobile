@@ -18,10 +18,14 @@ This fork of jhaizhou-ops/d2r-mobile ships Android only. The aim is the best per
 - Player-visible text goes in `dm/i18n/ui_text.tsv` with both languages, then regenerate with `python3 dm/ios/tools/dm_i18n.py --header > dm/host/dm_i18n_tab.h`.
 - New comments and docs are in English only. Leave the existing Chinese ones, so that upstream pull requests still merge.
 - Keep the repository on a Mac-formatted disk. On exFAT, macOS adds `._` files inside `.git`, and `git gc` fails.
+- Edit and build in a clone on the computer's internal disk, then fetch into the repository on the external drive and compare the files. That drive once replaced the end of a saved file with old data, without an error.
+- Don't build two import packs from one checkout at the same time. Both write `dm/ios/Gen`, and one deletes the other's pictures. Use a second clone.
 - Never push from this checkout. The owner pushes from another computer, from a bundle made by `scripts/handoff.sh`.
 
 ## Where to look
 
+- What we changed against upstream: `docs/fork/CHANGES.md`. Add an entry in the same commit as a change
+- Measurements on our devices, failed ideas included: `docs/fork/perf/`
 - Decisions on upstream pull requests: `docs/fork/PR-TRIAGE.md`. What to do next, and how to judge it: `docs/fork/SPEED-PLAN.md`
 - Upstream's Android measurements, including ideas that failed: `docs/android-notes/`. Search there before trying an optimization.
 - How the port works: `dm/README.md`, `dm/android/README.md`

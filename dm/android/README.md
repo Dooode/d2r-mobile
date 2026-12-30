@@ -235,7 +235,7 @@ Import the complete finalized candidate overlay. Skill PNGs and HUD images stay 
 
 Framerate Cap in the Custom tab offers 30, 40, 60 (default) and 120 FPS. 120 appears only while the screen runs at 120 Hz or more. 40 divides evenly into 120 Hz but not into 60 Hz, where it judders.
 
-With Dynamic Resolution on, the 3D resolution follows the time the GPU needs for a frame. It drops within about 350 ms to the level that fits the chosen framerate, and rises again after 1.25 s with room to spare. It does nothing when the CPU is the limit. The rules are at the top of `dm/host/dm_scale3d_fast.h`.
+With Dynamic Resolution on, the 3D resolution follows the time the GPU needs for a frame. When frames are late and the GPU is busy for at least 80% of the frame, it drops within about 350 ms to the level that fits the chosen framerate. It rises again after 1.25 s with room to spare, and one level at a time when the CPU is the limit. The rules are at the top of `dm/host/dm_scale3d_fast.h`.
 
 `DM_3D_SCALE_FAST=0` in `<files>/dm/env` selects the older controller, which looks only at late frames. Use it to compare the two.
 
