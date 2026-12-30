@@ -20,7 +20,11 @@ Both devices, current branch, camp and a fight, at 60 fps with the scale fixed a
 
 ## Found on the way: late frames from a busy core
 
-At the camp fire the Thor averages 60 fps but has 1 to 2 late frames per second. At least 8 of 19 in a trace came from the render thread being tied to CPU 7 while another program used that core. The switches to test other settings exist already. Do this before step 2: it needs no new code and is about steadiness, which is the goal. [Figures and the open tests](perf/2026-12-29-thor-camp-long-frames.md).
+**This now looks like the biggest gain left on the Thor.** At 60 fps about three quarters of the bursts of late frames follow a timer of 1.52 s, and in 84% of the late frames neither the renderer nor the GPU was slow ([figures](perf/2026-12-30-late-frames-thor.md)). It fits a command of AYN's settings app that blocks the one core our main thread is tied to; a [trace](perf/2026-12-29-thor-camp-long-frames.md) had shown that for 8 of 19 late frames.
+
+- **State:** built on 2026-12-30 on `android/late-frames`, which contains steps 2 to 5: the thread can step aside to the other fast cores (off, `DM_PIN_ASIDE=1`), and every late frame is logged with its cause.
+- **Measure:** A/B targets `aside` and `pin`, parts 1 and 2 of the [test session](TEST-SESSION.md). Count late frames, not fps: the average is 60 either way.
+- **Pass:** clearly fewer late frames, and a weaker rhythm in `scripts/late_frames.py`. Then it becomes the default for chips where it was measured.
 
 ## Step 1: 352, skip loading picture data that gets overwritten
 
@@ -83,4 +87,6 @@ Left out, with the reason:
 
 ## After the five
 
-Look at what still costs most in `boot.log`, and search `docs/android-notes/` before trying anything: many ideas were already measured there. 351 stays out.
+Looked at on 2026-12-30, with the Thor's log at 60 fps: the renderer needs 5 to 6 ms of CPU time per frame, the main thread 9 to 12 ms with it, the GPU about 12 ms, of 16.7. **On the Thor no part of the renderer is worth more work before the late frames are solved** (see "Found on the way"). For a heavy fight and for the Duo this is open until they are measured, all in one [test session](TEST-SESSION.md).
+
+Search `docs/android-notes/` before trying anything: many ideas were already measured there. 351 stays out.

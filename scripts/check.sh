@@ -39,12 +39,14 @@ run private_files no_private_files
 run shell_syntax shell_syntax
 run cool scripts/cool_test.sh
 run perf_report python3 scripts/perf_report.py --selftest
+run late_frames python3 scripts/late_frames.py --selftest
 run i18n_literals python3 dm/i18n/scan_literals.py
 run i18n_table python3 dm/ios/tools/dm_i18n.py --check
 run mode_scan python3 dm/host/tests/mode_scan.py dm
 run native_write_scan python3 dm/host/tests/native_write_scan.py dm/host
 run lifecycle c $A/tests/lifecycle_dispatch_test.c lifecycle
 run debug_env c $A/tests/test_debug_env.c debug_env
+run pin_policy c $A/tests/pin_policy_test.c pin_policy
 run touch_assets python3 $A/tests/test_touch_assets.py
 run touch_snapshot touch_snapshot
 for t in cam writeback_skip adreno_policy memo_table; do run "$t" cpp "${t}_test"; done

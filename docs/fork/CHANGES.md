@@ -8,6 +8,7 @@ Everything this fork changed compared with [jhaizhou-ops/d2r-mobile](https://git
 
 | Date | Change | From | Checked |
 |---|---|---|---|
+| 2026-12-30 | On the Thor, a command of AYN's own settings app blocks the core the game runs on every 1.5 seconds. The game can now move to other cores for that moment, against small stutters at 60 FPS. **Off, for a test only:** `DM_PIN_ASIDE=1` | fork ([figures](perf/2026-12-30-late-frames-thor.md)) | tests and a simulation; not on a device yet |
 | 2026-12-30 | 30 FPS after 5 seconds without input, full speed again with the next input, against heat and for the battery. **Off, for a test only:** `DM_IDLE_SAVER=1`. Holding the stick or a finger still counts as playing | idea from upstream PR 360, moon; written anew | tests; not on a device yet |
 | 2026-12-30 | The left stick works in the Custom tab, like the D-pad: up and down select, left and right change a value, holding repeats. Also on the kill board and the rift page, which had the same fault. Same import pack | fork, found by the owner on the Thor | tests; on a Mac the Custom tab gives the same pictures as with the D-pad. Not on a device yet, kill board and rift page not tried |
 | 2026-12-30 | Custom tab with a controller: the page no longer scrolls up and down by itself after opening, and holding up or down keeps the selected row in view. With a controller and by touch, the ticks are there at once instead of one frame late. Same import pack | fork, found by the owner on the Thor | tests, frame by frame on a Mac; works on the Thor, reported by the owner |
@@ -33,6 +34,7 @@ Everything this fork changed compared with [jhaizhou-ops/d2r-mobile](https://git
 
 | Date | Change |
 |---|---|
+| 2026-12-30 | A late frame in `boot.log` says whether the main thread computed, waited for a core or slept. `scripts/late_frames.py` counts the causes and finds a rhythm; `bench.sh record` prints it. `bench.sh start aside` compares stepping aside with staying. [One test session](TEST-SESSION.md) for everything not measured yet. `scripts/check.sh`: 45 parts |
 | 2026-12-30 | The descriptor lookup hashes four words at a time (all that is left of upstream PR 359, moon). Under 1% of the submit time by a calculation on a Mac, too little to see on a device |
 | 2026-12-30 | A draw finds its pipeline again among the last 512 instead of only the previous draw's (idea from upstream PR 357, moon; the table is written anew and has its own test). Nothing to see for a player; the gain is not measured yet, A/B target `pipeways`. `scripts/check.sh`: 43 parts |
 | 2026-12-30 | Vertex buffers that change together are bound in one call (upstream PR 360, moon). Nothing to see for a player; the gain is not measured yet, A/B target `vbbatch` |

@@ -26,6 +26,8 @@ No gain: GPU on − off +0.18 ± 0.11 ms, 33 of 55 passes skip their loads. Nois
 
 QCS8550, Adreno 740, driver 0x802a4035, Android 13, build bb90667 (engine as 89046af), game 1.0.35, 3D scale fixed at 0.75, performance mode 0, on mains power, battery 30 °C, Pulse running.
 
+**Update, 2026-12-30:** the same rhythm explains about three quarters of the bursts in later runs at 60 fps, and there is a way to step aside to test ([figures](2026-12-30-late-frames-thor.md)).
+
 ## Not measured yet
 
 Testing was paused before these. The engine needs no change for them:
