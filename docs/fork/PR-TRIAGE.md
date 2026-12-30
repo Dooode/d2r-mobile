@@ -23,7 +23,7 @@ Checked on 2026-12-29 against upstream `main` 13fe1ed, with 54 pull requests ope
 
 | PR | What we took | What we changed | Left out |
 |---|---|---|---|
-| 349 | Framerate Cap with 30, 40, 60 and 120 FPS, and a dynamic 3D resolution that follows GPU time | GPU time is summed over all submits of a frame; the pull request averaged each submit, which reads too low. It lowers only when the GPU is busy for at least 80% of the frame: the pull request's rule made the Thor Max slower ([figures](perf/2026-12-30-pr349-thor.md)). It raises more carefully after a failed try. Our defaults stay: 60 FPS and 85%, not the highest refresh rate and 100% | The USB installers and their release workflow, the private bundle and its build tools, the changes to `extract_game.py`, the fixed 900p profile, the debug diagnostics |
+| 349 | Framerate Cap with 30, 40, 60 and 120 FPS, and a dynamic 3D resolution that follows GPU time | GPU time is summed over all submits of a frame; the pull request averaged each submit, which reads too low. It lowers only when the GPU is busy for at least 80% of the frame: the pull request's rule went down to 60% on the Thor Max without the GPU being the brake ([figures, disturbed](perf/2026-12-30-pr349-thor.md)). It raises more carefully after a failed try. Our defaults stay: 60 FPS and 85%, not the highest refresh rate and 100% | The USB installers and their release workflow, the private bundle and its build tools, the changes to `extract_game.py`, the fixed 900p profile, the debug diagnostics |
 
 It is in the same import pack as the new Custom tab. It stays only if it passes step 2 of [SPEED-PLAN.md](SPEED-PLAN.md) on a device.
 

@@ -13,6 +13,7 @@ This fork of jhaizhou-ops/d2r-mobile ships Android only. The aim is the best per
 - Keep `dm/PRODUCT` unchanged unless the import pack's contents change. The app refuses a pack with a different code, and rebuilding and copying one takes the player a long time.
 - Don't change a pipeline's state or key without checking warm-up. A changed key makes every saved warm-up list useless, and the first fights stutter again.
 - Turn a GPU workaround on per model and driver in `xbg_adreno_policy.h`, never for a whole family. The dispatch guard fixes the 722 and turns the 730's picture black.
+- After every `adb shell` loop or trace, check that nothing of yours still runs on the device: `adb shell ps -A -o USER,PID,TIME,ARGS | grep '^shell'`. A stuck `tr` once took the render thread's core for five hours and spoiled a night's figures.
 - A performance claim needs numbers from a device: same scene, same build otherwise, fixed 3D scale. Use the `perf-bench` skill. Desktop runs and upstream's numbers for other phones don't count as proof.
 - Game files, keys, saves and anything generated from them stay outside the repository, in `$DM_ROOT`. The repository is public.
 - Player-visible text goes in `dm/i18n/ui_text.tsv` with both languages, then regenerate with `python3 dm/ios/tools/dm_i18n.py --header > dm/host/dm_i18n_tab.h`.

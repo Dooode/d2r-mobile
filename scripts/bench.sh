@@ -14,12 +14,14 @@ put() { printf '%b' "$2" | adb shell "run-as $P sh -c 'cat > $D/$1'"; }
 size() { in_app "wc -c < $D/boot.log" | tr -dc 0-9; }
 temp() { adb shell dumpsys battery < /dev/null | awk '/temperature/{printf "%.1f", $2/10}'; }
 charging() { adb shell dumpsys battery < /dev/null | grep -q 'powered: true' && echo yes || echo no; }
+# A command left running on the device from an earlier measurement takes a core and spoils everything after it (perf/2026-12-30-pr349-thor.md): any shell command with over 20 s of CPU time
+leftover() { local l; l=$(adb shell ps -A -o USER,PID,TIME,ARGS < /dev/null | awk '$1 == "shell" && $4 !~ /adbd/ && $3 > "00:00:20"'); [ -z "$l" ] || { echo "still running on the device, stop it first (adb shell kill <second column>):"; echo "$l"; exit 1; }; }
 clean() { in_app "rm -f $D/gfx-ab-toggle $D/gfx-ab-target $D/gfx-pin-cpu $D/android-debug.env"; }
 
 [ "$(adb get-state 2>/dev/null)" = device ] || { echo "no single authorized device (adb devices):"; adb devices; exit 1; }
 case ${1:-} in
 start)
-  T=${2:-}
+  T=${2:-}; leftover
   [ -z "$T" ] || [ "$T" = pin ] || grep -q "ab_off(\"$T\")" dm/gfx/vulkan/engine/xbg_game.cpp || { echo "unknown target $T"; exit 2; }
   adb shell am force-stop $P; clean
   put android-debug.env "DM_3D_SCALE=${SCALE:-0.75}\nDM_3D_SCALE_DYN=0\nDM_3D_SCALE_FLOOR=0.60\n"
@@ -28,7 +30,7 @@ start)
   adb shell am start -n $P/com.xiaoboluo.d2r.DmActivity > /dev/null
   echo "started, scale ${SCALE:-0.75}, target ${T:-none}. Walk to the spot, stand still, then: scripts/bench.sh record <name>" ;;
 record)
-  N=${2:?name}; S=${3:-90}; M=$(adb shell getprop ro.product.model < /dev/null | tr -d '\r' | tr -c 'A-Za-z0-9\n' '_')
+  leftover; N=${2:?name}; S=${3:-90}; M=$(adb shell getprop ro.product.model < /dev/null | tr -d '\r' | tr -c 'A-Za-z0-9\n' '_')
   O=$DM_ROOT/runs/bench/$M-$N; [ ! -e "$O" ] || { echo "$O exists, choose another name"; exit 2; }
   mkdir -p "$O"; A=$(size); T0=$(temp); sleep "$S"
   adb exec-out screencap -p > "$O/screen.png" < /dev/null
