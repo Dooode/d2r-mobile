@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <map>
 #include <memory>
+#include <utility>
 
 namespace {
 struct Key{uint64_t shader;uint32_t state[90];};
@@ -39,5 +40,13 @@ int main(){
         if(v){++hits;require(truth.count(n) && v->pipeline==truth[n] && v->bindings==n,"never a stale or foreign value");}
         else{Value fresh{(uint64_t(generation)<<32)|(n+1),n};s.put(k,fresh);truth[n]=fresh.pipeline;}}
     require(hits>1000 && generation>5,"the random run had hits and clears");
+    // The hash alone, as the descriptor maps use it: every length and every single bit counts, and buckets fill evenly.
+    {uint64_t words[50];for(int i=0;i<50;i++)words[i]=0x7000000000ull+uint64_t(i)*64;std::map<uint64_t,int> seen;
+     for(size_t n=0;n<=50;n++)++seen[xbg_memo_hash64(words,n*8)];
+     const uint64_t base=xbg_memo_hash64(words,sizeof words);
+     for(int i=0;i<50;i++)for(int b=0;b<64;b++){words[i]^=1ull<<b;const uint64_t h=xbg_memo_hash64(words,sizeof words);words[i]^=1ull<<b;require(h!=base,"a changed bit changes the hash");++seen[h];}
+     require(seen.size()==51+50*64,"no two of 3251 near keys share a hash");
+     unsigned fill[64]={};for(auto &h:seen)++fill[h.first&63];for(unsigned f:fill)require(f>20 && f<90,"low bits are spread");
+     std::swap(words[0],words[4]);require(xbg_memo_hash64(words,sizeof words)!=base,"order counts within a lane");}
     printf("PASS memo table: %d checks, %u hits and %u clears in the random run\n",checks,hits,generation);return 0;
 }

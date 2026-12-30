@@ -10,15 +10,16 @@
 #include <cstring>
 #include <type_traits>
 
-inline uint32_t xbg_memo_hash(const void *data,size_t n){
+inline uint64_t xbg_memo_hash64(const void *data,size_t n){
     const uint8_t *p=static_cast<const uint8_t*>(data);const uint64_t m=0x9e3779b97f4a7c15ull;
     uint64_t lane[4]={n,m,m*3,m*5};   // four at a time, because each multiplication waits for the one before it in its lane
     while(n>=32){uint64_t v[4];memcpy(v,p,32);for(int i=0;i<4;i++){lane[i]=(lane[i]^v[i])*m;lane[i]^=lane[i]>>29;}p+=32;n-=32;}
     uint64_t h=0;for(uint64_t l:lane)h=(h^l)*m,h^=h>>29;
     while(n>=8){uint64_t v;memcpy(&v,p,8);h=(h^v)*m;h^=h>>29;p+=8;n-=8;}   // the shift carries high bits down: a product alone never does
     while(n--)h=(h^*p++)*m;
-    const uint32_t r=uint32_t(h^(h>>32));return r?r:1;   // 0 marks an empty entry
+    return h^(h>>32);
 }
+inline uint32_t xbg_memo_hash(const void *data,size_t n){const uint32_t r=uint32_t(xbg_memo_hash64(data,n));return r?r:1;}   // 0 marks an empty entry
 
 template<class Key,class Value,uint32_t Sets> struct XbgMemoTable{
     static_assert(std::is_trivially_copyable<Key>::value,"Memo keys are compared byte by byte");

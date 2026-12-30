@@ -33,6 +33,7 @@ Everything this fork changed compared with [jhaizhou-ops/d2r-mobile](https://git
 
 | Date | Change |
 |---|---|
+| 2026-12-30 | The descriptor lookup hashes four words at a time (all that is left of upstream PR 359, moon). Under 1% of the submit time by a calculation on a Mac, too little to see on a device |
 | 2026-12-30 | A draw finds its pipeline again among the last 512 instead of only the previous draw's (idea from upstream PR 357, moon; the table is written anew and has its own test). Nothing to see for a player; the gain is not measured yet, A/B target `pipeways`. `scripts/check.sh`: 43 parts |
 | 2026-12-30 | Vertex buffers that change together are bound in one call (upstream PR 360, moon). Nothing to see for a player; the gain is not measured yet, A/B target `vbbatch` |
 | 2026-12-30 | `scripts/cool.sh` keeps a handheld cool during tests: fan at full speed from 60 °C on, the game to the background at 77 °C, closed if that doesn't help. `scripts/bench.sh` starts it by itself and writes the temperatures into its report. Fan switched on and back on the Thor; the stop is only tested with invented readings. `scripts/check.sh`: 42 parts |
@@ -44,6 +45,7 @@ Everything this fork changed compared with [jhaizhou-ops/d2r-mobile](https://git
 | Date | What | Result |
 |---|---|---|
 | 2026-12-29 | Skipping picture loads that get overwritten (upstream PR 352), branch `android/pr-352` | No gain on the Thor, waits for the Duo ([figures](perf/2026-12-29-pr352-thor.md)) |
+| 2026-12-30 | A table of 512 descriptor sets in front of the lookup (upstream PR 359) | Not faster than today's lookup in a benchmark on a Mac, slower as soon as a new set comes in ([reasons](PR-TRIAGE.md)) |
 | 2026-12-29 | Late frames in camp on the Thor | One cause found: the render thread is tied to one CPU core that AYN's settings app also uses. Not changed yet ([figures](perf/2026-12-29-thor-camp-long-frames.md)) |
 
 ## Test builds

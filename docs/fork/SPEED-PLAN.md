@@ -78,10 +78,8 @@ Left out, with the reason:
 
 ## Step 5: 359, a larger descriptor cache
 
-- **What:** keeps 512 descriptor sets at hand instead of one.
-- **Evidence:** author, 0.3 to 0.5 ms less CPU time. Reviewer, the cache works (52% more hits) but time didn't change.
-- **Why last:** a small gain, and only where the CPU is the limit. The code was reviewed as correct, so it is low risk.
-- **Pass:** a measurable gain in a fight on either device. Otherwise leave it out: code that brings nothing still has to be maintained.
+- **Decided without a device, on 2026-12-30:** the table of 512 descriptor sets stays out. In a benchmark with the Thor's own counts it is not faster than today's lookup, and slower once new sets come in ([figures and reasons](PR-TRIAGE.md)).
+- **Taken:** a faster hash for the same lookup, on `android/pr-359`. It saves about 0.03 ms of a 5.5 ms submit on a Mac. A run on a device can't resolve that, so there is nothing to measure, only to play.
 
 ## After the five
 
