@@ -25,6 +25,8 @@
 # Binding sources (texture / sampler / storage buffer slots, the c0 / c2 driver banks, c1) use the same decoding as reflect() / decode_tex() in dmsh_build.py.
 # Usage: dmsh_vk.py <Switch package directory> <output directory> [keys...]     environment: XLATE (translator), MAIN (main NSO), J (parallelism), SPIRV_OPT / SPIRV_VAL
 #        dmsh_vk.py --compare <reference .xgs directory> <output directory>    compare byte by byte: identical / different (the different ones split into SPIR-V / binding table / other)
+#        dmsh_vk.py --write-jobs <Switch package directory> <jobs file>        everything the translation needs in one file, for dm/android/shaders/dmsh_run.cpp
+#        dmsh_vk.py --finish <jobs file> <result directory> <output directory>  make the bundles from what dmsh_run wrote
 import os, re, sys, json, struct, hashlib, shutil, subprocess, tempfile, collections, concurrent.futures as cf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -58,6 +60,7 @@ def compare(ref, got):
 if len(sys.argv) > 1 and sys.argv[1] == '--compare':
     sys.exit(0 if compare(sys.argv[2], sys.argv[3]) else 1)
 
+MODE = sys.argv.pop(1) if sys.argv[1:] and sys.argv[1] in ('--write-jobs', '--finish') else None
 dm_dir, out = sys.argv[1:3]; want = set(sys.argv[3:])
 sys.path.insert(0, HERE); import dmsh_facts, pack_game_shaders
 XLATE = os.environ.get('XLATE', f'{DM_ROOT}/build/gfx/dmsh_xlate/dmsh_xlate')
@@ -228,11 +231,32 @@ def export(key, stage, c1, spv, res):
     return {'identity': {'key': key}, 'sha256': hashlib.sha256(spv).hexdigest(), 'stage': stage, 'capabilities': sorted(set(caps)),
             'descriptors': descs, 'interfaces': inputs, 'frozen_job': {'c1': c1.hex()}}
 
+def finish(jobs_file, results, out):
+    """Bundles from the results of dmsh_run, which has done everything up to spirv-val"""
+    d = open(jobs_file, 'rb').read(); at = 12; count, = struct.unpack_from('<I', d, 8); bad = []
+    if d[:8] != b'DMSHJOB1': sys.exit('not a jobs file: ' + jobs_file)
+    os.makedirs(out, exist_ok=True)
+    for _ in range(count):
+        _, nj, nc = struct.unpack_from('<3I', d, at); j = json.loads(d[at + 28:at + 28 + nj]); at += 28 + nj + nc; key = j['key']
+        try:
+            spv = open(os.path.join(results, key + '.spv'), 'rb').read()
+            with open(os.path.join(results, key + '.res.json')) as f: vk = export(key, j['stage'], bytes.fromhex(j['c1']), spv, json.load(f))
+            with tempfile.TemporaryDirectory() as t:
+                m = __import__('pathlib').Path(t, key + '.vk.json'); m.write_text(json.dumps(vk, ensure_ascii=False), encoding='utf-8'); m.with_name(key + '.spv').write_bytes(spv)
+                data = pack_game_shaders.pack(m)[1]
+            with open(os.path.join(out, key + '.xgs'), 'wb') as f: f.write(data)
+        except (OSError, ValueError, KeyError) as e: bad.append('%s: %s' % (key, e))
+    print('%d of %d bundles made' % (count - len(bad), count))
+    for b in bad[:8]: print('  ' + b[:200])
+    return not bad
+
+if MODE == '--finish': sys.exit(0 if finish(dm_dir, out, sys.argv[3]) else 1)
+
 # ---- 主流程 ----
 # ---- Main flow ----
 keys = sorted(want) if want else sorted(loc)
 NJ = int(os.environ.get('J', '8'))
-os.makedirs(out, exist_ok=True)
+if MODE is None: os.makedirs(out, exist_ok=True)
 work = tempfile.mkdtemp(prefix='dmsh_vk_', dir=os.environ.get('WORK'))
 bundle = os.path.join(work, 'bundle'); os.makedirs(bundle)
 packs, jobs, c1s = {}, {}, {}
@@ -247,6 +271,13 @@ for key in keys:
         if name not in packs: packs[name] = records(open(os.path.join(dm_dir, name), 'rb').read())
         rec = packs[name][k]
     jobs[key], c1s[key] = job_for(key, name, rec, work)
+if MODE == '--write-jobs':
+    with open(out, 'wb') as f:
+        f.write(b'DMSHJOB1' + struct.pack('<I', len(keys)))
+        for key in keys:
+            with open(jobs[key].pop('code'), 'rb') as c: code = c.read()
+            j = json.dumps(jobs[key]).encode(); f.write(struct.pack('<3I', STAGE_NO[jobs[key]['stage']], len(j), len(code)) + key.encode() + j + code)
+    shutil.rmtree(work, ignore_errors=True); print('%d jobs, %d bytes' % (len(keys), os.path.getsize(out))); sys.exit(0)
 chunks = [keys[i::NJ] for i in range(NJ)]
 def xl(ch):
     jp = os.path.join(work, f'job_{abs(hash(ch[0]))}.json'); json.dump([jobs[k] for k in ch], open(jp, 'w'))

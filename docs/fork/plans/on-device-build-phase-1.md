@@ -1,68 +1,65 @@
-# Phase 1: the shaders on the Thor
+# Phase 1: the shaders on the handheld
 
-Part of [on-device-build.md](on-device-build.md). Prepared on 2026-12-30, **on paper only: nothing here is built or run.** Paths under `dm/`, "Rakanishu" is D2R-Rakanishu 1.1.0 (MIT, N1v0k).
+Part of [on-device-build.md](on-device-build.md). Paths under `dm/`, "Rakanishu" is D2R-Rakanishu 1.1.0 (MIT, N1v0k).
 
 **Question:** does the handheld make the same 6,927 shader files as the computer, how long does it take, and how much memory?
 
-## What is needed
+**State on 2026-12-30:** everything is built, and on the Mac the new code makes **6,927 of 6,927 identical files**. Nothing has run on a handheld yet.
 
-| Part | From | Where it can be built |
-|---|---|---|
-| `libdmsh_xlate.so`, the translator as an Android library | Rakanishu's `gfx/tools/dmsh_xlate_native/` (92 lines) and `android/shaders/build_xlate.sh`, with **our** `third_party/ryujinx` and our `Program.cs`, split like theirs so that one shader can be translated by a function call | Linux x86_64. Perhaps this Mac, see below |
-| `libdmsh_shaders.so`, trims and checks each shader and spreads the work over threads | Rakanishu's `android/shaders/dmsh_shaders.cpp` (300 lines) with our `third_party/spirv-tools` | this Mac, with the NDK we already have |
-| `dmsh_run`, a small command line program that feeds the two | to write, about 120 lines of C++: reads one file with all jobs, writes the results, prints time and peak memory, and **ends itself at 77 °C** | this Mac |
-| Two options for `gfx/tools/dmsh_vk.py`: write the jobs to one file, and finish the results that came back | to write. The script is not in the overlay contract, so existing packs stay valid | – |
+## What there is
 
-**No Python on the handheld in this phase.** The computer prepares the jobs and packs the results. The Python runtime is the large Linux build (about 1.5 GB of work space) and can wait for phase 2.
+| Part | What it does |
+|---|---|
+| `gfx/tools/dmsh_xlate_native/` | The translator as a library, one function call per shader. From Rakanishu, with our `third_party/ryujinx` and our `Program.cs` |
+| `android/shaders/dmsh_shaders.cpp` | Translates, trims and checks shaders on several threads in one process. From Rakanishu, with our `third_party/spirv-tools` |
+| `android/shaders/dmsh_run.cpp` | Test program for adb: reads one file with all jobs, writes the results, prints time and peak memory. **Ends itself at 80 °C, or when it stays at 77 °C**, and doesn't start without a temperature sensor. `android/tests/test_dmsh_run.py` tests that |
+| `android/shaders/build_xlate.sh <android\|mac> <folder>` | Builds all of it, in about two minutes the first time. Result: `libdmsh_xlate.so` (3.3 MB) and `dmsh_run` (2.6 MB) |
+| `gfx/tools/dmsh_vk.py --write-jobs`, `--finish` | Writes the jobs file, and makes the finished shader files from the results |
 
-## Where to build the translator
+**No Python on the handheld in this phase.** The computer prepares the jobs and packs the results. The Python runtime is the large Linux build and can wait for phase 2.
 
-It needs the .NET SDK 10.0.403 (240 MB to download), the Android NDK r29 for Linux (784 MB; the Mac version takes 3.1 GB unpacked) and about 80 MB of NuGet packages. No game files.
+## The translator is built on the Mac
 
-| Place | For | Against |
-|---|---|---|
-| **This Mac, without a container** | The NDK is here. Only the SDK and the packages are missing, and they fit into the work folder without installing anything | Microsoft doesn't support building for another system. Its [notes for Android](https://github.com/dotnet/runtime/blob/main/src/coreclr/nativeaot/docs/android-bionic.md) use the same two switches as Rakanishu but name only Windows and Linux. Untried. The script needs small changes: `flock`, `strtonum` and the NDK's Linux folder don't exist here |
-| **GitHub's build machine**, `ubuntu-24.04` | Free for public repositories: 4 cores, 16 GB memory, 14 GB disk. NDK 29.0.14206865 is already on it, the SDK comes with `actions/setup-dotnet`. Everybody can check how the file was made | The owner has to push the workflow, download the file and bring it here |
-| Container on this Mac | Everything stays here | Has to be installed, and the NDK exists for x86_64 Linux only, so it runs emulated |
+No Linux and no container needed. Microsoft doesn't promise this: its [notes for Android](https://github.com/dotnet/runtime/blob/main/src/coreclr/nativeaot/docs/android-bionic.md) name only Windows and Linux. With .NET SDK 10.0.403, the NDK 29.0.14206865 and the two switches from those notes it works, without a warning.
 
-**Recommended:** try this Mac first. If the publish step fails, use GitHub's machine. The finished file stays outside the repository, with its SHA-256 and the hash of its sources in the notes.
+The script downloads the SDK (231 MB) and the packages into `$DM_ROOT/build/cache/xlate` and installs nothing. Both are pinned by SHA-512. Of the 65 packages, 61 have the digest Rakanishu wrote down too, the other four are the Mac versions of its four Linux packages. The script also checks that the library needs only what Android has, fits 16 KB pages, offers its two functions and names no folder of the computer.
 
-The gate compares the shaders, not the library. So it doesn't matter for the result where the library was built.
+If a later SDK breaks this, GitHub's build machine `ubuntu-24.04` is the way out: it has the same NDK, and Rakanishu's script runs there.
 
-## Known differences that can break the gate
+## Result on the Mac
 
-- **SPIRV-Tools.** The computer trims with v2026.5 from Homebrew, the copy in our repository is v2026.3. If their results differ, build the computer's `spirv-opt` from our copy. Don't update the copy for this: the app uses it for its own shader changes.
-- **.NET.** The computer runs the translator on .NET 11.0.1, the library contains 10.0.14.
+All shaders of 1.0.34, which are the same as those of 1.0.35, on an M1 Pro with 8 threads:
 
-Both can be tested without a handheld: build the two libraries for macOS, which .NET supports, and run all 6,927 shaders through them. Do this first. What still differs on the Thor afterwards comes from the Thor.
+| | |
+|---|---|
+| Compared with a pack from the computer | 6,927 of 6,927 the same, byte for byte |
+| Time | 22 and 28 s in two runs, 6 s of it writing files. Preparing the jobs and packing the results in Python takes another 29 s on one thread. The computer's build needs 153 to 180 s for all of this, because it starts about 14,000 processes |
+| Peak memory | 340 MB, 67 MB of it the jobs file |
 
-## Order
+**Two worries are settled by this.** The library has SPIRV-Tools v2026.3 and .NET 10.0.14, the computer's build uses v2026.5 and 11.0.1, and the results are the same. What still differs on a handheld would come from the handheld.
 
-1. Take over the files, with credit to N1v0k and the version 1.1.0 in each. Write `dmsh_run` and the two options.
-2. Mac: build for macOS, compare all shaders with a pack from the computer. 1.0.34 or 1.0.35 doesn't matter, their shaders are the same. **Gate: 6,927 the same.**
-3. Build the translator for Android, the other two parts with the NDK.
-4. Thor, below. **Gate: 6,927 the same.** Write down time, memory and heat for 4 and 6 threads.
-5. The Duo, same commands.
+The four query shaders in a pack aren't part of this. The project wrote them itself, and they are compiled with another tool.
 
-## Commands for the Thor
+## Still to do: the handheld
 
-Ask before using it: another session or the owner may be on it. The test starts no app and touches neither the game folder nor any saves. It needs about 0.8 GB in `/data/local/tmp`. A whole build takes 5:30 on a phone with the same chip, according to Rakanishu, so plan 5 minutes per run.
+**Gate: 6,927 the same on the Thor.** Write down time, memory and heat for 4 and 6 threads. Then the Duo, with the same commands.
 
-**Heat.** This is the hardest load the project has put on the handheld: all large cores, for minutes. The owner's limits are fan on above 65 °C and never over 80 °C. `scripts/cool.sh` (on `android/pr-349` since 2026-12-30) runs beside every test and switches the fan. But it can only stop an app, not a program started by adb. That is why `dmsh_run` has to read the same sensors and stop itself. The screen stays on, because the Thor turns the fan off with it.
+Ask before using a handheld: another session or the owner may be on it. The test starts no app and touches neither the game folder nor any saves. It needs about 0.8 GB in `/data/local/tmp`. A whole build takes 5:30 on a phone with the Thor's chip, according to Rakanishu, so plan 5 minutes per run and 20 minutes in total, with the Thor idle and charged.
 
-The names below are the ones step 1 will create.
+**Heat.** This is the hardest load the project has put on the handheld: all large cores, for minutes. The owner's limits are fan on above 65 °C and never over 80 °C. `scripts/cool.sh` (on `android/pr-349` since 2026-12-30) runs beside every test and switches the fan, but it can only stop an app. That is why `dmsh_run` reads the sensors and stops itself. The screen stays on, because the Thor turns the fan off with it.
 
 ```bash
 T=$DM_ROOT/runs/shaders-thor; D=/data/local/tmp/dmsh; mkdir -p "$T"
-python3 dm/gfx/tools/dmsh_vk.py --write-jobs "$DM_ROOT/build/cache/dm/dmsh" "$T/jobs.bin"   # MAIN=<game>/ExeFS/main
+dm/android/shaders/build_xlate.sh android "$T/bin"
+MAIN=<game>/ExeFS/main python3 dm/gfx/tools/dmsh_vk.py --write-jobs "$DM_ROOT/build/cache/dm/dmsh" "$T/jobs.bin"
 adb shell "getprop ro.product.model; df -h /data/local/tmp; dumpsys battery | grep -E 'level|temperature'; dumpsys thermalservice | grep -m1 Status"
 adb shell mkdir -p $D
-adb push libdmsh_xlate.so libdmsh_shaders.so dmsh_run "$T/jobs.bin" $D/
+adb push "$T/bin/libdmsh_xlate.so" "$T/bin/dmsh_run" "$T/jobs.bin" $D/
 AWAKE=$(adb shell settings get global stay_on_while_plugged_in); adb shell svc power stayon usb
 for n in 4 6; do
   APP=dmsh_run scripts/cool.sh 15 > "$T/cool-$n.log" &
-  adb shell "cd $D && rm -rf out && mkdir out && chmod 755 dmsh_run && LD_LIBRARY_PATH=. ./dmsh_run ./libdmsh_xlate.so jobs.bin out $n" | tee "$T/run-$n.log"
-  scripts/cool.sh stop; grep -E "STOP|hottest" "$T/cool-$n.log"   # with a STOP the run doesn't count
+  adb shell "cd $D && rm -rf out && mkdir out && chmod 755 dmsh_run && ./dmsh_run ./libdmsh_xlate.so jobs.bin out $n" | tee "$T/run-$n.log"
+  scripts/cool.sh stop; grep -E "STOP|hottest" "$T/cool-$n.log"   # with a STOP in either log the run doesn't count
   rm -rf "$T/out-$n" && adb pull $D/out "$T/out-$n"
   python3 dm/gfx/tools/dmsh_vk.py --finish "$T/jobs.bin" "$T/out-$n" "$T/xgs-$n"
   python3 dm/gfx/tools/dmsh_vk.py --compare <computer's pack>/android/shaders "$T/xgs-$n"
@@ -72,11 +69,4 @@ adb shell rm -r $D
 adb shell ps -A -o USER,PID,TIME,ARGS | grep '^shell'
 ```
 
-The compare step says for each difference whether the shader or the table in front of it differs. It also reports the four query shaders as missing: the project wrote them itself, they are compiled on the computer and are not part of this test.
-
-The jobs and results contain game content. They stay in `$DM_ROOT` and are deleted from the handheld by the `rm -r $D` near the end.
-
-## Needed from the owner
-
-1. Where to build the translator. For this Mac: the go-ahead to download the .NET SDK 10.0.403 and the packages into the work folder. For GitHub: one push and one download.
-2. About 20 minutes with the Thor, idle and charged.
+The compare step says for each difference whether the shader or the table in front of it differs, and reports the four query shaders as missing. The jobs and results contain game content. They stay in `$DM_ROOT` and are deleted from the handheld by the `rm -r $D` near the end.

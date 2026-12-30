@@ -32,8 +32,9 @@ Everything this fork changed compared with [jhaizhou-ops/d2r-mobile](https://git
 | Date | Change |
 |---|---|
 | 2026-12-30 | Import pack: a work folder that has built one game version no longer hands its old program and shaders to a pack for the other. Same for a changed translator or Pillow. The pack itself is unchanged, no new one is needed ([phase 0](plans/on-device-build.md#phase-0-done-2026-12-30)) |
+| 2026-12-30 | Preparation for building the import pack on the device: `dm/android/shaders/` translates all shaders in one process, for Android and for comparing on a Mac. On the Mac all 6,927 are identical to the pack's. Not part of the app, not run on a handheld yet. After D2R-Rakanishu 1.1.0 by N1v0k. [Plan](plans/on-device-build-phase-1.md) |
 | 2026-12-30 | Import pack: tool versions are pinned in `dm/tools/pack_tools.py`, and the build names what differs. `dm/tools/pack_list.py` lists a pack's files with SHA-256 and compares two packs. Two clean builds are identical, for 1.0.34 and for 1.0.35 |
-| 2026-12-30 | `scripts/check.sh` also tests the pack cache and the pack list: 43 parts |
+| 2026-12-30 | `scripts/check.sh` also tests the pack cache, the pack list and the heat stop of the shader test program: 44 parts |
 | 2026-12-30 | `scripts/check.sh` also runs the two frame pacing tests: 41 parts |
 | 2026-12-29 | `scripts/bench.sh` takes one measurement on a connected device, `scripts/perf_report.py` prints the difference with its standard error |
 

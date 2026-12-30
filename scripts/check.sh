@@ -33,7 +33,7 @@ no_private_files() {
   local bad; bad=$(git ls-files -co --exclude-standard | grep -iE '(^|/)(prod|title|console)\.keys$|\.(nsp|xci|nca|nso|d2s|d2i|apk|aab|keystore|jks|p12|xgs|data)$')
   [ -z "$bad" ] || { echo "must not be in the repository:"; echo "$bad"; return 1; }
 }
-shell_syntax() { local f; for f in scripts/*.sh $A/tools/*.sh; do bash -n "$f" || return 1; done; }
+shell_syntax() { local f; for f in scripts/*.sh $A/tools/*.sh $A/shaders/*.sh; do bash -n "$f" || return 1; done; }
 
 run private_files no_private_files
 run shell_syntax shell_syntax
@@ -48,6 +48,7 @@ run lifecycle c $A/tests/lifecycle_dispatch_test.c lifecycle
 run debug_env c $A/tests/test_debug_env.c debug_env
 run touch_assets python3 $A/tests/test_touch_assets.py
 run touch_snapshot touch_snapshot
+run shader_runner python3 $A/tests/test_dmsh_run.py
 for t in cam writeback_skip adreno_policy; do run "$t" cpp "${t}_test"; done
 for t in dispatch_guard:dispatch spirv_quad:quad forward_temps:temps ldc_fold:ldc raster_facts:raster warp32:warp; do run "${t%:*}" cpp "${t%:*}_test" "$V/xbg_spirv_${t#*:}.cpp"; done
 for t in copy_stride_test event_order_test pipeline_memo_source_test resident_texel_test source_structure_test test_read_preflight_order; do run "$t" python3 "$T/$t.py"; done
