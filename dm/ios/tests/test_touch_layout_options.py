@@ -93,8 +93,8 @@ check('Mac', ('inf_stamina', 'scale3d', 'voice'), DM_OVERLAY_MAC='1')
 for v in VARS: os.environ.pop(v, None)
 
 host = host_rows(False)
-assert [host[k][0] for k in ('touch_swap_above', 'bright', 'scale3d', 'cam', 'fps_cap', 'q3d')] == [0, 2, 1, 0, 2, 0]
-assert all(d == 1 for k, (d, n, f) in host.items() if 'F_PRESET' in f), 'the preset "Enhanced" is the default of every row it covers'
+assert [host[k][0] for k in ('touch_swap_above', 'bright', 'scale3d', 'cam', 'fps_cap', 'q3d')] == [0, 0, 1, 0, 2, 0]
+assert all(d == 0 for k, (d, n, f) in host.items() if 'F_PRESET' in f), 'the preset "Original" is the default: every extra is off'
 for sec, ks in layout._CUSTOM_PAGE[:3]:   # what the preset row promises: the first three sections, plus the two rows named in its description
     for k in ks: assert k == 'preset' or 'F_PRESET' in host[k][2], k
 assert {k for k, v in host.items() if 'F_PRESET' in v[2]} == {k for _, ks in layout._CUSTOM_PAGE[:3] for k in ks} - {'preset'} | {'map_mark', 'boss_pct'}

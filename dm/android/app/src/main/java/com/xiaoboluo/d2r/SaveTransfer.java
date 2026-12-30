@@ -91,7 +91,7 @@ final class SaveTransfer {
     static final String ZIP_EXPORT_DIR = "Saves export", ZIP_IMPORT_DIR = "Saves import", ZIP_DONE_DIR = "Saves import done", ZIP_NAME = "D2R saves ";
     static final String UNPACKED = "save-unpacked.part";
     static final int MAX_FILES = 4096; static final long MAX_UNPACKED = 256L << 20;
-    static final String LEDGER = "save-transfer-ledger", LEDGER_COPY = "import-ledger.txt", JOURNAL = "save-transfer-journal";
+    static final String SETTINGS = "sw_custom.txt", LEDGER = "save-transfer-ledger", LEDGER_COPY = "import-ledger.txt", JOURNAL = "save-transfer-journal";
     static final int MERGE_NONE = 0, MERGE_QUEUED = 1, MERGE_ALREADY = 2, MERGE_SAME_PHONE = 3;
 
     // kind = 上面的结果之一；path = 相对游戏文件夹的路径（导出到哪 / 认不出时改成的名字）或导进来的名字（逗号隔开），失败时是原因；
@@ -112,6 +112,7 @@ final class SaveTransfer {
     // game = Download/S2X/D2R Mobile/, save = files/save, stamp = date-time (e.g. 20261101-153000); returns an empty list without markers
     static List<Result> run(File game, File save, String stamp) {
         List<Result> out = new ArrayList<>();
+        if (new File(game, IMPORT_DIR).isDirectory()) newPlayer(save);
         if (!finishLast(save, out)) return out;
         File marker = new File(game, EXPORT_MARKER);
         if (marker.exists()) {
@@ -134,6 +135,16 @@ final class SaveTransfer {
             } catch (IOException e) { out.add(new Result(FAILED, reason(e))); }
         }
         return out;
+    }
+
+    // Without a settings file, the game starts with the extras off for someone who has no character, and on for someone who has one: that is a player from before the extras were off by
+    // default (dm_custom.c first_start). Saves that come in before the first start would make a new player look like that, so write down first that this one is new
+    private static void newPlayer(File save) {
+        File settings = beside(save, SETTINGS);
+        if (settings.exists()) return;
+        for (File c : visible(save)) if (isCharacter(c)) return;
+        try (FileOutputStream f = new FileOutputStream(settings)) { f.write("classic=1\n".getBytes(StandardCharsets.US_ASCII)); }
+        catch (IOException ignored) { }   // the player can still switch the extras off
     }
 
     // An import that was ended halfway comes first. false = it failed, so leave everything else alone for now
@@ -170,6 +181,7 @@ final class SaveTransfer {
     // One result per ZIP, and one for the loose saves. What can't be used stays in the folder. Empty = there was nothing to import
     static List<Result> importFolder(File folder, File save, String stamp) {
         List<Result> out = new ArrayList<>();
+        newPlayer(save);
         if (!finishLast(save, out)) return out;
         File in = new File(folder, ZIP_IMPORT_DIR), done = new File(folder, ZIP_DONE_DIR + "/" + stamp);
         List<File> zips = new ArrayList<>(); boolean loose = false; Map<File, Long> time = new java.util.HashMap<>();

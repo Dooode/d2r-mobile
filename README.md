@@ -1,6 +1,6 @@
 # D2R Mobile
 
-> **This is an Android-only fork** of [jhaizhou-ops/d2r-mobile](https://github.com/jhaizhou-ops/d2r-mobile), aimed at Snapdragon handhelds. The iOS, macOS, tvOS and HarmonyOS code is still here because the Android build shares parts of it, but it is not built, tested or supported. The text below is upstream's.
+> **This is an Android-only fork** of [jhaizhou-ops/d2r-mobile](https://github.com/jhaizhou-ops/d2r-mobile), aimed at Snapdragon handhelds: the classic game first, with extras from the community there when you want them ([list](docs/fork/FEATURES.md)). The iOS, macOS, tvOS and HarmonyOS code is still here because the Android build shares parts of it, but it is not built, tested or supported. The text below is upstream's.
 
 **An open-source compatibility layer for Diablo II: Resurrected with the Reign of the Warlock expansion, for iOS, macOS, Android and HarmonyOS.** It brings the Nintendo Switch release you bought, expansion included, to iPhone, iPad and Mac in full: the original game code runs natively, every control is rebuilt for touch, the frame rate holds at 60 fps, and you are in a game one second after the main menu. There is now a native macOS version as well (first version): on an Apple silicon Mac it starts on double-click and works with keyboard, mouse and gamepad. **Since v2.0 there is an Android version** (community port): the same game program executes natively on ARM64 Android phones, with the graphics reimplemented on Vulkan; on a Snapdragon 8+ Gen 1 phone the camp and the Den of Evil and Cow Level fights all run at a median 60 fps (see "Android" below); a HarmonyOS version runs on the same engine (community port: an unsigned shell from the Releases page that you re-sign yourself, nothing to build; see "HarmonyOS"). Apple TV 4K (3rd generation, A15) has a community port (developer preview) that has reached the character-selection screen only on its author's device; see the device table below.
 
@@ -106,6 +106,8 @@ Connect a controller and press any button: the interface switches to the origina
 
 ## New ways to play, on top of the original
 
+> **In this fork the classic game comes first.** A new player starts with the original rules, and the endgame modes and helpers described below are off. Turn them on under Options → Custom, one by one or all at once with Gameplay Preset → ENHANCED. Only the larger stash is always there. [Every extra, and who built it](docs/fork/FEATURES.md)
+
 Finishing the original game is only the beginning. Without touching the original rules, we added a full set of endgame content that keeps you farming.
 
 ### Greater Rift
@@ -155,7 +157,7 @@ Enter through the red portal in Harrogath after completing Hell. There are 100 l
 | Saves | Saved immediately when you switch apps, swipe the app away or quit; iCloud sync across devices (requires signing with a paid developer account) |
 | Entertainment mode (experimental) | Over-the-shoulder and first-person camera: drag the right half to look around, arrows for monsters off the picture, a facing pointer on the map ([details](docs/over-the-shoulder-camera.md); contributed with [@yyan160](https://github.com/yyan160), [#165](https://github.com/jhaizhou-ops/d2r-mobile/pull/165)) |
 
-Most features can be toggled one by one in game under Options → Custom. Gameplay Preset there switches all rule changes and helpers off at once, for the original game.
+Most features can be toggled one by one in game under Options → Custom. Gameplay Preset there switches all rule changes and helpers on or off at once.
 
 <p align="center">
   <img src="https://github.com/jhaizhou-ops/d2r-mobile/releases/download/assets/en_runeword.jpg" width="32%" alt="The Runeword helper">

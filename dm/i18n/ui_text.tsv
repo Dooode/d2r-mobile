@@ -73,12 +73,14 @@ dmCustomSecGfx	图像	Graphics	Gráficos		Gráficos	Графика	그래픽	Cus
 dmCustomSecLang	语言	Language	Idioma		Idioma	Язык	언어	Custom page, section title
 dmCustomRestart	重启游戏后生效。	Takes effect after you restart the game.	Se aplicará cuando reinicies el juego.		Terá efeito após reiniciar o jogo.	Вступит в силу после перезапуска игры.	게임을 다시 시작하면 적용됩니다.	Custom page, line under the row name (orange, after a change that needs a restart)
 dmCustomPreset	玩法预设	Gameplay Preset	Preajuste de juego	Preajuste de jugabilidad	Predefinição de jogo	Набор правил	게임플레이 사전 설정	Custom page, row name
-dmCustomPresetV0	增强	ENHANCED	MEJORADO		APRIMORADO	РАСШИРЕННЫЙ	향상	Custom page, value between the arrows
-dmCustomPresetD0	所有规则改动和辅助功能均已开启。	All rule changes and helpers are on.	Todos los cambios y ayudas activados.		Todas as mudanças e ajudas ativadas.	Все изменения и помощники включены.	모든 규칙 변경과 도우미가 켜져 있습니다.	Custom page, line under the row name
-dmCustomPresetV1	原版	ORIGINAL	ORIGINAL		ORIGINAL	ОРИГИНАЛ	원작	Custom page, value between the arrows
-dmCustomPresetD1	所有规则改动和辅助功能均已关闭。	All rule changes and helpers are off.	Todos los cambios y ayudas desactivados.		Todas as mudanças e ajudas desativadas.	Все изменения и помощники выключены.	모든 규칙 변경과 도우미가 꺼져 있습니다.	Custom page, line under the row name
+dmCustomPresetV0	原版	ORIGINAL	ORIGINAL		ORIGINAL	ОРИГИНАЛ	원작	Custom page, value between the arrows
+dmCustomPresetD0	所有规则改动和辅助功能均已关闭。	All rule changes and helpers are off.	Todos los cambios y ayudas desactivados.		Todas as mudanças e ajudas desativadas.	Все изменения и помощники выключены.	모든 규칙 변경과 도우미가 꺼져 있습니다.	Custom page, line under the row name
+dmCustomPresetV1	增强	ENHANCED	MEJORADO		APRIMORADO	РАСШИРЕННЫЙ	향상	Custom page, value between the arrows
+dmCustomPresetD1	所有规则改动和辅助功能均已开启。	All rule changes and helpers are on.	Todos los cambios y ayudas activados.		Todas as mudanças e ajudas ativadas.	Все изменения и помощники включены.	모든 규칙 변경과 도우미가 켜져 있습니다.	Custom page, line under the row name
 dmCustomPresetV2	自定义	CUSTOM	PERSONALIZADO		PERSONALIZADO	СВОЙ	사용자 지정	Custom page, value between the arrows
 dmCustomPresetD2	你自己搭配的规则改动和辅助功能。	Your own mix of rule changes and helpers.	Tu propia combinación de cambios y ayudas.		Sua combinação de mudanças e ajudas.	Ваш собственный набор правил и помощников.	직접 조합한 규칙 변경과 도우미입니다.	Custom page, line under the row name
+dmCustomEndgame	终局玩法	Endgame Modes	Modos de final de juego	Modos de fin de juego	Modos de fim de jogo		엔드게임 모드	Custom page, row name
+dmCustomEndgameDesc	大秘境、首领连战、极乐世界与首领积分牌。	Greater Rift, Boss Rush, Elysium, and Kill Board.	Grieta superior, Ronda de jefes, Elíseo y registro de jefes.	Grieta mayor, Ronda de jefes, Elíseo y registro de jefes.	Fenda Maior, Corrida de Chefes, Elísio e registro de chefes.		균열, 보스 러시, 엘리시움, 우두머리 기록판을 사용합니다.	Custom page, line under the row name
 dmCustomInfStamina	无限耐力	Unlimited Stamina	Aguante ilimitado	Vigor ilimitado	Vigor ilimitado	Бесконечная выносливость	무제한 지구력	Custom page, row name
 dmCustomInfStaminaDesc	跑步不消耗耐力（需要重启）。	Running never drains stamina (restart required).	Correr no gasta aguante (requiere reiniciar).	Correr no consume vigor (requiere reiniciar).	Correr não consome vigor (requer reinício).	Бег не тратит выносливость (нужен перезапуск).	달려도 지구력이 줄지 않습니다(재시작 필요).	Custom page, line under the row name
 dmCustomFreeIdent	免费鉴定	Free Identify	Identificación gratuita		Identificação gratuita	Бесплатное распознание	무료 감별	Custom page, row name
@@ -91,6 +93,10 @@ dmCustomTownWp	出生在传送点旁	Start Near Waypoint	Empezar junto al transp
 dmCustomTownWpDesc	每次进入游戏都出现在城镇传送点旁。	Start each game beside the town's waypoint.	Cada partida empieza junto al transportador.	Cada partida empieza junto al traslocador.	Cada jogo começa ao lado do marco de senda.	Каждая игра начинается у путевого камня в городе.	게임을 마을 순간이동진 옆에서 시작합니다.	Custom page, line under the row name
 dmCustomShopRefresh	商人「刷新货架」按钮	Vendor Restock Button	Botón de reponer género	Botón de reabastecer	Botão de reabastecer	Кнопка обновления товаров	상인 재입고 버튼	Custom page, row name
 dmCustomShopRefreshDesc	不离开商店即可刷新商人的货物。	Refresh a vendor's stock without leaving the shop.	Renueva el género del vendedor sin salir de la tienda.	Renueva la mercancía sin salir de la tienda.	Renova o estoque do comerciante sem sair da loja.	Новые товары у торговца без выхода из лавки.	상점을 나가지 않고 상인의 물품을 새로 고칩니다.	Custom page, line under the row name
+dmCustomQuickRestart	一键重开按钮	Quick Restart Button	Botón de reinicio rápido		Botão de reinício rápido		빠른 재시작 버튼	Custom page, row name
+dmCustomQuickRestartDesc	在暂停菜单里一键保存并开始新的一局。	Saves and starts a new game from the pause menu.	Guarda y empieza otra partida desde el menú de pausa.		Salva e começa outro jogo pelo menu de pausa.		일시 정지 메뉴에서 저장하고 새 게임을 시작합니다.	Custom page, line under the row name
+dmCustomRuneword	符文之语助手	Runeword Helper	Ayuda de palabras rúnicas		Ajuda de palavras rúnicas		룬워드 도우미	Custom page, row name
+dmCustomRunewordDesc	按住带孔物品，列出可做的符文之语。	Hold a socketed item to list the runewords it can become.	Mantén pulsado un objeto con huecos para ver sus palabras rúnicas.		Segure um item com engastes para ver as palavras rúnicas.		홈이 있는 아이템을 길게 누르면 가능한 룬워드를 보여 줍니다.	Custom page, line under the row name
 dmCustomAutoMana	自动喝药水	Auto-Drink Potions	Pociones automáticas		Poções automáticas	Автоприем зелий	물약 자동 사용	Custom page, row name
 dmCustomAutoManaDesc	生命低于 50% 喝治疗药水，法力低于 30% 喝法力药水。	Drinks healing potions below 50% Life and mana below 30%.	Usa pociones con menos del 50% de vida o 30% de maná.		Usa poções com menos de 50% de vida ou 30% de mana.	Пьет зелья при здоровье ниже 50% или мане ниже 30%.	생명력 50% 또는 마나 30% 미만일 때 물약을 마십니다.	Custom page, line under the row name
 dmCustomMercPot	佣兵自动喝药	Auto-Heal Mercenary	Curación del mercenario		Cura do mercenário	Автолечение наемника	용병 자동 치유	Custom page, row name

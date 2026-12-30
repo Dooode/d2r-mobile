@@ -33,17 +33,33 @@ static char dir[64], file[96];
 static void put(const char *text) { FILE *f = fopen(file, "w"); fputs(text, f); fclose(f); }
 static int has(const char *line) { char b[4096] = "\n"; FILE *f = fopen(file, "r"); if (!f) return 0; size_t n = fread(b + 1, 1, sizeof b - 2, f); b[n + 1] = 0; fclose(f); char want[80]; snprintf(want, sizeof want, "\n%s\n", line); return strstr(b, want) != NULL; }
 static void boot(void) {   // as if the app had just been started
-    for (int i = 0; i < NK; i++) { g_val[i] = 0; g_pend[i] = 0; g_here[i] = 1; } g_loaded = 0; g_mix_ok = 0; g_lang_explicit = g_voice_explicit = g_merc_explicit = -1; g_lang_test = g_voice_test = 0; dm_custom_init(dir); load_once(); }
+    for (int i = 0; i < NK; i++) { g_val[i] = 0; g_pend[i] = 0; g_here[i] = 1; } g_loaded = 0; g_mix_ok = 0; g_lang_explicit = g_voice_explicit = g_merc_explicit = -1; g_lang_test = g_voice_test = 0; g_classic = 0; dm_custom_init(dir); load_once(); }
+static void character(int there) { char d[96], f[128]; snprintf(d, sizeof d, "%s/save/Hero", dir); snprintf(f, sizeof f, "%s/Hero.d2s", d); if (there) { mkdir(d, 0755); FILE *h = fopen(f, "w"); if (h) fclose(h); } else { unlink(f); rmdir(d); } }
+static int extras(int on) { for (int i = 0; i < NK; i++) if (k_row[i].flags & F_PRESET && dm_custom_get(k_row[i].key) != on) return 0; return 1; }
 static void press(const char *act) { dm_custom_on_uimsg("OptionsPanelMessage", act, ""); }
 static int K(const char *k) { int i = key_index(k); if (i < 0) { fprintf(stderr, "no key %s\n", k); exit(1); } return i; }
 
 int main(void) {
-    snprintf(dir, sizeof dir, "/tmp/t_custom.%d", (int)getpid()); snprintf(file, sizeof file, "%s/sw_custom.txt", dir); char cmd[96]; snprintf(cmd, sizeof cmd, "mkdir -p %s", dir); if (system(cmd)) return 1;
+    snprintf(dir, sizeof dir, "/tmp/t_custom.%d", (int)getpid()); snprintf(file, sizeof file, "%s/sw_custom.txt", dir); char cmd[96]; snprintf(cmd, sizeof cmd, "mkdir -p %s/save", dir); if (system(cmd)) return 1;
 
-    // No file: every row at its default, which is the "Enhanced" preset; unknown keys answer 1
-    boot();
+    // No settings file. Where the saves are is not known yet: answer as before, write nothing, and ask again later
+    unsetenv("DM_SAVE"); boot(); CHECK(!g_loaded && extras(1) && dm_custom_get("bright") == 2 && access(file, F_OK));
+    // A character: somebody who played with the extras on. They stay on, also when the character is gone at the next start
+    { char sv[96]; snprintf(sv, sizeof sv, "%s/save", dir); setenv("DM_SAVE", sv, 1); }
+    character(1); CHECK(g_loaded == 0 && extras(1) && g_loaded == 1); CHECK(dm_custom_get("bright") == 2 && preset_of() == PS_ALL && has("free_tp=1") && has("bright=2") && !has("classic=1") && !has("merc_pot_v2=1"));
+    character(0); boot(); CHECK(extras(1) && dm_custom_get("bright") == 2);
+    // The switches that came with the classic default are on for them too, and "Default" is the classic game for everybody
+    put("free_tp=0\n"); boot(); CHECK(!dm_custom_get("free_tp") && dm_custom_get("endgame") && dm_custom_get("quick_restart") && dm_custom_get("runeword") && dm_custom_get("merc_pot"));
+    press("ResetToDefaults"); press("AcceptChanges"); CHECK(extras(0) && preset_of() == PS_NONE && has("merc_pot_v2=0") && !has("classic=1")); boot(); CHECK(extras(0) && dm_custom_get("bright") == 0);
+    // Saves that were imported before the first start: SaveTransfer.java wrote "classic=1" first
+    character(1); put("classic=1\n"); boot(); CHECK(extras(0) && dm_custom_get("bright") == 0); change(K("merc_pot"), 1); press("AcceptChanges"); CHECK(has("classic=1") && has("merc_pot_v2=1")); boot(); CHECK(dm_custom_get("merc_pot") == 1 && dm_custom_get("free_tp") == 0);
+    // A file that is there but cannot be read is not replaced (nothing to see as root)
+    put("free_tp=0\n"); chmod(file, 0); if (access(file, R_OK)) { boot(); CHECK(extras(1)); chmod(file, 0600); CHECK(has("free_tp=0") && !has("free_tp=1")); } chmod(file, 0600); unlink(file); character(0);
+
+    // Nobody has played yet: every row at its default, which is the "Original" preset, and the first character does not change that; unknown keys answer 1
+    boot(); CHECK(has("classic=1") && has("free_tp=0")); character(1); boot(); character(0); CHECK(extras(0));
     for (int i = 0; i < NK; i++) CHECK(i == K_LANG || i == K_VOICE || dm_custom_get(k_row[i].key) == k_row[i].def);
-    CHECK(preset_of() == PS_ALL && !offered(PRESET, PS_MIX) && !dirty()); CHECK(dm_custom_get("no_such_key") == 1); CHECK(dm_custom_lang_explicit() == -1 && dm_custom_get("lang") == 1); CHECK(dm_fps_setting() == 60);
+    CHECK(preset_of() == PS_NONE && !offered(PRESET, PS_MIX) && !dirty()); CHECK(dm_custom_get("no_such_key") == 1); CHECK(dm_custom_lang_explicit() == -1 && dm_custom_get("lang") == 1); CHECK(dm_fps_setting() == 60);
     CHECK(cam == 0 && q3d == 0 && scale == 1);
 
     // A file from before this page: its values keep their meaning, new rows get their defaults, bad lines are ignored, merc_pot=0 does not count without merc_pot_v2
@@ -87,9 +103,9 @@ int main(void) {
       *(int32_t *)(w_view + 0x7c) = 0; CHECK(page(0, 1) == 0 && !wheels); pad = 0; }   // height unknown: leave the page alone
 
     // Default: everything but the languages
-    group = DM_LG_EN; change(K_LANG, 3); press("ResetToDefaults"); CHECK(preset_of() == PS_ALL && shown(K("cam")) == 0 && shown(K_LANG) == 3 && now(K_LANG) == 4);   // fourth on the page, stored as 4
-    CHECK(waits_restart(K_LANG) && !waits_restart(K("free_tp")) && !waits_restart(K("inf_stamina"))); press("AcceptChanges"); CHECK(has("lang=4") && dm_custom_lang_explicit() == 4);
-    change(K("inf_stamina"), 0); CHECK(waits_restart(K("inf_stamina"))); press("AcceptChanges"); CHECK(waits_restart(K("inf_stamina")) && has("inf_stamina=0"));   // still waiting after Apply
+    group = DM_LG_EN; change(K_LANG, 3); press("ResetToDefaults"); CHECK(preset_of() == PS_NONE && shown(K("cam")) == 0 && shown(K_LANG) == 3 && now(K_LANG) == 4);   // fourth on the page, stored as 4
+    CHECK(waits_restart(K_LANG) && !waits_restart(K("free_tp")) && waits_restart(K("inf_stamina"))); press("AcceptChanges"); CHECK(has("lang=4") && dm_custom_lang_explicit() == 4);
+    CHECK(waits_restart(K("inf_stamina")) && has("inf_stamina=0"));   // still waiting after Apply
     change(K("inf_stamina"), 1); CHECK(!waits_restart(K("inf_stamina"))); press("CancelChanges");
     boot(); CHECK(!dm_custom_get("inf_stamina") && !waits_restart(K("inf_stamina")));   // restarted: in effect now
 

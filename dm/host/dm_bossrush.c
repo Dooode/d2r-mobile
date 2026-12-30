@@ -40,6 +40,7 @@
 #include "hle.h"
 #include "dm.h"
 #include "dm_i18n.h"
+#include "dm_custom.h"
 #include <stdarg.h>
 #include <stdatomic.h>
 #include <stdlib.h>
@@ -57,7 +58,7 @@ static const struct { int lv, n, cls[3]; const char *name; } k_stage[12] = {   /
 };
 
 static struct {
-    uint64_t G, player; uint32_t last_t; int stage, total, done, eligible;       // stage = 正在打 / 下一个要打的关（0 起） | stage = the stage being fought / the next one to fight (0-based)
+    uint64_t G, player; uint32_t last_t; int stage, total, done, eligible, endgame;       // stage = 正在打 / 下一个要打的关（0 起） | stage = the stage being fought / the next one to fight (0-based)
     uint32_t boss[3]; int nboss, boss_xy[2]; uint32_t next_at;      // 本关刷出的首领单位 id（nboss > 0 = 本关已刷过）；下一关最早刷出的拍 | unit ids of the bosses spawned by this stage (nboss > 0 = this stage has already spawned); the earliest tick the next stage spawns
     int boss_hp[3], boss_dead[3], spawn_xy[3][2];                    // 记账：每只最后读到的生命（×256）、是否见过它死（模式 0 / 12）、刷点 | bookkeeping: each one's last read life (×256), whether it was seen dying (mode 0 / 12), spawn point
     int lv_prev; uint32_t in_since; int arena_lv, arena_xy[2], tp_due;  // 进关卡的拍；擂台（落点朝关卡中心 18 格）；进门后要不要把人挪进擂台 | the tick of entering the level; the arena (18 cells from the landing point toward the level center); whether the player needs to be moved into the arena after entering through the door
@@ -325,7 +326,9 @@ void dm_bossrush_tick(uint64_t G, uint64_t player, uint8_t *main_base) {
     // Test switch DM_TEST_WARP_LV=<tick>:<level id> (for setting up a scenario, brightness comparison screenshots): at this tick send the player into this level the way the original game's Throne door does, 0x634000(game, player, level, 11), once per run
     { static int at = -1, wl; if (at < 0) { const char *e = getenv("DM_TEST_WARP_LV"); at = 0; if (e && sscanf(e, "%d:%d", &at, &wl) != 2) at = 0; }
       if (at > 0 && t >= (uint32_t)at && lv != wl) { at = 0; LOG("测试 DM_TEST_WARP_LV：拍 %u 从关卡 %d 进 %d", t, lv, wl); ((void (*)(uint64_t, uint64_t, int, int))(B + DA(0x634000)))(G, player, wl, 11); return; } }
-    if (R.eligible < 0) { R.eligible = eligible(G, player); R.total = *(uint8_t *)(uintptr_t)(G + 0x104) == 2 ? 12 : 10;
+    int endgame = dm_custom_get("endgame"); if (endgame && !R.endgame && !R.eligible) R.eligible = -1;   // switched on during the game: from now on. Switched off: from the next game
+    R.endgame = endgame;
+    if (R.eligible < 0) { R.eligible = endgame && eligible(G, player); R.total = *(uint8_t *)(uintptr_t)(G + 0x104) == 2 ? 12 : 10;
         LOG("首领连战：本局%s资格（难度 %u，共 %d 关）", R.eligible ? "有" : "没有", *(uint8_t *)(uintptr_t)(G + 0x104), R.total); }
     // 测试开关 DM_TEST_SPAWN=<拍>:<类号>:<dx>,<dy>（造现场用）：到拍在玩家格 + (dx, dy) 附近找空地刷一只怪（同连战刷首领：0x7160d0 找空地、0x7ce630 刷）。
     // 首领顶部血条复现用（远处 / 画面边上的首领）

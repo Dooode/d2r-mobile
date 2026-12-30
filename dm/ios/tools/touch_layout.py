@@ -174,12 +174,14 @@ CLASS_STRIPS = [('Amazon', -1500, -1092), ('Assassin', -1092, -750), ('Necromanc
 # The 「极乐世界」(Elysium) checkbox item on the character creation 「选择游戏模式」(Select game modes) page (original-game checkbox + title + one line of description, placed at the left below the standard / hardcore row; it is an add-on, not a third mode).
 # Checkbox = the original game's toggle button (the checkbox image from the game creation advanced options / stash page), and the title and description use the two text styles from this page's plaques. The tap message is a no-op, the check state is toggled by the widget itself,
 # and the host reads its state (dm_cursor.c dm_fe_bliss). The position numbers (-1551, 1330) are also used on the host side, so change them together when changing here.
+# "Endgame Modes" is off unless the player turns it on, so the row waits FAR_RIGHT (100000) of the place given here and the host brings it in (dm_custom.c dm_extras_ui_pump)
+FAR_RIGHT = 100000
 _BLISS = ('        { "type": "Widget", "name": "TouchBlissWidget", "children": [\n        {\n            "type": "ToggleButtonWidget", "name": "TouchBliss",\n            "fields": {\n'
-          '                "rect": { "x": -1551, "y": 1330 }, "hitMargin": { "left": 30, "top": 30, "right": 30, "bottom": 30 },\n'
+          '                "rect": { "x": %d, "y": 1330 }, "hitMargin": { "left": 30, "top": 30, "right": 30, "bottom": 30 },\n'
           '                "filename": "Lobby\\\\CreateGame\\\\CreateGame_AdvancedCheckbox",\n                "untoggledFrame": 0, "untoggledPressedFrame": 1, "untoggledHoveredFrame": 3, "untoggledDisabledFrame": 2,\n'
           '                "toggledFrame": 4, "toggledPressedFrame": 5, "toggledHoveredFrame": 6,\n                "onClickMessage": "PanelManager:ClosePanel:TouchBliss",\n            }\n        },\n        ] },\n'
-          '        { "type": "TextBoxWidget", "name": "TouchBlissTitle", "fields": { "rect": { "x": -1451, "y": 1322, "width": 690, "height": 60 }, "text": "@dmBlissTitle", "style": "$StyleCharacterModeSelectTitle" } },\n'
-          '        { "type": "TextBoxWidget", "name": "TouchBlissDesc", "fields": { "rect": { "x": -1451, "y": 1400, "width": 3000, "height": 120 }, "text": "@dmBlissDesc", "style": "$StyleCharacterModeSelectDescription" } },\n')
+          '        { "type": "TextBoxWidget", "name": "TouchBlissTitle", "fields": { "rect": { "x": %d, "y": 1322, "width": 690, "height": 60 }, "text": "@dmBlissTitle", "style": "$StyleCharacterModeSelectTitle" } },\n'
+          '        { "type": "TextBoxWidget", "name": "TouchBlissDesc", "fields": { "rect": { "x": %d, "y": 1400, "width": 3000, "height": 120 }, "text": "@dmBlissDesc", "style": "$StyleCharacterModeSelectDescription" } },\n') % (FAR_RIGHT - 1551, FAR_RIGHT - 1451, FAR_RIGHT - 1451)
 INSERT['controller/console/characteroptionspanelhd.json'] = (r'\{\s*"type"\s*:\s*"ButtonLegendWidget"\s*,\s*"name"\s*:\s*"CharacterOptionsLegend"', _BLISS)
 def pad_bliss(s):   # 手柄版建角模式页（原版布局原样）+ 「极乐世界」那一行（同触屏版定稿的那一行）+ 勾选框左边一个原版 Y 键帽（Switch 手柄左键）： | Controller-version character-creation mode page (original layout unchanged) + the "Elysium" row (the same row as finalized for the touch version) + an original Y keycap to the left of the checkbox (the left face button on a Switch controller):
     # 这一页原版只有写死的几行、没有自由光标，做不成「移上去按 A」，按 Y 勾 / 取消（dm_cursor.c；做不成可聚焦的一行就用快捷键，哪个键都行）
@@ -194,7 +196,7 @@ def pad_bliss(s):   # 手柄版建角模式页（原版布局原样）+ 「极�
     # Standard / Hardcore expansion characters, same as the touch version.
     s, n = re.subn(r'\{\s*"action"\s*:\s*"option2"\s*,\s*"description"\s*:\s*"@LegacyGameVersionSwitch"\s*\}\s*,?', '', s); assert n == 1, n
     at, add = INSERT['controller/console/characteroptionspanelhd.json']; ms = list(re.finditer(at, s)); assert len(ms) == 1
-    key = '        { "type": "ImageWidget", "name": "TouchBlissKey", "fields": { "rect": { "x": -1665, "y": 1330, "scale": 1.5 }, "filename": "Controller/ControllerButtons/Switch/ButtonLeft" } },\n'
+    key = '        { "type": "ImageWidget", "name": "TouchBlissKey", "fields": { "rect": { "x": %d, "y": 1330, "scale": 1.5 }, "filename": "Controller/ControllerButtons/Switch/ButtonLeft" } },\n' % (FAR_RIGHT - 1665)
     if os.environ.get('DM_OVERLAY_MAC'):   # Mac App：同位再带一个键盘键帽（缺省在屏外，玩家用键盘时宿主把两个对调，dm_padmode.c） | Mac App: one more keyboard key cap at the same position (off screen by default; when the player uses the keyboard the host swaps the two, dm_padmode.c)
         key += '        { "type": "ImageWidget", "name": "TouchBlissKeyK", "fields": { "rect": { "x": 99999, "y": 1330, "scale": 1.5 }, "filename": "Ztouch_controller_buttons_ui/switchKButtonLeft" } },\n'
     return s[:ms[0].start()] + add.lstrip() + key + '        ' + s[ms[0].start():]
@@ -613,15 +615,16 @@ def _pause_no_help(ys, hide=('Help',), restart_y=None, extra=()):
         if restart_y is not None:
             b = _widget_block(s, 'Exit'); e = s.index(b) + len(b)
             r = _sub1(_sub1(_sub1(b, '"name": "Exit"', '"name": "TouchRestart"'), '"textString": "@SaveAndExit"', '"textString": "@dmPauseRestart"'), '"onClickMessage": "PausePanelMessage:ExitGame"', '"onClickMessage": "PanelManager:ClosePanel:TouchRestart"')
-            r = re.sub(r'"rect":\s*\{ "x": 564, "y": \d+ \}', '"rect": { "x": 564, "y": %d }' % restart_y, r, count=1)
+            # "Quick Restart" is off unless the player turns it on: the rows are placed without it, and it waits FAR_RIGHT. The host brings it in and moves the rows apart (dm_custom.c dm_extras_ui_pump)
+            r = re.sub(r'"rect":\s*\{ "x": 564, "y": \d+ \}', '"rect": { "x": %d, "y": %d }' % (FAR_RIGHT + 564, restart_y), r, count=1)
             s = s[:e] + ',\n        ' + r + s[e:]; n += 1
         # 手柄版另加的行（pad_pause）：同样复制「保存并退出」按钮，换名、换字、换消息（空操作，宿主当信号收）
         # Rows added for the controller version (pad_pause): likewise copy the "Save and Exit" button and change its name, text and message (a no-op, which the
         # host receives as a signal)
-        for name, text, y in extra:
+        for name, text, y, *right in extra:
             b = _widget_block(s, 'Exit'); e = s.index(b) + len(b)
             r = _sub1(_sub1(_sub1(b, '"name": "Exit"', '"name": "%s"' % name), '"textString": "@SaveAndExit"', '"textString": "%s"' % text), '"onClickMessage": "PausePanelMessage:ExitGame"', '"onClickMessage": "PanelManager:ClosePanel:%s"' % name)
-            r = re.sub(r'"rect":\s*\{ "x": 564, "y": \d+ \}', '"rect": { "x": 564, "y": %d }' % y, r, count=1)
+            r = re.sub(r'"rect":\s*\{ "x": 564, "y": \d+ \}', '"rect": { "x": %d, "y": %d }' % (564 + sum(right), y), r, count=1)
             s = s[:e] + ',\n        ' + r + s[e:]; n += 1
         return s, n
     return fn
@@ -640,12 +643,13 @@ def _pause_no_help(ys, hide=('Help',), restart_y=None, extra=()):
 #   "Game Difficulty: N" = one press raises the player-count setting by 1 (back to 1 after 8), with the current setting shown on this row; "Deposit" = the same thing as the "Deposit" button of the inventory (the gamepad focus cannot reach that button), using the original string @strGoldDeposit.
 # Button image height is 120 units: in the version with the Chronicle, seven rows are spaced evenly by 125 between the original first and last rows (278–1028); the classic version's own background only fits four rows, so the background of the Chronicle version (same size) is used and the first six rows are laid out with the same spacing (without the Chronicle row, the following row moves up)
 def pad_pause(s, garden, share=True):   # share=False（Mac App）：没有系统分享面板，「分享诊断日志」行不放 | share=False (Mac App): there is no system share sheet, so the "Share Diagnostics" row is left out
-    ex = (('TouchPadDiff', '', 278), ('TouchPadStore', '@strGoldDeposit', 778)); y = 278
+    # Without Quick Restart, whose place is 528, and without Deposit, whose place is 778: both wait FAR_RIGHT, and the host brings them in and moves the rows apart (dm_custom.c dm_extras_ui_pump)
+    ex = (('TouchPadDiff', '', 403), ('TouchPadStore', '@strGoldDeposit', 778, FAR_RIGHT)); y = 403
     sh = lambda y0, y1: {'MessageLog': (y0, y1)} if share else {}; hs = () if share else ('MessageLog',)
-    if garden: s = _pause_no_help({'Settings': (428, 653), 'Exit': (728, 403), 'LootFilter': (878, 903), 'Chronicle': (1028, 1028), **sh(278, 1153)}, hide=('Help',) + hs, restart_y=528, extra=ex)(s)[0]
+    if garden: s = _pause_no_help({'Settings': (428, 653), 'Exit': (728, 528), 'LootFilter': (878, 778), 'Chronicle': (1028, 903), **sh(278, 1028)}, hide=('Help',) + hs, restart_y=528, extra=ex)(s)[0]
     else:
         s = _sub1(s, '"filename": "Controller/Panel/EscapeMenu/EscapeOptionsBGClassic"', '"filename": "Controller/Panel/EscapeMenu/EscapeOptionsBG"')
-        s = _pause_no_help({'Settings': (578, 653), 'Exit': (878, 403), **sh(428, 903)}, hide=('Help',) + hs, restart_y=528, extra=ex)(s)[0]
+        s = _pause_no_help({'Settings': (578, 653), 'Exit': (878, 528), **sh(428, 778)}, hide=('Help',) + hs, restart_y=528, extra=ex)(s)[0]
     # 「游戏难度：N」的字：菜单开着时游戏停拍、原版系统通知要关了菜单才出，所以当前档位直接写在这一行上——按钮自己不带字，上面叠一个同字体的文字控件，宿主写（dm_padmode.c）
     # Text of "Game Difficulty: N": while the menu is open the game stops ticking and the original system notification only appears once the menu is closed,
     # so the current setting is written directly on this row. The button itself carries no text; a text widget with the same font is stacked on top and
@@ -1038,11 +1042,12 @@ PRESENT = {
     # 加「一键重开」后五个 / 四个按钮在原来首尾之间等距：带编年史那版中心距 180，经典版 150
     # Loot filter kept (#262, the game's own row as is), chronicle kept, message log dropped; 「分享诊断日志」(Share Diagnostics) is added (taking the place of the original 「消息记录」(Message Log) button).
     # The version with the chronicle = Options / Save and Exit / Quick Restart / Loot Filter / Chronicle / Share Diagnostics: six rows exactly on the original six positions (278-1028, 150 apart)
+    # Without Quick Restart (the default) the other rows are 150 apart around the same middle, 653
     # Pause menu = Options / Save and Exit / Chronicle / Share Diagnostics (center spacing still 240; the four fall within the top and bottom ends of the original six);
     # the classic version used by characters with a mercenary tab has no chronicle = Options / Save and Exit / Share Diagnostics (the background image only fits the span of the original four; center spacing 225, exactly filling the positions of the original first and last)
     # After adding 「一键重开」(Quick Restart) the five / four buttons are spaced evenly between the original first and last: center spacing 180 for the version with chronicle, 150 for the classic version
-    'controller/pauselayoutgardenhd.json': _pause_no_help({'Settings': (428, 278), 'Exit': (728, 428), 'LootFilter': (878, 728), 'Chronicle': (1028, 878), 'MessageLog': (278, 1028)}, hide=('Help',), restart_y=578),
-    'controller/pauselayouthd.json': _pause_no_help({'Settings': (578, 428), 'Exit': (878, 578), 'MessageLog': (428, 878)}, hide=('Help',), restart_y=728),
+    'controller/pauselayoutgardenhd.json': _pause_no_help({'Settings': (428, 353), 'Exit': (728, 503), 'LootFilter': (878, 653), 'Chronicle': (1028, 803), 'MessageLog': (278, 953)}, hide=('Help',), restart_y=578),
+    'controller/pauselayouthd.json': _pause_no_help({'Settings': (578, 503), 'Exit': (878, 653), 'MessageLog': (428, 803)}, hide=('Help',), restart_y=728),
     'helpbuttonpanelhd.json': lambda s: offscreen(s, types=(), names=('Help',)),
     'controller/buttonbindingmodalhd.json': _bind_touch,
     'youdiedmodalhd.json': lambda s: offscreen(s, types=(), names=('SubText',)),   # 死亡画面第二行「按 ＋ 继续。」（＋ = 手柄键图标）：下面就有「继续」按钮，这句不要（点一下能完成的提示直接去掉） | Second line of the death screen 「按 ＋ 继续。」(Press + to continue.) (+ = controller key icon): there is a 「继续」(Continue) button right below, so this sentence is dropped (hints for something done with one tap are removed outright)
@@ -1198,7 +1203,7 @@ def _drop_rows(*rows):
 # arrows are only 54x44, so two invisible buttons, each almost half of the row's right side, send the same message as the arrows.
 # Texts are keys of dm/i18n/ui_text.tsv: dmCustom<Key> is the name, dmCustom<Key>Desc the description, dmCustom<Key>V<n> / D<n> the n-th value and its description.
 _CUSTOM_PAGE = (
-    ('SecRules', ('preset', 'inf_stamina', 'free_ident', 'free_tp', 'free_respec', 'town_wp', 'shop_refresh')),
+    ('SecRules', ('preset', 'endgame', 'inf_stamina', 'free_ident', 'free_tp', 'free_respec', 'town_wp', 'shop_refresh', 'quick_restart', 'runeword')),
     ('SecAuto', ('auto_mana', 'merc_pot', 'pot_pick', 'gem_pick', 'stash_sort', 'auto_buff')),
     ('SecLoot', ('loot_filter', 'drop_light', 'drop_haptic', 'store_btn', 'item_notes')),
     ('SecUi', ('map_mark', 'boss_pct', 'touch_swap_above', 'icloud')),

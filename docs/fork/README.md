@@ -6,6 +6,7 @@ Start here. This page says where things are, what you need, and what comes next.
 |---|---|
 | What is planned, in which order, and what is the state? | [ROADMAP.md](ROADMAP.md), with one plan per update in [plans/](plans/) |
 | What did we change compared with the original? | [CHANGES.md](CHANGES.md) |
+| Which extras are there, who built them, and why are they off? | [FEATURES.md](FEATURES.md) |
 | Which upstream pull requests did we take or refuse, and why? | [PR-TRIAGE.md](PR-TRIAGE.md) |
 | How do we make it faster? | [SPEED-PLAN.md](SPEED-PLAN.md) |
 | What do we reuse from the sister project D2R-Rakanishu? | [RAKANISHU.md](RAKANISHU.md) |

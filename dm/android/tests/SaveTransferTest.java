@@ -296,9 +296,22 @@ public final class SaveTransferTest {
         check(read(new File(save, "Ann/Ann.d2s")).equals("played on") && !new File(save, "Bob").exists() && !journal.exists(), "old journal with an empty folder beside it: nothing moves either");
     }
 
+    // The game's extras are off for a new player, also for one who brings saves along, and stay as they are for everybody else (dm_custom.c first_start)
+    static void newPlayer(File base) throws IOException {
+        for (int zip = 0; zip < 2; zip++) for (int player = 0; player < 3; player++) {   // 0 new, 1 has a character, 2 has settings
+            File d = fresh(base, "new-player-" + zip + player), game = new File(d, "D2R Mobile"), save = new File(d, "files/save"), settings = new File(d, "files/sw_custom.txt");
+            if (player == 1) character(save, "Old", "v1");
+            if (player == 2) write(settings, "cam=1\n");
+            if (zip == 0) check(SaveTransfer.run(game, save, "20261230-120000").isEmpty() && settings.exists() == (player == 2), "new player: nothing to import, nothing written");
+            character(new File(game, zip == 1 ? "Saves import" : "save-import"), "Hero", "v2");
+            List<SaveTransfer.Result> r = zip == 1 ? SaveTransfer.importFolder(game, save, "2026-12-30 12-00-00") : SaveTransfer.run(game, save, "20261230-120001");
+            check(r.size() == 1 && r.get(0).kind == SaveTransfer.IMPORTED && read(new File(save, "Hero/Hero.d2s")).equals("v2"), "new player: imported");
+            check(player == 1 ? !settings.exists() : read(settings).equals(player == 0 ? "classic=1\n" : "cam=1\n"), "new player: the extras of player " + player);
+        }
+    }
     public static void main(String[] args) throws IOException {
         File base = Files.createTempDirectory("dm-save-transfer").toFile();
-        twice(base); sameStash(base); inherited(base); damaged(base); otherCase(base); macFiles(base); ended(base); endedThenFails(base); oldJournal(base); zips(base);
+        newPlayer(base); twice(base); sameStash(base); inherited(base); damaged(base); otherCase(base); macFiles(base); ended(base); endedThenFails(base); oldJournal(base); zips(base);
         // 没有记号：什么都不做 | No marker: nothing happens
         { File d = fresh(base, "none"), game = new File(d, "D2R Mobile"), save = new File(d, "files/save"); character(save, "yyc", "v1");
           check(SaveTransfer.run(game, save, "20261101-120000").isEmpty(), "no markers, no results");

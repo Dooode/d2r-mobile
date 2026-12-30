@@ -1,5 +1,6 @@
 // "Custom" settings: switches for what this port adds to the game. Interface: dm_custom.h. Design and texts: docs/fork/custom-tab/PLAN.md.
 // Storage: sw_custom.txt next to the save directory (on iOS in Documents), one "key=value" per line. A key that is not in the file has its default; unknown lines are skipped.
+// Defaults: the classic game, every extra off (docs/fork/plans/classic-by-default.md). Before that they were on, and players who have a character keep them: see first_start and old_def.
 // It is separate from the game's own settings save, so nothing depends on that file's format. Apply / Discard / Default follow the original option pages.
 // Page: the options panel's "Custom" tab, built by _custom_page in dm/ios/tools/touch_layout.py. A change only records a pending value; "Apply" makes it take effect and saves it.
 #include "dm_custom.h"
@@ -10,11 +11,13 @@
 #include "dm_input.h"
 #include "dm_i18n.h"
 #include "dm_fps_options.h"
+#include "dm_has_character.h"
 #include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
 
 // Voice language exists only in builds that decode the movies (Makefile MOVIE_FFMPEG=1); touch_layout.py leaves its row out of the other builds the same way
 #ifdef DM_MOVIE_FFMPEG
@@ -23,7 +26,7 @@
 #define VOICE_ROW 0
 #endif
 // One line per setting. n = number of values of a ◄ ► row, 0 = on/off. The order only matters for K_LANG / K_VOICE; the page has its own order (touch_layout.py _CUSTOM_PAGE).
-enum { F_PRESET = 1,     // switched by Gameplay Preset
+enum { F_PRESET = 1,     // an extra, switched by Gameplay Preset: off by default
        F_RESTART = 2,    // takes effect at the next start
        F_INVERT = 4 };   // the page shows it the other way round than it is stored, so that old settings files keep their meaning
 static const struct { const char *key; uint8_t def, n, flags; } k_row[] = {
@@ -31,24 +34,27 @@ static const struct { const char *key; uint8_t def, n, flags; } k_row[] = {
 #if VOICE_ROW
     { "voice", 1, 2, F_RESTART },
 #endif
-    { "auto_mana", 1, 0, F_PRESET }, { "merc_pot", 1, 0, F_PRESET }, { "drop_light", 1, 0, F_PRESET }, { "map_mark", 1, 0, F_PRESET },
-    { "item_notes", 1, 0, F_PRESET | F_RESTART }, { "icloud", 1, 0, F_RESTART },
-    { "pot_pick", 1, 0, F_PRESET }, { "drop_haptic", 1, 0, F_PRESET }, { "gem_pick", 1, 0, F_PRESET }, { "store_btn", 1, 0, F_PRESET },
+    { "auto_mana", 0, 0, F_PRESET }, { "merc_pot", 0, 0, F_PRESET }, { "drop_light", 0, 0, F_PRESET }, { "map_mark", 0, 0, F_PRESET },
+    { "item_notes", 0, 0, F_PRESET | F_RESTART }, { "icloud", 1, 0, F_RESTART },
+    { "pot_pick", 0, 0, F_PRESET }, { "drop_haptic", 0, 0, F_PRESET }, { "gem_pick", 0, 0, F_PRESET }, { "store_btn", 0, 0, F_PRESET },
     { "fps_cap", 2, 4, 0 },               // 30, 40, 60, 120 (dm_fps_options.h); the file has the frames per second; "eco_fps=1" from before means 30
     { "q3d", 0, 0, F_INVERT },            // stored 0 = lowers the 3D resolution when the frame rate drops ("Dynamic Resolution" ticked), 1 = never
-    { "loot_filter", 1, 0, F_PRESET }, { "auto_buff", 1, 0, F_PRESET },
+    { "loot_filter", 0, 0, F_PRESET }, { "auto_buff", 0, 0, F_PRESET },
     { "touch_swap_above", 0, 2, 0 },      // 0 left of the portal button, 1 above the skills
     { "cam", 0, 3, 0 },                   // 0 original, 1 over the shoulder, 2 first person (dm_cam.c)
-    { "bright", 2, 3, 0 },                // 0 original, 1 up to 2x, 2 up to 4x (dm_bright.c reads it every frame)
+    { "bright", 0, 3, 0 },                // 0 original, 1 up to 2x, 2 up to 4x (dm_bright.c reads it every frame)
     { "scale3d", 1, 3, 0 },               // 0 = 60%, 1 = the platform's default (85% on Android), 2 = 100% (hle_oe.c)
-    { "boss_pct", 1, 0, F_PRESET },
-    { "inf_stamina", 1, 0, F_PRESET | F_RESTART },   // loader.c stamina_apply
-    { "free_ident", 1, 0, F_PRESET },     // dm_cursor.c
-    { "free_tp", 1, 0, F_PRESET },        // dm_freetp.c
-    { "free_respec", 1, 0, F_PRESET },    // dm_respec.c
-    { "town_wp", 1, 0, F_PRESET },        // dm_townwp.c
-    { "shop_refresh", 1, 0, F_PRESET },   // dm_shoprefresh.c
-    { "stash_sort", 1, 0, F_PRESET },     // dm_pouch.c
+    { "boss_pct", 0, 0, F_PRESET },
+    { "inf_stamina", 0, 0, F_PRESET | F_RESTART },   // loader.c stamina_apply
+    { "free_ident", 0, 0, F_PRESET },     // dm_cursor.c
+    { "free_tp", 0, 0, F_PRESET },        // dm_freetp.c
+    { "free_respec", 0, 0, F_PRESET },    // dm_respec.c
+    { "town_wp", 0, 0, F_PRESET },        // dm_townwp.c
+    { "shop_refresh", 0, 0, F_PRESET },   // dm_shoprefresh.c
+    { "stash_sort", 0, 0, F_PRESET },     // dm_pouch.c
+    { "endgame", 0, 0, F_PRESET },        // Greater Rift (dm_rift.c), Boss Rush (dm_bossrush.c), Elysium characters (dm_cursor.c), Kill Board (dm_kills.c)
+    { "quick_restart", 0, 0, F_PRESET },  // the pause menu's button: dm_extras_ui_pump below, dm_cursor.c
+    { "runeword", 0, 0, F_PRESET },       // the list of runewords an item can become (dm_runeword.c)
 };
 // The languages in the order of the page, as stored: 0 Chinese, 1 English, 2 Spanish, 4 Korean, 5 Portuguese (touch_layout.py _LANG_VALUES). 3 was Russian, which this fork no longer has:
 // a saved 3 is read as English, and the others keep their numbers because players' files have them
@@ -68,7 +74,7 @@ double front_display_refresh(char *name, size_t n);
 static int fps_ok(int v) { return v == FPS_30 || v == FPS_60 || (FPS_ALL && (v == FPS_40 || front_display_refresh(NULL, 0) >= 119)); }
 static int fps_now(int v) { return fps_ok(v) ? v : FPS_60; }
 #define PRESET NK           // the "Gameplay Preset" row: worked out from the other rows, never stored
-enum { PS_ALL, PS_NONE, PS_MIX, PS_N };
+enum { PS_NONE, PS_ALL, PS_MIX, PS_N };   // "Original", "Enhanced", "Custom": dmCustomPresetV<n>
 
 void dm_3d_scale_level_set(int level);
 void dm_cam_set_mode(int m);
@@ -85,6 +91,8 @@ static _Atomic int g_repaint;    // after Default / Discard: draw the page again
 static _Atomic int g_lang_explicit = -1, g_voice_explicit = -1, g_merc_explicit = -1;
 static int g_lang_test, g_voice_test;   // set by DM_TEST_LANG / DM_TEST_VOICE: not written back to the file
 
+static _Atomic int g_classic;   // the file has "classic=1": what it does not mention is off. Without that line it is from a time when the extras were on by default
+
 static int key_index(const char *k) { if (k) for (int i = 0; i < NK; i++) if (!strcmp(k, k_row[i].key)) return i; return -1; }
 static int lang_running(void) { int g = dm_lang_group(); return g == DM_LG_ZH ? 0 : g == DM_LG_ES || g == DM_LG_MX ? 2 : g == DM_LG_KO ? 4 : g == DM_LG_PT ? 5 : 1; }
 static int voice_running(void) { return lang_running() != 0; }
@@ -99,6 +107,12 @@ static int file_path(char *p, size_t n) {
     const char *c = dm_save_commitdir(); if (!c) c = getenv("DM_SAVE");   // the loader asks for stamina before the save is mounted; DM_SAVE is the same directory
     if (!c || !*c) return 0; snprintf(p, n, "%s/../sw_custom.txt", c); return 1; }
 
+// The defaults before the classic ones: for files without "classic=1", and for as long as it is not known where the settings are
+static int old_def(int i) { return k_row[i].flags & F_PRESET ? 1 : !strcmp(k_row[i].key, "bright") ? 2 : k_row[i].def; }
+// No settings file. Someone who has a character played with the extras on, and keeps them; everybody else starts with the classic game. 1 = classic, 0 = as before, -1 = the saves' place is not
+// known yet. The answer is written to the file at once, or the first character would change it. An import of saves into a new app writes "classic=1" first (SaveTransfer.java)
+static int first_start(void) { const char *c = dm_save_commitdir(); if (!c) c = getenv("DM_SAVE"); return !c || !*c ? -1 : !dm_has_character(c, 0); }
+
 // Hand a value to the parts that do not ask dm_custom_get by themselves
 static void apply_value(int i, int v) {
     const char *k = k_row[i].key;
@@ -106,30 +120,33 @@ static void apply_value(int i, int v) {
     else if (!strcmp(k, "q3d")) dm_3d_quality_mode_set(v);
     else if (!strcmp(k, "scale3d")) dm_3d_scale_level_set(v);
 }
+static void save(void);
 static void load_once(void) {
     if (atomic_load(&g_loaded)) return;
     char p[1100]; if (!file_path(p, sizeof p)) return;   // no directory yet: answer with the defaults for now
-    int v[NK], lang = -1, voice = -1, merc = -1, eco = 0, cap = 0; for (int i = 0; i < NK; i++) v[i] = k_row[i].def;
-    FILE *f = fopen(p, "r"); char ln[128];
+    int v[NK], lang = -1, voice = -1, merc = -1, eco = 0, cap = 0, classic = 0; for (int i = 0; i < NK; i++) v[i] = -1;
+    FILE *f = fopen(p, "r"); char ln[128]; int none = !f && errno == ENOENT; if (none && (classic = first_start()) < 0) return;
     while (f && fgets(ln, sizeof ln, f)) { char *eq = strchr(ln, '='); if (!eq) continue; *eq = 0; int x = atoi(eq + 1), i = key_index(ln);
-        if (!strcmp(ln, "merc_pot_v2")) merc = x != 0; else if (!strcmp(ln, "eco_fps")) eco = x != 0;
+        if (!strcmp(ln, "merc_pot_v2")) merc = x != 0; else if (!strcmp(ln, "eco_fps")) eco = x != 0; else if (!strcmp(ln, "classic")) classic = x != 0;
         if (i < 0) continue; if (is_fps(i)) x = dm_fps_index_parse(eq + 1); else if (!k_row[i].n) x = x != 0; else if (i == K_LANG && x == 3) x = 1; if (!valid(i, x)) continue;
         v[i] = x; if (is_fps(i)) cap = 1; if (i == K_LANG) lang = x; else if (i == K_VOICE) voice = x; }
     if (f) fclose(f);
+    for (int i = 0; i < NK; i++) if (v[i] < 0) v[i] = classic ? k_row[i].def : old_def(i);
     { const char *t = getenv("DM_TEST_LANG"); if (t && *t >= '0' && valid(K_LANG, *t - '0')) { lang = v[K_LANG] = *t - '0'; g_lang_test = 1; LOG("custom: DM_TEST_LANG=%d, not saved", lang); } }
     if (VOICE_ROW) { const char *t = getenv("DM_TEST_VOICE"); if (t && (*t == '0' || *t == '1')) { voice = v[1] = *t - '0'; g_voice_test = 1; LOG("custom: DM_TEST_VOICE=%d, not saved", voice); } }
     if (lang < 0) v[K_LANG] = lang_running();
     if (VOICE_ROW && voice < 0) v[1] = voice_running();
-    v[key_index("merc_pot")] = merc < 0 ? 1 : merc;
+    if (merc >= 0) v[key_index("merc_pot")] = merc; else if (!classic) v[key_index("merc_pot")] = 1;
     if (eco && !cap) v[key_index("fps_cap")] = FPS_30;
-    atomic_store(&g_lang_explicit, lang); atomic_store(&g_voice_explicit, voice); atomic_store(&g_merc_explicit, merc);
+    atomic_store(&g_lang_explicit, lang); atomic_store(&g_voice_explicit, voice); atomic_store(&g_merc_explicit, merc); atomic_store(&g_classic, classic);
     for (int i = 0; i < NK; i++) { atomic_store(&g_val[i], v[i]); atomic_store(&g_pend[i], -1); g_boot[i] = v[i]; apply_value(i, v[i]); }
-    if (!atomic_exchange(&g_loaded, 1)) { char s[640]; int n = 0; for (int i = 0; i < NK && n < (int)sizeof s; i++) n += snprintf(s + n, sizeof s - n, " %s=%d", k_row[i].key, v[i]);
-        LOG("custom: loaded %s%s%s:%s", p, f ? "" : " (no file, all defaults)", lang < 0 ? " (language never chosen)" : "", s); }
+    if (!atomic_exchange(&g_loaded, 1)) { char s[768]; int n = 0; for (int i = 0; i < NK && n < (int)sizeof s; i++) n += snprintf(s + n, sizeof s - n, " %s=%d", k_row[i].key, v[i]);
+        LOG("custom: loaded %s%s%s:%s", p, !none ? classic ? " (classic)" : "" : classic ? " (no file, no character: the classic game)" : " (no file, but a character: the extras stay on)", lang < 0 ? " (language never chosen)" : "", s);
+        if (none) save(); }
 }
 int dm_custom_get(const char *key) {
     load_once(); int i = key_index(key); if (i < 0) return 1;
-    return atomic_load(&g_loaded) ? atomic_load(&g_val[i]) : k_row[i].def;
+    return atomic_load(&g_loaded) ? atomic_load(&g_val[i]) : old_def(i);
 }
 int dm_custom_lang_explicit(void) { load_once(); return atomic_load(&g_loaded) ? atomic_load(&g_lang_explicit) : -1; }
 int dm_custom_voice_explicit(void) { load_once(); return atomic_load(&g_loaded) ? atomic_load(&g_voice_explicit) : -1; }
@@ -137,6 +154,7 @@ int dm_fps_setting(void) { return dm_fps_from_index(fps_now(dm_custom_get("fps_c
 static void save(void) {
     char p[1100], t[1120]; if (!file_path(p, sizeof p)) { LOG("【红】custom: no save directory, settings not saved"); return; }
     snprintf(t, sizeof t, "%s.tmp", p); FILE *f = fopen(t, "w"); int ok = f != NULL;
+    if (ok && atomic_load(&g_classic)) ok = fprintf(f, "classic=1\n") > 0;
     for (int i = 0; ok && i < NK; i++) {
         if (i == K_LANG && (atomic_load(&g_lang_explicit) < 0 || g_lang_test)) continue;
         if (i == K_VOICE && (atomic_load(&g_voice_explicit) < 0 || g_voice_test)) continue;
@@ -155,7 +173,7 @@ static int g_here[NK + 1];               // rows the page has
 static int g_mix[NK], g_mix_ok;          // the player's own mix of preset rows, kept while they look at the other presets
 static int preset_of(void) {             // rows the page does not have do not count: the player could not see why it is not "Original"
     int on = 0, off = 0; for (int i = 0; i < NK; i++) if (g_here[i] && k_row[i].flags & F_PRESET) { if (now(i)) on++; else off++; }
-    return !off ? PS_ALL : !on ? PS_NONE : PS_MIX; }
+    return !on ? PS_NONE : !off ? PS_ALL : PS_MIX; }
 static void remember_mix(void) { if (preset_of() == PS_MIX) { for (int i = 0; i < NK; i++) g_mix[i] = now(i); g_mix_ok = 1; } }
 static int shown(int i) { return i == PRESET ? preset_of() : is_fps(i) ? fps_now(now(i)) : to_shown(i, now(i)); }
 static int count_of(int i) { return i == PRESET ? PS_N : k_row[i].n; }
@@ -332,4 +350,20 @@ void dm_stamina_ui_pump(unsigned long long root) {
     static const char *const stamina[] = { "Divider06", "Divider07", "StaminaTitle", "MaxStamina", "CurrentStamina" }, *const life[] = { "Row07", "Divider08", "Divider09", "HPTitle", "MaxHP", "CurrentHP" };
     for (int i = 0; i < 5; i++) bring_back(find_w(page, stamina[i], 0));
     for (int i = 0; i < 6; i++) { uint64_t w = find_w(page, life[i], 0); if (w) move_to(w, RECT(w)[0], RECT(w)[1] + 106); }
+}
+
+// ---------- what "Quick Restart", "Deposit Button" and "Endgame Modes" add to the original pages ----------
+// The layouts have it FAR_RIGHT of its place (touch_layout.py _pause_no_help and _BLISS), so the classic game never shows it, not even for one frame. A page made anew starts from the layout
+void dm_extras_ui_pump(unsigned long long root) {
+    if (!root || !main_base()) return;
+    static const char *const menu[] = { "PauseLayoutGarden", "PauseLayout" }, *const extra[] = { "TouchRestart", "TouchPadStore" }, *const key[] = { "quick_restart", "store_btn" };
+    for (int k = 0; k < 4; k++) {
+        uint64_t p = dm_custom_get(key[k & 1]) ? dm_ui_top(root, menu[k >> 1]) : 0, r = p ? find_w(p, extra[k & 1], 0) : 0; if (!bring_back(r)) continue;
+        // Make room for it. The controller menu's cursor rests on "Options", so there the rows above "Quick Restart" move up and those below "Deposit" move down; the touch menu opens in the middle
+        int pad = find_w(p, "TouchPadDiff", 0) != 0, up = !pad ? 75 : k & 1 ? 0 : 125, down = !pad ? 75 : k & 1 ? 125 : 0, at = RECT(r)[1];
+        static const char *const row[] = { "Settings", "Exit", "LootFilter", "Chronicle", "MessageLog", "TouchPadDiff", "TouchPadDiffTxt" };   // "Options" lies between the two: one of them never moves the other
+        for (int i = 0; i < 7; i++) { uint64_t w = find_w(p, row[i], 0); if (w) move_to(w, RECT(w)[0], RECT(w)[1] + (RECT(w)[1] < at + !(k & 1) ? -up : down)); } }
+    uint64_t mode = dm_custom_get("endgame") ? dm_ui_top(root, "CharacterOptionsPanel") : 0;   // creating a character: the Elysium row
+    static const char *const elysium[] = { "TouchBliss", "TouchBlissTitle", "TouchBlissDesc", "TouchBlissKey" };
+    if (mode && bring_back(find_w(mode, elysium[0], 0))) for (int i = 1; i < 4; i++) bring_back(find_w(mode, elysium[i], 0));
 }

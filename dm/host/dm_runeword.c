@@ -32,6 +32,7 @@
 #include "dm_input.h"
 #include "dm_cursor_item.h"
 #include "dm_textbox_core.h"
+#include "dm_custom.h"
 #include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -559,7 +560,7 @@ static void job_pump(uint8_t *b) {
 // ---------- 对外 ----------
 // ---------- Public ----------
 int dm_runeword_long_press(const dm_cursor_item_info *ci) {   // 长按物品分支调：是匹配底材就打开清单，返回 1 | Called from the long-press-item branch: if it is a matching base item, open the list and return 1
-    uint8_t *b = rb(); if (!b || !ci || g_job.st) return 0;
+    uint8_t *b = rb(); if (!b || !ci || g_job.st || !dm_custom_get("runeword")) return 0;
     if (ci->container != DM_ITEM_AT_INVENTORY && ci->container != DM_ITEM_AT_STASH && ci->container != DM_ITEM_AT_EQUIP) return 0;   // 身上穿着的也算（原版能往身上的装备镶） | Equipped items count too (the original game can socket into equipped gear)
     uint64_t it = unit_item(b, ci->id); if (!it || *(uint32_t *)(it + 0xc) > 1) return 0;
     if (!build_list(b, it)) return 0;

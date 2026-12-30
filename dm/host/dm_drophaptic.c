@@ -10,7 +10,7 @@
 //   · 分档：符文价值按 maxroll「Rune Value」（Ber / Jah / Sur / Lo 很高，Ohm 高）与 Blizzard 论坛社群换算表（以 Ist 计：Vex 3、Ohm 6–7、Lo 12、Sur 16–18、Ber 32、Jah ≈ Ber、Cham 5、Zod 9）
 //   · 其余档位是按上面两者合并：地上一律看不出是哪一件暗金（未鉴定），暗金整体放中档；「热门暗金」细分要读暗金表序号，留作以后加
 // 物品读法同 dm_dropfilter.c：码 main+0x570260、类型（含父类型）main+0x574bc0、品质 = 数据块 +0、属性 main+0x5b9290（194 = 孔数）。
-// High-value drop haptics: vibrate only when a high-value item drops, with tiers tied to the high-value items of the filter sharing sites; critical hits and drinking potions do not vibrate. Custom page switch drop_haptic, on by default.
+// High-value drop haptics: vibrate only when a high-value item drops, with tiers tied to the high-value items of the filter sharing sites; critical hits and drinking potions do not vibrate. Custom page switch drop_haptic, off by default.
 // Timing: the moment the item lands -- the drop sound cut svc #0x88 (dm_dropfilter.c, the original game's landing call site 0x468f2c, item mode 5) calls dm_drop_haptic_land for every item that lands.
 //   Anything dropped by monsters / chests counts as a drop; picking up, trading and the Horadric Cube do not land and never get here; the player throwing an item from hand onto the ground (packet 0x17) does not go through this call site either (measured with the iOS app on Mac: throwing Ber did not trigger it).
 // The front end (front_ios.m) calls dm_drop_haptic_take() every frame to take the highest pending tier: 1 heavy / 2 medium / 3 light -> UIImpactFeedbackGenerator Heavy / Medium / Light.

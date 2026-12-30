@@ -28,7 +28,7 @@ The port removed the original's hover descriptions because touch has no hover an
 7. Controller, D-pad and left stick alike: up/down moves, left/right changes a value, A ticks or steps, holding repeats. The glow sits on the control, as on the other tabs.
 8. A row that can do nothing is not shown: Skill Set Switch on a controller, Item Notes outside Chinese and Spanish.
 9. Gameplay Preset switches every row of the first three sections plus Automap Markers and Enemy Health Percentage. Changing one row makes it Custom; the player's own mix is kept while they look at the other presets. It follows the game's Graphic Presets.
-10. Defaults stay as today, and saved choices carry over.
+10. New players start with the original game, every extra off; before 2026-12-30 it was the other way round. Players who already have the app keep what they had ([plan](../plans/classic-by-default.md)).
 
 ## How it was built
 
@@ -47,6 +47,9 @@ The port removed the original's hover descriptions because touch has no hover an
 | Start Near Waypoint | You arrive where the original puts you |
 | Vendor Restock Button | The button is gone; leave and come back, as in the original |
 | Auto-Sort Gems and Runes | They stay in the inventory until you move them |
+| Endgame Modes | No gates in Harrogath after Baal, no Elysium choice for a new character, three tabs in the Chronicle, no message after a boss. Kills are still counted. Off from the next game on |
+| Quick Restart Button | The button is gone from the pause menu |
+| Runeword Helper | Holding a socketed item shows what the original shows |
 
 ## Checked, and still to check
 
@@ -63,4 +66,4 @@ To do on the Thor and the Duo:
 
 ## Not switchable
 
-The wider stash, extra pages, Pouch and Chronicle stash hold items the original has no place for. Greater Rift, Boss Rush, Elysium mode, Kill Board and Quick Restart do nothing unless used.
+The wider stash, extra pages, Pouch and Chronicle stash hold items the original has no place for. Greater Rift, Boss Rush, Elysium mode, Kill Board, Quick Restart and the runeword list have switches since 2026-12-30. Every extra, with its author: [FEATURES.md](../FEATURES.md).

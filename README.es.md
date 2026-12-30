@@ -104,6 +104,8 @@ Conecta un mando y pulsa cualquier botón: la interfaz cambia a la distribución
 
 ## Nuevas formas de jugar, sobre la base del original
 
+> **En esta versión, el juego clásico va primero.** Un jugador nuevo empieza con las reglas originales, y los modos de fin de juego y las ayudas que se describen abajo están desactivados. Actívalos en Opciones → Extras, uno a uno o todos a la vez con el preajuste de juego MEJORADO. Solo el alijo ampliado está siempre. [Todos los extras y quién los creó (en inglés)](docs/fork/FEATURES.md)
+
 Terminar el juego original es solo el principio. Sin tocar las reglas originales, añadimos todo un conjunto de contenido de fin de juego que te mantiene farmeando.
 
 ### Greater Rift
