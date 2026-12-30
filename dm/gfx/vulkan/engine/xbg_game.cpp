@@ -3856,8 +3856,14 @@ void draw(int prim,int first,int count,const p_draw_idx *indexed,uint32_t instan
         if(y1>int64_t(p.height))y1=p.height;if(y1<y0)y1=y0;sc.offset.y=int32_t(y0);sc.extent.height=uint32_t(y1-y0);}
     if(!bc.has_sc || memcmp(&bc.sc,&sc,sizeof sc)){vkCmdSetScissor(c.command,0,1,&sc);bc.sc=sc;bc.has_sc=true;}else ++binds_skipped;
     if(use_fast_vb){
+        // Changed bindings next to each other go into one call (from upstream pull request 360). A/B target vbbatch: one call per binding, as before
+        VkBuffer run_vb[16];VkDeviceSize run_off[16];uint32_t run_first=0,run_n=0;const bool batch=!ab_off("vbbatch");
+        auto flush=[&]{if(run_n)vkCmdBindVertexBuffers(c.command,run_first,run_n,run_vb,run_off);run_n=0;};
         for(uint32_t i=0;i<fast_vb_n;i++){const auto &b=fast_vbs[i];if(bc.vb[b.binding]==b.buffer && bc.vbo[b.binding]==b.offset){++binds_skipped;continue;}
-            vkCmdBindVertexBuffers(c.command,b.binding,1,&b.buffer,&b.offset);bc.vb[b.binding]=b.buffer;bc.vbo[b.binding]=b.offset;}
+            if(run_n && (!batch || b.binding!=run_first+run_n))flush();
+            if(!run_n)run_first=b.binding;
+            run_vb[run_n]=b.buffer;run_off[run_n++]=b.offset;bc.vb[b.binding]=b.buffer;bc.vbo[b.binding]=b.offset;}
+        flush();
     }else{
         for(auto &b:vertex_buffers){VkDeviceSize off=b.second->offset;if(b.first<16 && bc.vb[b.first]==b.second->buffer && bc.vbo[b.first]==off){++binds_skipped;continue;}
             vkCmdBindVertexBuffers(c.command,b.first,1,&b.second->buffer,&off);if(b.first<16){bc.vb[b.first]=b.second->buffer;bc.vbo[b.first]=off;}}
