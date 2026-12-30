@@ -65,41 +65,113 @@ dmBlissDesc	暗金 ×5、套装 ×3、符文 ×5；Boss 永远按首次击败掉
 dmRwHint	先移到个人仓库或背包	Move out of shared stash first	Sácalo antes del alijo compartido	Sácalo antes del Arcón compartido	Mova para fora do baú compartilhado primeiro	Сначала выньте из общего тайника	먼저 공유 창고에서 꺼내세요	符文之语清单：底材在共享仓库时的灰字
 dmRwGo	一键合成	Craft	Crear		Criar	Создать	합성	符文之语清单每行 / 详情页的合成按钮
 dmPauseShareLog	分享诊断日志	Share Diagnostics	Compartir diagnóstico		Compartilhar diagnóstico	Поделиться диагностикой	진단 로그 공유	暂停菜单按钮
-dmCustomAutoMana	自动喝药（生命 <50%、法力 <30%）	Auto-drink (Life 50%, Mana 30%)	Beber auto. (Vida 50%, Maná 30%)		Beber automático (Vida 50%, Mana 30%)	Автозелье (жизнь <50%, мана <30%)	자동 물약 (생명 <50%, 마나 <30%)	自定义页开关（touch_layout.py _CUSTOM_ROWS；中英行数必须相同）
-dmCustomMercPot	佣兵自动喂药（生命 <50%，多耗药）	Auto-feed Merc at Life <50%	Curar mercenario si vida <50%		Alimentar mercenário com Vida <50%	Зелье наёмнику при жизни <50%	용병 자동 물약 (생명 <50%)	自定义页开关
-dmCustomDropLight	高价值掉落光柱	Light beam on valuable drops	Haz de luz en botín valioso		Feixe de luz em itens valiosos	Луч света на ценных дропах	고가치 드롭 광기둥	自定义页开关
-dmCustomMapMark	小地图标注出入口、小站与任务终点	Automap: exits, waypoints, quests	Mapa: salidas, transportadores, búsquedas	Automapa: salidas, traslocadores, gestas	Mapa automático: saídas, marcos de senda, missões	Карта: выходы, точки пути, квесты	자동맵: 출구, 웨이포인트, 퀘스트	自定义页开关；英文用原版词 keybinds[CfgAutoMap]「Automap」、objects[Waypoint]
-dmCustomItemNotes	物品注释与旧译名（重启后生效）	Item notes (Chinese/Spanish only, restart)	Notas de objetos (reinicia)		Notas de itens (somente chinês/espanhol, reinicie)	Пометки к предметам (кит./исп., рестарт)	아이템 주석 (중/스페인어, 재시작)	自定义页开关（英文下注释不显示）
-dmCustomIcloud	iCloud 同步存档（重启后生效）	iCloud save sync (after restart)	Sincronía iCloud (tras reiniciar)		Sincronização do iCloud (após reiniciar)	Синхронизация iCloud (рестарт)	iCloud 저장 동기화 (재시작 후)	自定义页开关
-dmCustomPotPick	腰带有空位时自动拾取能放进去的药水	Auto-pick potions into belt	Recoger pociones al cinturón	Recolectar pociones al cinturón	Recolher poções para o cinto automaticamente	Зелья в пояс автоматически	벨트에 물약 자동 줍기	自定义页开关
-dmCustomDropHaptic	高价值物品掉落时震动	Vibrate on valuable drops	Vibrar con botín valioso		Vibrar em itens valiosos	Вибрация на ценных дропах	고가치 드롭 시 진동	自定义页开关
-dmCustomGemPick	符文与宝石自动拾取（直接进高级仓库）	Auto-stash runes & gems	Runas y gemas al alijo	Runas y gemas al Arcón	Guardar runas e gemas automaticamente no baú	Руны и камни в хранилище	룬·보석 자동 창고 보관	自定义页开关
-dmCustomStoreBtn	背包「存放」按钮	Inventory Deposit button	Botón Depositar en inventario		Botão Depositar no inventário	Кнопка «Внести» в инвентаре	가방 '보관' 버튼	自定义页开关
-dmCustomBossPct	敌人血条百分比	Enemy health percentage	Porcentaje de vida enemiga		Porcentagem de vida do inimigo	Процент здоровья врага	적 체력 퍼센트	自定义页开关（dm_cursor.c ui_boss_pct_pump，#237）
-dmCustomEcoFps	省电模式（30 帧）	Power saver (30 fps)	Modo ahorro (30 fps)		Economia de energia (30 fps)	Экономия (30 fps)	절전 모드 (30 fps)	自定义页开关
-dmCustomQ3dSmooth	流畅优先	Smoothness first	Fluidez primero		Priorizar fluidez	Плавность важнее	부드러움 우선	自定义页「3D 画质」单选的第一项（缺省；dm_custom.c 键 q3d=0）
-dmCustomQ3dSmoothHint	掉帧时自动降低 3D 画面清晰度	Lowers 3D resolution when frames drop	Baja la resolución 3D si caen los fotogramas		Reduz a resolução 3D quando os quadros caem	Снижает 3D-разрешение при просадке FPS	프레임 하락 시 3D 해상도 자동 낮춤	流畅优先下面的说明小字
-dmCustomQ3dQuality	画质优先	Quality first	Calidad primero		Priorizar qualidade	Качество важнее	화질 우선	自定义页「3D 画质」单选的第二项（q3d=1）
-dmCustomQ3dQualityHint	始终保持设定的 3D 清晰度	Always keeps the set 3D resolution	Mantiene siempre la resolución 3D elegida		Mantém sempre a resolução 3D definida	Всегда держит заданное 3D-разрешение	설정한 3D 해상도 항상 유지	画质优先下面的说明小字
-dmCustomLootFilter	掉落过滤（噩梦起自动隐藏杂物）	Loot Filter (auto, Nightmare+)	Filtro de botín (auto, Pesadilla+)		Filtro de saque (auto, Pesadelo+)	Фильтр лута (авто, Кошмар+)	루트 필터 (악몽부터 자동)	自定义页开关；Loot Filter 是原版过滤器的英文名
-dmCustomAutoBuff	自动补上增益技能（站着不动时）	Auto-recast buffs when idle	Renovar mejoras al estar quieto		Reaplicar bônus automaticamente quando parado	Автоперекаст бафов в покое	대기 중 버프 자동 재시전	自定义页开关
-dmCustomLang	语言	Language	Idioma		Idioma	Язык	언어	自定义页语言那一行的标签：每种界面写自己语言的一个词（四个选项一排放不下两个词）
-dmCustomLangZh	中文	中文	中文		中文	中文	中文	语言行的选项一（两种界面都写「中文」，同上用全球字体）
-dmCustomLangEnOpt	English	English	English		English	English	English	语言行的选项二
-dmCustomLangEsOpt	Español	Español	Español		Español	Español	Español	语言行的选项三（各语言都写「Español」，同上用全球字体）
-dmCustomLangRuOpt	Русский	Русский	Русский		Русский	Русский	Русский	语言行的选项四（各语言都写「Русский」，用全球字体 BlizzardGlobal，同上面三个选项）
-dmCustomLangKoOpt	한국어	한국어	한국어		한국어	한국어	한국어	语言行的选项五（各语言都写「한국어」，用全球字体 BlizzardGlobal，同上面四个选项）
-dmCustomLangPtOpt	Português	Português	Português		Português	Português	Português	语言行的选项六（各语言都写「Português」，用全球字体 BlizzardGlobal，同上面五个选项；#224 加葡语时漏了这一行，界面显示「丢失字符串」，#235）
-dmCustomLangHintZh	点「应用」，然后把 App 关掉重开	点「应用」，然后把 App 关掉重开	点「应用」，然后把 App 关掉重开		点「应用」，然后把 App 关掉重开	点「应用」，然后把 App 关掉重开	点「应用」，然后把 App 关掉重开	语言行选了「中文」而当前不是中文界面时显示在这一行下半（提示用选中的那种语言写；两种界面同文，全球字体）
-dmCustomLangHintEn	Tap Apply, then close and reopen the app	Tap Apply, then close and reopen the app	Tap Apply, then close and reopen the app		Tap Apply, then close and reopen the app	Tap Apply, then close and reopen the app	Tap Apply, then close and reopen the app	语言行选了 English 而当前不是英文界面时显示
-dmCustomLangHintEs	Toca Aplicar y luego cierra y vuelve a abrir la app	Toca Aplicar y luego cierra y vuelve a abrir la app	Toca Aplicar y luego cierra y vuelve a abrir la app		Toca Aplicar y luego cierra y vuelve a abrir la app	Toca Aplicar y luego cierra y vuelve a abrir la app	Toca Aplicar y luego cierra y vuelve a abrir la app	语言行选了 Español 而当前不是西语界面时显示在这一行下半（提示用选中的那种语言写）
-dmCustomLangHintRu	Нажми «Применить» и перезапусти игру	Нажми «Применить» и перезапусти игру	Нажми «Применить» и перезапусти игру		Нажми «Применить» и перезапусти игру	Нажми «Применить» и перезапусти игру	Нажми «Применить» и перезапусти игру	语言行选了 Русский 而当前不是俄语界面时显示在这一行下半（提示用选中的那种语言写）
-dmCustomLangHintKo	'적용'을 누른 뒤 앱을 종료하고 다시 여세요	'적용'을 누른 뒤 앱을 종료하고 다시 여세요	'적용'을 누른 뒤 앱을 종료하고 다시 여세요		'적용'을 누른 뒤 앱을 종료하고 다시 여세요	'적용'을 누른 뒤 앱을 종료하고 다시 여세요	'적용'을 누른 뒤 앱을 종료하고 다시 여세요	语言行选了 한국어 而当前不是韩语界面时显示在这一行（各语言都写韩语原句，全球字体）
-dmCustomLangHintPt	Toque em Aplicar e depois feche e reabra o app	Toque em Aplicar e depois feche e reabra o app	Toque em Aplicar e depois feche e reabra o app		Toque em Aplicar e depois feche e reabra o app	Toque em Aplicar e depois feche e reabra o app	Toque em Aplicar e depois feche e reabra o app	语言行选了「Português」而当前不是葡语界面时显示在这（同上面五句；#224 漏了这一行，#235）
-dmCustomVoiceZh	中文配音	Chinese voice	Voz en chino		Voz em chinês	Китайская озвучка	중국어 음성	自定义页「配音」单选第一项（voice=0；只在编进过场解码 MOVIE_FFMPEG=1 的包里有）
-dmCustomVoiceZhHint	对话与过场使用中文语音；下次启动生效	Chinese dialogue and cutscenes; applies after restart	Diálogos y escenas en chino; se aplica al reiniciar		Diálogos e cenas em chinês; aplica após reiniciar	Китайские диалоги и ролики; после перезапуска	대화와 시네마틱에 중국어 음성; 재시작 후 적용	中文配音下面的说明小字
-dmCustomVoiceEn	English voice	English voice	Voz en inglés		Voz em inglês	Английская озвучка	영어 음성	自定义页「配音」单选第二项（voice=1）
-dmCustomVoiceEnHint	对话与过场使用英文语音；下次启动生效	English dialogue and cutscenes; applies after restart	Diálogos y escenas en inglés; se aplica al reiniciar		Diálogos e cenas em inglês; aplica após reiniciar	Английские диалоги и ролики; после перезапуска	대화와 시네마틱에 영어 음성; 재시작 후 적용	英文配音下面的说明小字
+dmCustomSecRules	游戏规则	Game Rules	Reglas del juego		Regras do jogo	Правила игры	게임 규칙	Custom page, section title
+dmCustomSecAuto	自动化	Automation	Automatización		Automação	Автоматизация	자동화	Custom page, section title
+dmCustomSecLoot	战利品	Loot	Botín		Saque	Добыча	전리품	Custom page, section title
+dmCustomSecUi	用户界面	User Interface	Interfaz de usuario		Interface do usuário	Интерфейс	사용자 인터페이스	Custom page, section title
+dmCustomSecGfx	图像	Graphics	Gráficos		Gráficos	Графика	그래픽	Custom page, section title
+dmCustomSecLang	语言	Language	Idioma		Idioma	Язык	언어	Custom page, section title
+dmCustomRestart	重启游戏后生效。	Takes effect after you restart the game.	Se aplicará cuando reinicies el juego.		Terá efeito após reiniciar o jogo.	Вступит в силу после перезапуска игры.	게임을 다시 시작하면 적용됩니다.	Custom page, line under the row name (orange, after a change that needs a restart)
+dmCustomPreset	玩法预设	Gameplay Preset	Preajuste de juego	Preajuste de jugabilidad	Predefinição de jogo	Набор правил	게임플레이 사전 설정	Custom page, row name
+dmCustomPresetV0	增强	ENHANCED	MEJORADO		APRIMORADO	РАСШИРЕННЫЙ	향상	Custom page, value between the arrows
+dmCustomPresetD0	所有规则改动和辅助功能均已开启。	All rule changes and helpers are on.	Todos los cambios y ayudas activados.		Todas as mudanças e ajudas ativadas.	Все изменения и помощники включены.	모든 규칙 변경과 도우미가 켜져 있습니다.	Custom page, line under the row name
+dmCustomPresetV1	原版	ORIGINAL	ORIGINAL		ORIGINAL	ОРИГИНАЛ	원작	Custom page, value between the arrows
+dmCustomPresetD1	所有规则改动和辅助功能均已关闭。	All rule changes and helpers are off.	Todos los cambios y ayudas desactivados.		Todas as mudanças e ajudas desativadas.	Все изменения и помощники выключены.	모든 규칙 변경과 도우미가 꺼져 있습니다.	Custom page, line under the row name
+dmCustomPresetV2	自定义	CUSTOM	PERSONALIZADO		PERSONALIZADO	СВОЙ	사용자 지정	Custom page, value between the arrows
+dmCustomPresetD2	你自己搭配的规则改动和辅助功能。	Your own mix of rule changes and helpers.	Tu propia combinación de cambios y ayudas.		Sua combinação de mudanças e ajudas.	Ваш собственный набор правил и помощников.	직접 조합한 규칙 변경과 도우미입니다.	Custom page, line under the row name
+dmCustomInfStamina	无限耐力	Unlimited Stamina	Aguante ilimitado	Vigor ilimitado	Vigor ilimitado	Бесконечная выносливость	무제한 지구력	Custom page, row name
+dmCustomInfStaminaDesc	跑步不消耗耐力（需要重启）。	Running never drains stamina (restart required).	Correr no gasta aguante (requiere reiniciar).	Correr no consume vigor (requiere reiniciar).	Correr não consome vigor (requer reinício).	Бег не тратит выносливость (нужен перезапуск).	달려도 지구력이 줄지 않습니다(재시작 필요).	Custom page, line under the row name
+dmCustomFreeIdent	免费鉴定	Free Identify	Identificación gratuita		Identificação gratuita	Бесплатное распознание	무료 감별	Custom page, row name
+dmCustomFreeIdentDesc	无需卷轴或书即可鉴定物品。	Identify items without a scroll or tome.	Identifica objetos sin pergamino ni tomo.		Identifica itens sem pergaminho nem tomo.	Распознание предметов без свитка и фолианта.	두루마리나 고서 없이 아이템을 감별합니다.	Custom page, line under the row name
+dmCustomFreeTp	免费城镇传送门	Free Town Portal	Portal de la ciudad gratuito	Portal al poblado gratuito	Portal da Cidade gratuito	Бесплатный портал в город	무료 마을 차원문	Custom page, row name
+dmCustomFreeTpDesc	无需卷轴或书即可打开城镇传送门。	Open a town portal without a scroll or tome.	Abre un portal a la ciudad sin pergamino ni tomo.	Abre un portal al poblado sin pergamino ni tomo.	Abre um Portal da Cidade sem pergaminho nem tomo.	Портал в город без свитка и фолианта.	두루마리나 고서 없이 마을 차원문을 엽니다.	Custom page, line under the row name
+dmCustomFreeRespec	无限洗点	Unlimited Respecs	Reasignaciones ilimitadas		Redistribuições ilimitadas	Сброс без ограничений	무제한 초기화	Custom page, row name
+dmCustomFreeRespecDesc	阿卡拉可以不限次数重置属性和技能。	Akara resets stats and skills as often as you like.	Akara restablece atributos y habilidades sin límite.		Akara redefine atributos e habilidades sem limite.	Акара сбрасывает характеристики и навыки сколько угодно.	아카라가 능력치와 기술을 제한 없이 초기화합니다.	Custom page, line under the row name
+dmCustomTownWp	出生在传送点旁	Start Near Waypoint	Empezar junto al transportador	Empezar junto al traslocador	Começar perto do marco de senda	Начало у путевого камня	순간이동진 옆에서 시작	Custom page, row name
+dmCustomTownWpDesc	每次进入游戏都出现在城镇传送点旁。	Start each game beside the town's waypoint.	Cada partida empieza junto al transportador.	Cada partida empieza junto al traslocador.	Cada jogo começa ao lado do marco de senda.	Каждая игра начинается у путевого камня в городе.	게임을 마을 순간이동진 옆에서 시작합니다.	Custom page, line under the row name
+dmCustomShopRefresh	商人「刷新货架」按钮	Vendor Restock Button	Botón de reponer género	Botón de reabastecer	Botão de reabastecer	Кнопка обновления товаров	상인 재입고 버튼	Custom page, row name
+dmCustomShopRefreshDesc	不离开商店即可刷新商人的货物。	Refresh a vendor's stock without leaving the shop.	Renueva el género del vendedor sin salir de la tienda.	Renueva la mercancía sin salir de la tienda.	Renova o estoque do comerciante sem sair da loja.	Новые товары у торговца без выхода из лавки.	상점을 나가지 않고 상인의 물품을 새로 고칩니다.	Custom page, line under the row name
+dmCustomAutoMana	自动喝药水	Auto-Drink Potions	Pociones automáticas		Poções automáticas	Автоприем зелий	물약 자동 사용	Custom page, row name
+dmCustomAutoManaDesc	生命低于 50% 喝治疗药水，法力低于 30% 喝法力药水。	Drinks healing potions below 50% Life and mana below 30%.	Usa pociones con menos del 50% de vida o 30% de maná.		Usa poções com menos de 50% de vida ou 30% de mana.	Пьет зелья при здоровье ниже 50% или мане ниже 30%.	생명력 50% 또는 마나 30% 미만일 때 물약을 마십니다.	Custom page, line under the row name
+dmCustomMercPot	佣兵自动喝药	Auto-Heal Mercenary	Curación del mercenario		Cura do mercenário	Автолечение наемника	용병 자동 치유	Custom page, row name
+dmCustomMercPotDesc	佣兵生命低于 50% 时喂治疗药水。	Gives your mercenary healing potions below 50% Life.	Cura al mercenario con menos del 50% de vida.		Cura o mercenário com menos de 50% de vida.	Дает наемнику зелья при здоровье ниже 50%.	용병 생명력이 50% 미만이면 치유 물약을 줍니다.	Custom page, line under the row name
+dmCustomPotPick	自动补满腰带	Auto-Fill Belt	Llenar el cinturón		Encher o cinto	Автозаполнение пояса	허리띠 자동 채우기	Custom page, row name
+dmCustomPotPickDesc	从地面和背包补充腰带里的药水。	Refills your belt from the ground and your inventory.	Rellena el cinturón desde el suelo y el inventario.		Reabastece o cinto com poções do chão e do inventário.	Пополняет пояс зельями с земли и из инвентаря.	바닥과 소지품의 물약으로 허리띠를 채웁니다.	Custom page, line under the row name
+dmCustomGemPick	自动拾取宝石和符文	Auto-Pickup Gems and Runes	Recoger gemas y runas		Coletar gemas e runas	Автосбор камней и рун	보석과 룬 자동 획득	Custom page, row name
+dmCustomGemPickDesc	把所有宝石和「科」及以下的符文收进百宝囊。	Collects all gems, and runes up to Ko, in your Pouch.	Guarda en el Zurrón las gemas y las runas hasta Ko.		Guarda na Bolsa as gemas e as runas até Ko.	Собирает в Сумку все камни и руны до Ко.	모든 보석과 '코' 이하의 룬을 주머니에 담습니다.	Custom page, line under the row name
+dmCustomStashSort	自动整理宝石和符文	Auto-Sort Gems and Runes	Ordenar gemas y runas		Organizar gemas e runas	Автосортировка камней и рун	보석과 룬 자동 정리	Custom page, row name
+dmCustomStashSortDesc	把宝石、符文和材料移到珍宝匣。	Moves gems, runes, and materials to the Trove tab.	Mueve gemas, runas y materiales a la pestaña Tesoro.		Move gemas, runas e materiais para a aba Tesouro.	Переносит камни, руны и материалы в «Копилку».	보석, 룬, 재료를 보물함 탭으로 옮깁니다.	Custom page, line under the row name
+dmCustomAutoBuff	自动续增益技能	Auto-Recast Buffs	Renovar mejoras		Renovar bônus	Автообновление усилений	강화 효과 자동 재시전	Custom page, row name
+dmCustomAutoBuffDesc	站定不动时重新施放已失效的增益技能。	Renews expired buffs when you stand still.	Renueva las mejoras agotadas al quedarte quieto.		Renova bônus expirados quando você fica parado.	Обновляет истекшие усиления, пока вы стоите.	가만히 서 있으면 끝난 강화 효과를 다시 시전합니다.	Custom page, line under the row name
+dmCustomLootFilter	自动过滤战利品	Auto-Filter Loot	Filtro de botín automático		Filtro de saque automático	Автофильтр добычи	전리품 자동 필터	Custom page, row name
+dmCustomLootFilterDesc	噩梦难度隐藏普通掉落，地狱难度隐藏更多。	Hides common drops in Nightmare, and more in Hell.	Oculta el botín común en Pesadilla y más en Infierno.		Oculta itens comuns no Pesadelo e mais no Tormento.	Скрывает обычную добычу в Кошмаре, а в Аду еще больше.	악몽에서 일반 전리품을 숨기고 지옥에서는 더 숨깁니다.	Custom page, line under the row name
+dmCustomDropLight	战利品光柱	Loot Light Beams	Haces de luz del botín		Feixes de luz no saque	Лучи света над добычей	전리품 빛기둥	Custom page, row name
+dmCustomDropLightDesc	用光柱和声音标出高价值掉落。	Marks valuable drops with a light beam and a sound.	Marca el botín valioso con un haz de luz y un sonido.		Marca itens valiosos com um feixe de luz e um som.	Отмечает ценную добычу лучом света и звуком.	가치 있는 전리품을 빛기둥과 소리로 알려 줍니다.	Custom page, line under the row name
+dmCustomDropHaptic	战利品震动	Loot Vibration	Vibración de botín		Vibração de saque	Вибрация при добыче	전리품 진동	Custom page, row name
+dmCustomDropHapticDesc	高价值物品掉落时震动。	Vibrates when a valuable item drops.	Vibra cuando cae un objeto valioso.		Vibra quando um item valioso cai.	Вибрация, когда выпадает ценный предмет.	가치 있는 아이템이 떨어지면 진동합니다.	Custom page, line under the row name
+dmCustomStoreBtn	「存放」按钮	Deposit Button	Botón Depositar		Botão Depositar	Кнопка «Внести»	보관 버튼	Custom page, row name
+dmCustomStoreBtnDesc	一键存放宝石、符文、暗金和套装物品。	Stores gems, runes, uniques, and sets in one step.	Guarda gemas, runas, únicos y conjuntos de una vez.		Guarda gemas, runas, únicos e conjuntos de uma vez.	Убирает камни, руны, уникальные и комплекты сразу.	보석, 룬, 유니크, 세트를 한 번에 보관합니다.	Custom page, line under the row name
+dmCustomItemNotes	物品注释	Item Notes	Notas de objetos		Notas de itens	Пометки к предметам	아이템 주석	Custom page, row name
+dmCustomItemNotesDesc	为物品添加注释和旧译名（需要重启）。	Adds notes and classic names to items (restart required).	Añade notas y nombres clásicos (requiere reiniciar).	Agrega notas y nombres clásicos (requiere reiniciar).	Adiciona notas e nomes clássicos (requer reinício).	Пометки и старые названия (нужен перезапуск).	아이템에 주석과 옛 이름을 추가합니다(재시작 필요).	Custom page, line under the row name
+dmCustomMapMark	透视地图标记	Automap Markers	Marcas en el mapa	Marcas en el Automapa	Marcadores no mapa	Отметки на карте	자동 지도 표시	Custom page, row name
+dmCustomMapMarkDesc	在透视地图上标出出口、传送点和任务目标。	Marks exits, waypoints, and quest goals on the automap.	Marca salidas, transportadores y objetivos de misión.	Marca salidas, traslocadores y objetivos de misión.	Marca saídas, marcos de senda e objetivos de missão.	Отмечает выходы, путевые камни и цели заданий.	출구, 순간이동진, 퀘스트 목표를 지도에 표시합니다.	Custom page, line under the row name
+dmCustomBossPct	敌人生命百分比	Enemy Health Percentage	Porcentaje de vida enemiga		Porcentagem de vida inimiga	Здоровье врагов в процентах	적 생명력 백분율	Custom page, row name
+dmCustomBossPctDesc	在血条旁用数字显示剩余生命。	Shows remaining Life as a number beside the health bar.	Muestra la vida restante junto a la barra de vida.		Mostra a vida restante ao lado da barra de vida.	Показывает остаток здоровья числом у полосы.	남은 생명력을 생명력 바 옆에 숫자로 표시합니다.	Custom page, line under the row name
+dmCustomIcloud	iCloud 同步存档	iCloud Save Sync	Partidas en iCloud		Jogos salvos no iCloud	Сохранения в iCloud	iCloud 저장 동기화	Custom page, row name (iOS only)
+dmCustomIcloudDesc	把存档保存到 iCloud（需要重启）。	Keeps your saves in iCloud (restart required).	Guarda las partidas en iCloud (requiere reiniciar).		Mantém os jogos salvos no iCloud (requer reinício).	Хранит сохранения в iCloud (нужен перезапуск).	저장 데이터를 iCloud에 보관합니다(재시작 필요).	Custom page, line under the row name (iOS only)
+dmCustomTouchSwapAbove	技能组切换键	Skill Set Switch	Cambio de habilidades		Troca de habilidades	Смена набора навыков	기술 세트 전환	Custom page, row name
+dmCustomTouchSwapAboveV0	传送门旁	NEAR PORTAL	PORTAL		PORTAL	У ПОРТАЛА	차원문 옆	Custom page, value between the arrows
+dmCustomTouchSwapAboveD0	位于传送门按钮左侧。	Sits to the left of the portal button.	A la izquierda del botón del portal.		À esquerda do botão do portal.	Слева от кнопки портала.	차원문 버튼 왼쪽에 있습니다.	Custom page, line under the row name
+dmCustomTouchSwapAboveV1	技能上方	ABOVE SKILLS	HABILIDADES		HABILIDADES	НАД НАВЫКАМИ	기술 위	Custom page, value between the arrows
+dmCustomTouchSwapAboveD1	位于技能按钮上方。	Sits above your skill buttons.	Encima de los botones de habilidad.		Acima dos botões de habilidade.	Над кнопками навыков.	기술 버튼 위에 있습니다.	Custom page, line under the row name
+dmCustomCam	镜头视角	Camera View	Vista de cámara		Visão da câmera	Вид камеры	카메라 시점	Custom page, row name
+dmCustomCamV0	原版	ORIGINAL	ORIGINAL		ORIGINAL	ОРИГИНАЛ	원작	Custom page, value between the arrows
+dmCustomCamD0	斜俯视，与原版相同。	Looks down at an angle, as in the original.	Vista inclinada, como en el original.		Vista inclinada, como no original.	Вид сверху под углом, как в оригинале.	원작처럼 비스듬히 내려다봅니다.	Custom page, line under the row name
+dmCustomCamV1	越肩	SHOULDER	AL HOMBRO		SOBRE O OMBRO	ИЗ-ЗА ПЛЕЧА	어깨 너머	Custom page, value between the arrows
+dmCustomCamD1	跟随在角色身后（实验）。	Follows behind your character (experimental).	Sigue a tu personaje (experimental).		Segue o seu personagem (experimental).	Камера за спиной (эксперимент).	캐릭터 뒤를 따라갑니다(실험적).	Custom page, line under the row name
+dmCustomCamV2	第一人称	FIRST PERSON	1.ª PERSONA		1ª PESSOA	ОТ 1-ГО ЛИЦА	1인칭	Custom page, value between the arrows
+dmCustomCamD2	看到角色眼中的画面（实验）。	Shows what your character sees (experimental).	Ves lo que ve tu personaje (experimental).		Mostra o que o personagem vê (experimental).	Вид глазами персонажа (эксперимент).	캐릭터의 눈으로 봅니다(실험적).	Custom page, line under the row name
+dmCustomBright	暗处亮度	Dark Area Brightness	Brillo en zonas oscuras		Brilho em áreas escuras	Яркость темных мест	어두운 곳 밝기	Custom page, row name
+dmCustomBrightV0	原版	ORIGINAL	ORIGINAL		ORIGINAL	ОРИГИНАЛ	원작	Custom page, value between the arrows
+dmCustomBrightD0	地下城和夜晚保持原样。	Dungeons and nights are unchanged.	Mazmorras y noches sin cambios.	Calabozos y noches sin cambios.	Masmorras e noites sem mudanças.	Подземелья и ночи без изменений.	던전과 밤이 원래 그대로입니다.	Custom page, line under the row name
+dmCustomBrightV1	较亮	BRIGHTER	MÁS CLARO		MAIS CLARO	ЯРЧЕ	밝게	Custom page, value between the arrows
+dmCustomBrightD1	地下城和夜晚最多亮 2 倍。	Dungeons and nights are up to 2x brighter.	Mazmorras y noches hasta 2x más claras.	Calabozos y noches hasta 2x más claros.	Masmorras e noites até 2x mais claras.	Подземелья и ночи ярче до 2 раз.	던전과 밤이 최대 2배 밝아집니다.	Custom page, line under the row name
+dmCustomBrightV2	最亮	BRIGHTEST	MÁXIMO		MÁXIMO	МАКСИМУМ	가장 밝게	Custom page, value between the arrows
+dmCustomBrightD2	地下城和夜晚最多亮 4 倍。	Dungeons and nights are up to 4x brighter.	Mazmorras y noches hasta 4x más claras.	Calabozos y noches hasta 4x más claros.	Masmorras e noites até 4x mais claras.	Подземелья и ночи ярче до 4 раз.	던전과 밤이 최대 4배 밝아집니다.	Custom page, line under the row name
+dmCustomScale3d	3D 分辨率	3D Resolution	Resolución 3D		Resolução 3D	Разрешение 3D	3D 해상도	Custom page, row name
+dmCustomScale3dV0	60%	60%	60%		60%	60%	60%	Custom page, value between the arrows
+dmCustomScale3dD0	画面最柔和，发热和耗电最少。	Softest picture. Least heat and battery use.	Imagen suave. Menos calor y batería.		Imagem suave. Menos calor e bateria.	Мягкая картинка. Меньше нагрев и расход.	가장 부드러운 화면. 발열과 배터리 소모 최소.	Custom page, line under the row name
+dmCustomScale3dV1	85%	85%	85%		85%	85%	85%	Custom page, value between the arrows
+dmCustomScale3dD1	画面清晰，发热和耗电适中。	Clear picture. Moderate heat and battery use.	Imagen nítida. Calor y batería medios.		Imagem nítida. Calor e bateria médios.	Четкая картинка. Средний нагрев и расход.	선명한 화면. 발열과 배터리 소모 보통.	Custom page, line under the row name
+dmCustomScale3dV2	100%	100%	100%		100%	100%	100%	Custom page, value between the arrows
+dmCustomScale3dD2	画面最清晰，发热和耗电最多。	Sharpest picture. Most heat and battery use.	La más nítida. Más calor y batería.		A mais nítida. Mais calor e bateria.	Самая четкая. Больше нагрев и расход.	가장 선명한 화면. 발열과 배터리 소모 최대.	Custom page, line under the row name
+dmCustomQ3d	动态分辨率	Dynamic Resolution	Resolución dinámica		Resolução dinâmica	Динамическое разрешение	동적 해상도	Custom page, row name
+dmCustomQ3dDesc	帧数下降时降低 3D 分辨率。	Lowers 3D resolution when the frame rate drops.	Baja la resolución 3D cuando caen los fotogramas.	Baja la resolución 3D cuando caen los cuadros.	Reduz a resolução 3D quando a taxa de quadros cai.	Снижает разрешение 3D, когда падает частота кадров.	프레임율이 떨어지면 3D 해상도를 낮춥니다.	Custom page, line under the row name
+dmCustomEcoFps	帧数最大值	Framerate Cap	Límite de fotogramas	Límite de cuadros	Limite de quadros	Ограничение кадров	프레임율 제한	Custom page, row name
+dmCustomEcoFpsV0	30 FPS	30 FPS	30 FPS		30 FPS	30 FPS	30 FPS	Custom page, value between the arrows
+dmCustomEcoFpsD0	更省电，动作不够流畅。	Saves battery. Motion is less smooth.	Ahorra batería. Menos fluidez.		Economiza bateria. Menos fluidez.	Экономит заряд. Движение менее плавное.	배터리를 절약합니다. 움직임이 덜 부드럽습니다.	Custom page, line under the row name
+dmCustomEcoFpsV1	60 FPS	60 FPS	60 FPS		60 FPS	60 FPS	60 FPS	Custom page, value between the arrows
+dmCustomEcoFpsD1	动作最流畅，更耗电。	Smoothest motion. Uses more battery.	Máxima fluidez. Gasta más batería.		Máxima fluidez. Gasta mais bateria.	Самое плавное движение. Больше расход.	가장 부드러운 움직임. 배터리를 더 씁니다.	Custom page, line under the row name
+dmCustomLang	文本语言	Text Language	Idioma de los textos	Idioma del texto	Idioma do texto	Язык текста	텍스트 언어	Custom page, row name
+dmCustomLangDesc	更改所有游戏文本（需要重启）。	Changes all game text (restart required).	Cambia todos los textos (requiere reiniciar).		Altera todos os textos (requer reinício).	Меняет весь текст (нужен перезапуск).	게임 텍스트를 모두 바꿉니다(재시작 필요).	Custom page, line under the row name
+dmCustomLangV0	中文	中文	中文		中文	中文	中文	Custom page, value between the arrows (each language is written in itself)
+dmCustomLangV1	English	English	English		English	English	English	Custom page, value between the arrows
+dmCustomLangV2	Español	Español	Español		Español	Español	Español	Custom page, value between the arrows
+dmCustomLangV3	Русский	Русский	Русский		Русский	Русский	Русский	Custom page, value between the arrows
+dmCustomLangV4	한국어	한국어	한국어		한국어	한국어	한국어	Custom page, value between the arrows
+dmCustomLangV5	Português	Português	Português		Português	Português	Português	Custom page, value between the arrows
+dmCustomLangHint0	重启游戏后生效。	重启游戏后生效。	重启游戏后生效。		重启游戏后生效。	重启游戏后生效。	重启游戏后生效。	Custom page, line under the row name (orange; written in the language just chosen)
+dmCustomLangHint1	Takes effect after you restart the game.	Takes effect after you restart the game.	Takes effect after you restart the game.		Takes effect after you restart the game.	Takes effect after you restart the game.	Takes effect after you restart the game.	Custom page, line under the row name
+dmCustomLangHint2	Se aplicará cuando reinicies el juego.	Se aplicará cuando reinicies el juego.	Se aplicará cuando reinicies el juego.		Se aplicará cuando reinicies el juego.	Se aplicará cuando reinicies el juego.	Se aplicará cuando reinicies el juego.	Custom page, line under the row name
+dmCustomLangHint3	Вступит в силу после перезапуска игры.	Вступит в силу после перезапуска игры.	Вступит в силу после перезапуска игры.		Вступит в силу после перезапуска игры.	Вступит в силу после перезапуска игры.	Вступит в силу после перезапуска игры.	Custom page, line under the row name
+dmCustomLangHint4	게임을 다시 시작하면 적용됩니다.	게임을 다시 시작하면 적용됩니다.	게임을 다시 시작하면 적용됩니다.		게임을 다시 시작하면 적용됩니다.	게임을 다시 시작하면 적용됩니다.	게임을 다시 시작하면 적용됩니다.	Custom page, line under the row name
+dmCustomLangHint5	Terá efeito após reiniciar o jogo.	Terá efeito após reiniciar o jogo.	Terá efeito após reiniciar o jogo.		Terá efeito após reiniciar o jogo.	Terá efeito após reiniciar o jogo.	Terá efeito após reiniciar o jogo.	Custom page, line under the row name
+dmCustomVoice	语音语言	Voice Language	Idioma de las voces	Idioma de la voz	Idioma da voz	Язык озвучивания	음성 언어	Custom page, row name (MOVIE_FFMPEG=1 only)
+dmCustomVoiceDesc	更改对话和过场语音（需要重启）。	Changes the spoken voices (restart required).	Cambia las voces del juego (requiere reiniciar).		Altera as vozes do jogo (requer reinício).	Меняет голоса в игре (нужен перезапуск).	대화와 영상 음성을 바꿉니다(재시작 필요).	Custom page, line under the row name (MOVIE_FFMPEG=1 only)
+dmCustomVoiceV0	中文	中文	中文		中文	中文	中文	Custom page, value between the arrows (MOVIE_FFMPEG=1 only)
+dmCustomVoiceV1	English	English	English		English	English	English	Custom page, value between the arrows (MOVIE_FFMPEG=1 only)
+dmNoPortalScroll	没有城镇传送卷轴。	You have no town portal scrolls.	No tienes pergaminos del portal de la ciudad.	No tienes pergaminos de portal al poblado.	Você não tem pergaminhos do Portal da Cidade.	У вас нет свитков возвращения.	마을 차원문 두루마리가 없습니다.	Message when Free Town Portal is off and no scroll is carried (dm_freetp.c)
+dmNoIdentifyScroll	没有鉴定卷轴。	You have no identify scrolls.	No tienes pergaminos de identificación.		Você não tem pergaminhos de Identificação.	У вас нет свитков распознания.	감별 두루마리가 없습니다.	Message when Free Identify is off and no scroll is carried (dm_cursor.c)
 dmTabGameSettings	游戏设定	Settings	Ajustes	Config.	Ajustes	Опции	설정	触屏设置页第三个子页签（原版英文 Game Settings 放不进页签；中文取原版串原文；葡语 Configurações 同样放不下，取与西语同义的短词 Ajustes）
 dmTabCustom	自定义	Custom	Extras		Extras	Своё	사용자	选项页第四个页签「自定义」（touch_layout.py 页签条）：原版 KeyBindingTypeCustom 的西语 Personalizar 放不进页签，换我们的短词；中英与原版同字；葡语 Personalizado 同样放不下，取与西语相同的 Extras（页内标题仍是 Personalizado）
 dmChronRunewords	符文之语	Runewords	P. rúnicas		Palavras Rúnicas	Руны	룬워드	编年史第三个页签（touch_layout.py _chronicle_killboard）：原版 Runewords 的西语 Palabras rúnicas 在 320 宽页签里被截断，换我们的短写；中英与原版同字
@@ -390,32 +462,6 @@ dmTcNavBack	返回	Back	Atrás		Voltar	Назад	뒤로	同上
 dmTcNavAction	操作	Action	Acción		Ação	Действие	동작	同上
 dmTcNavBind	绑定	Bind	Asignar		Atribuir	Привязка	할당	同上
 dmTcNavNext	下一页	Next Page	Pág. sig.		Próxima página	Дальше	다음 쪽	同上
-dmCustomTouchSwapAbove	换组键位置	Skill-set switch position	Posición del cambio de grupo		Posição da troca de conjunto de habilidades	Место переключателя наборов	스킬 세트 전환 위치	自定义页换组位置单选
-dmCustomTouchSwapNear	换组键：传送门左侧	Skill-set switch: left of portal	Cambio de grupo: izq. del portal		Troca de conjunto: à esquerda do portal	Переключатель: слева от портала	전환: 포탈 왼쪽	默认位置，touch_swap_above=0
-dmCustomTouchSwapNearHint	沿传送门外侧弧线排布，松手后切换	On the portal arc; release to switch	En el arco del portal; suelta y cambia		No arco do portal; solte para trocar	По дуге портала, отпустить — переключение	포탈 호를 따라 배치, 손을 떼면 전환	换组近位说明
-dmCustomTouchSwapFar	换组键：技能区上方	Skill-set switch: above skills	Cambio de grupo: sobre habilidades		Troca de conjunto: acima das habilidades	Переключатель: над скиллами	전환: 스킬 위	分离位置，touch_swap_above=1
-dmCustomTouchSwapFarHint	位于技能区左上，松手后切换	Above-left of skills; release to switch	Arriba-izq. de habilidades; suelta y cambia		Acima à esquerda das habilidades; solte para trocar	Слева над скиллами, отпустить — переключение	스킬 영역 왼쪽 위, 손을 떼면 전환	换组上位说明
-dmCustomCam	镜头视角	Camera view	Vista de cámara		Visão da câmera	Вид камеры	카메라 시점	自定义页镜头单选的标题（实验；dm_custom.c 键 cam）
-dmCustomCamOff	原版视角	Original view	Vista original		Visão original	Исходный вид	원작 시점	镜头单选第一项（缺省，cam=0）
-dmCustomCamOffHint	斜俯视，与原版相同	Angled top-down, as in the original	Vista cenital inclinada, como el original		Vista de cima inclinada, como no original	Наклонный вид сверху, как в оригинале	원작과 같은 비스듬한 위 시점	原版视角下面的说明小字
-dmCustomCamOts	越肩视角（实验）	Over-the-shoulder (experimental)	Sobre el hombro (experimental)		Sobre o ombro (experimental)	Из-за плеча (эксперимент)	숄더 뷰 (실험)	镜头单选第二项（cam=1）
-dmCustomCamOtsHint	右半屏拖动看四周	Drag on the right half to look around	Arrastra a la derecha para mirar alrededor		Arraste na metade direita para olhar em volta	Тяните справа, чтобы осмотреться	오른쪽 절반을 끌어 둘러보기	越肩下面的说明小字（安卓是左右拖转镜头、iOS 是上下拖调俯仰，所以不写方向）| hint under over-the-shoulder (Android turns with a left-right drag, iOS tilts with an up-down drag, so no direction is named)
-dmCustomCamFp	第一人称（实验）	First person (experimental)	Primera persona (experimental)		Primeira pessoa (experimental)	От первого лица (эксперимент)	1인칭 (실험)	镜头单选第三项（cam=2）
-dmCustomCamFpHint	右半屏拖动转身和抬头	Drag on the right half to turn and look	Arrastra a la derecha para girar y mirar		Arraste na metade direita para girar e olhar	Тяните справа для поворота и обзора	오른쪽 절반을 끌어 돌아보기	第一人称下面的说明小字
-dmCustomBright	暗处加亮	Brighten dark places	Aclarar lo oscuro		Clarear locais escuros	Осветление темноты	어두운 곳 밝게	自定义页暗处加亮单选的标题（dm_custom.c 键 bright，#149）
-dmCustomBrightOff	原版亮度	Original brightness	Brillo original		Brilho original	Исходная яркость	원작 밝기	暗处加亮第一项（bright=0）
-dmCustomBrightOffHint	地下城与夜里和原版一样暗	Dungeons and nights as dark as the original	Mazmorras y noches tan oscuras como el original		Masmorras e noites tão escuras quanto no original	Подземелья и ночи темны, как в оригинале	던전과 밤이 원작처럼 어두움	原版亮度下面的说明小字
-dmCustomBrightMid	暗处适度加亮	Brighten dark places a little	Algo más claro en lo oscuro		Clarear um pouco os locais escuros	Немного светлее в темноте	어두운 곳 조금 밝게	暗处加亮第二项（bright=1）
-dmCustomBrightMidHint	地下城与夜里最多亮 2 倍	Dungeons and nights up to 2x brighter	Mazmorras y noches hasta 2 veces más claras		Masmorras e noites até 2 vezes mais claras	Подземелья и ночи до 2 раз ярче	던전과 밤 최대 2배 밝게	适度加亮下面的说明小字
-dmCustomBrightFull	暗处加亮（缺省）	Brighten dark places (default)	Más claro en lo oscuro (pred.)		Clarear locais escuros (padrão)	Светлее в темноте (по умолч.)	어두운 곳 밝게 (기본)	暗处加亮第三项（缺省，bright=2）
-dmCustomBrightFullHint	地下城与夜里最多亮 4 倍	Dungeons and nights up to 4x brighter	Mazmorras y noches hasta 4 veces más claras		Masmorras e noites até 4 vezes mais claras	Подземелья и ночи до 4 раз ярче	던전과 밤 최대 4배 밝게	加亮下面的说明小字
-dmCustomScale3d	3D 清晰度	3D resolution	Resolución 3D		Resolução 3D	Разрешение 3D	3D 해상도	自定义页 3D 清晰度单选的标题（dm_custom.c 键 scale3d，hle_oe.c，#149）
-dmCustomScale3dLow	3D 清晰度 60%（省电）	3D resolution 60% (power saver)	Resolución 3D 60% (ahorro)		Resolução 3D 60% (economia)	3D-разрешение 60% (экономия)	3D 해상도 60% (절전)	3D 清晰度第一项（scale3d=0）
-dmCustomScale3dLowHint	发热和耗电更少，画面稍糊	Less heat and battery use, softer picture	Menos calor y batería, imagen más suave		Menos calor e bateria, imagem mais suave	Меньше нагрев и расход, мягче картинка	발열·배터리 감소, 화면이 약간 흐림	省电下面的说明小字
-dmCustomScale3dMid	3D 清晰度 均衡（缺省）	3D resolution balanced (default)	Resolución 3D media (pred.)		Resolução 3D equilibrada (padrão)	3D-разрешение: баланс (умолч.)	3D 해상도 균형 (기본)	3D 清晰度第二项（缺省，scale3d=1）
-dmCustomScale3dMidHint	缺省的清晰度，流畅与清楚兼顾	The default: smooth and reasonably sharp	La predeterminada: fluida y bastante nítida		O padrão: fluida e razoavelmente nítida	По умолчанию: плавно и достаточно чётко	기본값: 부드럽고 충분히 선명	均衡下面的说明小字
-dmCustomScale3dFull	3D 清晰度 100%（清晰）	3D resolution 100% (sharp)	Resolución 3D 100% (nítida)		Resolução 3D 100% (nítida)	3D-разрешение 100% (чётко)	3D 해상도 100% (선명)	3D 清晰度第三项（scale3d=2）
-dmCustomScale3dFullHint	画面最清楚，发热和耗电更多	Sharpest picture, more heat and battery use	Imagen más nítida, más calor y batería		Imagem mais nítida, mais calor e bateria	Чётче всего, больше нагрев и расход	가장 선명, 발열·배터리 증가	清晰下面的说明小字
 dmDoorRift	大秘境	Greater Rift	Grieta superior	Grieta mayor	Fenda Maior	Великий рифт	그레이터 리프트	城里大秘境传送门头顶的名牌（dm_rift.c dm_door_label）
 dmDoorRiftTown	回城	Return to Town	Volver a la ciudad		Voltar à Cidade	Портал в город	마을로	秘境图里回城门头顶的名牌（dm_rift.c dm_door_label）
 dmDoorBossRush	Boss 连战	Boss Rush	Ronda de jefes		Corrida de Chefes	Босс-раш	보스 러시	城里 Boss 连战门头顶的名牌（dm_bossrush.c dm_door_label）

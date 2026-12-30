@@ -40,6 +40,7 @@
 // Writes only our own widgets (TouchPouch* / TouchStore); 「自定义」(Custom) page switches gem_pick (auto stow runes and gems + pouch box) and store_btn (Deposit button), on by default; when off the whole block is moved off-screen.
 // Threads: dm_pouch_step on the game main thread (dm_world.c); UI message callback dm_pouch_on_uimsg (diag.c); stow / release / system notices in the server tick dm_pouch_srv_tick (hud_tick in diag.c);
 // persistence in the pre-commit hook pouch_hook on the disk-write thread (start of Commit in hle_fs.c, [2]).
+#include "dm_custom.h"
 #include "dm_widget.h"
 #include "dm_port.h"
 #include "hle.h"
@@ -204,7 +205,7 @@ static void move_to_stash(uint8_t *b, uint64_t G, uint64_t player, uint32_t id, 
 // shared tab items belong to a separate stash unit and are not in the player's own inventory; moving them would first require putting them back under the player, for which there is no safe existing way. State is cleared when unit = 0 (stash not open / not nearby)
 static int stash_sweep(uint8_t *b, uint64_t G, uint64_t player, uint32_t unit, uint32_t tq, int *saved) {
     static uint32_t old[768]; static int nold, was_open; typedef struct { uint32_t id, t; } dm_t; static dm_t dm[16]; static int nsw;
-    if (!unit) { was_open = 0; nsw = 0; return 0; }
+    if (!unit || !dm_custom_get("stash_sort")) { was_open = 0; nsw = 0; return 0; }   // "Auto-Sort Gems and Runes" off: same state as with the stash closed, so items already on the page are left alone when it is turned back on
     uint32_t cand[256]; int nc = 0; uint64_t inv = *(uint64_t *)(player + 0x90);
     for (uint64_t it = inv && *(uint32_t *)inv == 0x01020304 ? *(uint64_t *)(inv + 0x10) : 0, k = 0; it && k < 2048 && nc < 256; k++) { uint64_t d = *(uint64_t *)(it + 0x10); if (!d) break;
         if (*(uint32_t *)(it + 0xc) == 0 && *(uint8_t *)(d + 0x55) == 4 && (is_rune_gem(it) || is_mat(it))) cand[nc++] = *(uint32_t *)(it + 8); it = *(uint64_t *)(d + 0xb0); }
@@ -254,6 +255,7 @@ void dm_pouch_c2s(uint64_t *regs) {   // regs：x0 游戏、x1 玩家、x2 包�
     // 三类物品走这条时直接把整条包换成原版「移到仓库」0x63（背包来源）；叠满就不换，照原样落到玩家选的那一页（共享页的在这里提示，个人页的由 stash_sweep 发一次没进去后提示）
     // Gamepad "hold the confirm button to move to the current page" (a touch double-tap on a non-stackable item is the same thing): the item stays in the backpack and never goes onto the cursor -- personal page 0x54 [item id]... (21 bytes), shared page 0x55 [item id][shared page unit]... (29 bytes), as recorded.
     // When one of the three item kinds takes this path, the whole packet is replaced with the original "move to stash" 0x63 (backpack source); when the stack is full it is not replaced and lands on the page the player chose as usual (the shared page case shows a hint here, the personal page case is hinted after stash_sweep sends once and it does not go in)
+    if (!dm_custom_get("stash_sort")) return;   // "Auto-Sort Gems and Runes" off: gems, runes and materials land on the page the player chose
     if ((len == 21 && pk[0] == 0x54) || (len == 29 && pk[0] == 0x55)) { uint32_t id; memcpy(&id, pk + 1, 4);
         uint64_t dm_diag_srv_item(uint32_t); uint64_t it = dm_diag_srv_item(id); if (!it || !bag_item(player, id) || !(is_rune_gem(it) || is_mat(it))) return;
         uint32_t unit = adv_stash_unit(player); int near = ((int (*)(uint64_t, uint64_t, int, int))(B + DA(0x650d10)))(G, player, 0x10b, 0x32) & 1; if (!unit || !near) return;

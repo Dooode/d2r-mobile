@@ -22,10 +22,13 @@
 //   and the original handling proceeds as usual: clear, regenerate, with the remove-stock / add-stock packets also sent to the client by the original functions. In single-player the client and server are in the same process, handed over through one atomic
 #include "hle.h"
 #include "dm_port.h"
+#include "dm_custom.h"
+#include "dm_widget.h"
 #include <stdatomic.h>
 #include <stdint.h>
 #include <string.h>
 
+enum { RESTOCK_X = 960 };   // the button's x in the vendor panel, same as in touch_layout.py (INGAME, controller/vendorpanellayouthd.json)
 static _Atomic uint32_t g_req;   // 客户端已发「刷新」包、等服务端认领的商人单位号（0 = 没有） | Unit id of the vendor for which the client has sent the "refresh" packet and is waiting for the server to claim it (0 = none)
 
 void dm_shoprefresh_on_uimsg(const char *cat, const char *act, const char *arg, uint8_t *b) {   // b = 主程序装载基址（diag.c 给） | b = main program load base (given by diag.c)
@@ -40,6 +43,17 @@ void dm_shoprefresh_on_uimsg(const char *cat, const char *act, const char *arg, 
     atomic_store(&g_req, npc);
     LOG("商人刷新：点了 → 发 0x38 类型 1（商人 %u）", npc);
     ((void (*)(const uint8_t *, int))(b + DA(0x2ceab0)))(pkt, 9);   // 客户端发包（0x408ea8 同一个函数） | Client send packet (the same function 0x408ea8 uses)
+}
+
+// "Vendor Restock Button" off (Custom page, key shop_refresh): both copies of the button move out of the panel, and back when it is on again. The gamble
+// page keeps the original game's own refresh button. Game main thread, every frame
+void dm_shoprefresh_ui_pump(uint64_t root) {
+    uint64_t vp = root ? dm_ui_top(root, "VendorPanelLayout") : 0; if (!vp || !*(uint8_t *)(uintptr_t)(vp + 0x50)) return;
+    static const char *const k[] = { "button_repair", "button_blank" }; int on = dm_custom_get("shop_refresh");
+    uint64_t ch = *(uint64_t *)(uintptr_t)(vp + 0x58), n = *(uint64_t *)(uintptr_t)(vp + 0x60);
+    for (uint64_t i = 0; ch && n <= 256 && i < n; i++) { uint64_t w = *(uint64_t *)(uintptr_t)(ch + 8 * i); const char *nm = w ? *(const char **)(uintptr_t)(w + 8) : NULL; if (!nm || (strcmp(nm, k[0]) && strcmp(nm, k[1]))) continue;
+        int32_t *r = (int32_t *)(uintptr_t)(w + 0x70), x = on ? RESTOCK_X : 99999; if (r[0] == x) continue;
+        r[0] = x; ((void (*)(uint64_t))*(uint64_t *)(uintptr_t)(*(uint64_t *)(uintptr_t)w + 0x10))(w); }
 }
 
 void dm_shoprefresh_c2s(uint64_t G, uint64_t player, const uint8_t *pkt, uint32_t len) {

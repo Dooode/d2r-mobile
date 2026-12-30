@@ -371,6 +371,7 @@ static const struct mach_header_64 *image_mh(void) {
 #else
 #define IMAGE_MH (&_mh_execute_header)
 #endif
+int dm_stamina_original(void) { return 0; }   // the code is signed here and cannot be changed at load time, so stamina stays unlimited and the page has no such row (touch_layout.py _CUSTOM_HIDDEN)
 static void map_image(module_t *m, const char *dir) {
     (void)dir;
     char sx0[17], sx1[17], dm[17]; snprintf(sx0, sizeof sx0, "__dm%sx0", m->name); snprintf(sx1, sizeof sx1, "__dm%sx1", m->name); snprintf(dm, sizeof dm, "__DM%sW", m->name);
@@ -397,6 +398,28 @@ static uint8_t *slurp(const char *path, size_t *n) {
     close(fd); *n = st.st_size; return p;
 }
 
+// "Unlimited Stamina" off (Custom page, key inf_stamina): the original stamina rules come back by writing the original words over the ones the rewriter
+// changed for them. The pack lists both words of each change in out/<module>.cuts.tsv (columns: address, original, new, scope, reason), stamina's with the
+// reason prefix "touch-run-v4". Must happen here, before the code pages become read-only, so the switch needs a restart. Touch has no run button: the host
+// keeps the original "always run" on there (dm_custom.c dm_stamina_ui_pump).
+// Any mismatch leaves everything changed: a half-restored set would mix both rules.
+static int g_stamina_original;
+int dm_stamina_original(void) { return g_stamina_original; }
+static void stamina_apply(module_t *m, const char *dir) {
+    int dm_custom_get(const char *key); if (strcmp(m->name, "main") || dm_custom_get("inf_stamina")) return;
+    char path[1024]; snprintf(path, sizeof path, "%s/%s.cuts.tsv", dir, m->name); FILE *f = fopen(path, "r"); if (!f) { LOG("【红】耐力：打不开 %s，保持不消耗耐力", path); return; }
+    static const char tag[] = "touch-run-v4"; enum { MAX = 32 }; struct { uint32_t off, old; } w[MAX]; int n = 0, bad = 0; char ln[4096];
+    while (fgets(ln, sizeof ln, f)) { if (!strstr(ln, tag)) continue;
+        unsigned long off = strtoul(ln, NULL, 16); char o[9], c[9]; uint32_t ow, cw; if (n >= MAX || sscanf(ln, "%*s %8[0-9a-f] %8[0-9a-f]", o, c) != 2 || (off & 3) || off + 4 > m->text_end) { bad++; continue; }
+        ow = __builtin_bswap32((uint32_t)strtoul(o, NULL, 16)); cw = __builtin_bswap32((uint32_t)strtoul(c, NULL, 16));   // the table has the bytes in memory order
+        if (*(uint32_t *)(m->base + off) != cw) { bad++; continue; }
+        w[n].off = (uint32_t)off; w[n++].old = ow; }
+    fclose(f);
+    if (bad || !n) { LOG("【红】耐力：改动清单对不上（认出 %d 处、不对 %d 处），保持不消耗耐力", n, bad); return; }
+    for (int i = 0; i < n; i++) *(uint32_t *)(m->base + w[i].off) = w[i].old;
+    g_stamina_original = 1; LOG("耐力：按原版规则（自定义页关了无限耐力），写回原指令 %d 处", n);
+}
+
 // 拷入匿名页后立即封代码区（页 16 KB）：[0, text_end) 与补丁区只读+执行，此后对代码区的任何写入都会当场崩；
 // 之间（ro 与 data 同页只能一起）可写
 // Seal the code area immediately after copying into anonymous pages (16 KB pages): [0, text_end) and the patch area are read-only+execute, and from then on any write to the code area crashes on the spot;
@@ -408,6 +431,7 @@ static void map_image(module_t *m, const char *dir) {
     m->base = mmap(NULL, m->size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
     if (m->base == MAP_FAILED) die("%s mmap", m->name);
     memcpy(m->base, raw, sz); free(raw); install_key_page(m);
+    stamina_apply(m, dir);
     uint64_t rx = (m->text_end + 0x3FFF) & ~0x3FFFull;
     if (mprotect(m->base, rx, PROT_READ | PROT_EXEC)) die("%s mprotect text", m->name);
     uint64_t po = m->patch_off & ~0x3FFFull;

@@ -125,6 +125,16 @@ static _Atomic int g_cmp;
 void dm_item_compare(int on) { atomic_store(&g_cmp, on ? 1 : 0); }
 static _Atomic uint32_t g_use; static _Atomic int g_test_use;
 void dm_item_use(uint32_t item_id) { if (item_id) atomic_store(&g_use, item_id); }
+int dm_bag_scroll_use(uint8_t *b, uint64_t pl, uint32_t tome_code, uint32_t scroll_code, const char *none_key) {
+    uint64_t inv = b && pl ? *(uint64_t *)(pl + 0x90) : 0, it = inv && *(uint32_t *)inv == 0x01020304 ? *(uint64_t *)(inv + 0x10) : 0; uint32_t tome = 0, scroll = 0; enum { STAT_QUANTITY = 70 };
+    for (int k = 0; it && k < 512; k++) { uint64_t d = *(uint64_t *)(it + 0x10); if (!d) break;
+        uint32_t code = ((uint32_t (*)(uint64_t))(b + DA(0x570260)))(it), md = *(uint32_t *)(it + 0xc); int bag = md == 0 && *(uint8_t *)(d + 0x55) == 0;
+        if (bag && !tome && code == tome_code && ((int (*)(uint64_t, int, int))(b + DA(0x5b9290)))(it, STAT_QUANTITY, 0) > 0) tome = *(uint32_t *)(it + 8);
+        if ((bag || md == 2) && !scroll && code == scroll_code) scroll = *(uint32_t *)(it + 8);
+        it = *(uint64_t *)(d + 0xb0); }
+    LOG("使用卷轴：%.3s / %.3s → %s", (const char *)&tome_code, (const char *)&scroll_code, tome ? "用书" : scroll ? "用卷轴" : "身上没有，播错误音并提示");
+    if (tome || scroll) { dm_item_use(tome ? tome : scroll); return 1; }
+    void dm_game_notice(uint8_t *, const char *); ((void (*)(int, uint64_t, int, int, int))(b + DA(0x35f120)))(3, 0, 0, 0, 0); dm_game_notice(b, dm_str(b, none_key)); return 0; }
 void dm_test_use_first(int kind) { atomic_store(&g_test_use, kind); }   // 测试：用背包里第一件 1 药水 / 2 卷轴 / 3 书 / 4 方块；5 = 腰带里第一件；6 = 鉴定书 / 鉴定卷轴 | test: use the first 1 potion / 2 scroll / 3 tome / 4 cube in the inventory; 5 = the first item in the belt; 6 = identify tome / identify scroll
 // 立即刷新悬停：main+0x2aa480(x, y) 写手柄光标的全局坐标（main+0x2d128f8 / fc），main+0xabd6bc(焦点管理器, 0) 按这对坐标重算悬停 [+0x178]、焦点 [+0x190] 与格控件的选中格
 // （游戏自己开关面板、处理鼠标键时调的同一个；第二参数 1 会播光标音效，这里传 0）。它开头自己查「手柄光标模式」两个字节（main+0x2d128f0 ≠ 0 且 0x2d128ec == 0），不满足直接返回
@@ -831,7 +841,8 @@ void dm_actions_pump(void) {
                 while (l < 32 && sscanf(c, "%2x", &v) == 1 && c[0] != ';' && c[1] != ';' && c[1]) { q[n].pk[l++] = (uint8_t)v; c += 2; } q[n].len = l; n++; e = strchr(c, ';'); if (e) e++; } }
         uint64_t f = dm_guest_frame(); for (int i = 0; pl && i < n; i++) if (q[i].at && f >= q[i].at) { q[i].at = 0; ((void (*)(const uint8_t *, int))(b + DA(0x2ceab0)))(q[i].pk, q[i].len); LOG("测试 DM_TEST_C2S：帧 %llu 发包 %02x（长 %d）", (unsigned long long)f, q[i].pk[0], q[i].len); } }
     { void dm_freetp_client_step(uint8_t *, uint64_t); DM_PROF(0, "a.freetp_client", dm_freetp_client_step(b, pl)); }   // 免费回城：客户端玩家挂回城技能、读 ZR 那格空不空 | Free town portal: attach the town portal skill to the client player and read whether the ZR slot is empty
-    dm_custom_ui_pump(root); DM_PROF(0, "a.auto_pot", auto_pot_pump(b, pl)); DM_PROF(0, "a.swapskill", swapskill_pump(b, pl)); { void dm_kills_ui_pump(void); DM_PROF(0, "a.kills_ui", dm_kills_ui_pump()); } { void dm_rift_ui_pump(void); DM_PROF(0, "a.rift_ui", dm_rift_ui_pump()); } { void dm_vault_ui_pump(void); DM_PROF(0, "a.vault_ui", dm_vault_ui_pump()); }
+    { void dm_shoprefresh_ui_pump(uint64_t); dm_shoprefresh_ui_pump(root); }
+    dm_custom_ui_pump(root); dm_stamina_ui_pump(root); DM_PROF(0, "a.auto_pot", auto_pot_pump(b, pl)); DM_PROF(0, "a.swapskill", swapskill_pump(b, pl)); { void dm_kills_ui_pump(void); DM_PROF(0, "a.kills_ui", dm_kills_ui_pump()); } { void dm_rift_ui_pump(void); DM_PROF(0, "a.rift_ui", dm_rift_ui_pump()); } { void dm_vault_ui_pump(void); DM_PROF(0, "a.vault_ui", dm_vault_ui_pump()); }
     uint32_t use = atomic_exchange(&g_use, 0); int force_merc = use ? atomic_exchange(&g_use_merc, 0) : 0;
     if (use && pl) { uint64_t it = ((uint64_t (*)(uint64_t, uint32_t, uint32_t, uint32_t))(b + DA(0x45f5f0)))((uint64_t)(uintptr_t)(b + DA(0x2d603a0) + 4 * 0x400), use & 0x7f, use, 4);
         int busy = *(uint32_t *)(pl + 0xc) == 0x11 || ((uint64_t (*)(void))(b + DA(0x2aa7c0)))() != 0, can = it && !busy && (((int (*)(uint64_t, int))(b + DA(0x3bff70)))(it, 3) & 1);

@@ -16,6 +16,7 @@
 #define DM_VT_INPUT DA(0x20b8718)  // 输入框：正式文字串 +0x558 | input box: committed text string +0x558
 #define DM_VT_NUMINPUT DA(0x20b91c0)  // 数字输入框 | numeric input box
 #define DM_VT_TOGGLE DA(0x20bc110)  // 勾选框 / 子页签（ToggleButtonWidget）：勾上 +0xa88，四个帧号 +0x6e8.. ，此刻的帧 +0x610 | checkbox / sub-tab (ToggleButtonWidget): checked +0xa88, four frame ids at +0x6e8.., current frame +0x610
+#define DM_VT_CAROUSEL DA(0x20b7c28)  // ◄ value ► (CarouselWidget): which values the arrows skip +0x7d8.., index shown +0x7ec (read on the host: the Custom page)
 #define DM_VT_TABBAR DA(0x20ba3a8)  // 页签条（TabBarWidget） | tab bar (TabBarWidget)
 #define DM_VT_SLOT DA(0x2089fa0)  // 物品格：部位号 +0x5d8、属主 +0x5c8 | item slot: body location +0x5d8, owner +0x5c8
 #define DM_VT_SLOT_B DA(0x2089ab8)  // 物品格（另一种，dm_actions.c / dm_runeword.c 认的） | item slot (another kind, recognized by dm_actions.c / dm_runeword.c)

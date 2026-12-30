@@ -1524,7 +1524,13 @@ static void ui_target_pump(module_t *m, uint64_t fr) {   // 主线程，每帧 |
             if (held && t0 && !fired && now - t0 >= 500000000ull) { fired = 1; atomic_store(&g_ident_req, hu); LOG("免费鉴定：手柄按住 A 0.5 秒，光标下未鉴定物品 id %u → 鉴定", hu); }
             if (!held && t0) { if (!fired) { dm_padmode_page_pulse(DM_BTN_A); LOG("免费鉴定：手柄短按 A → 还给原版（捡起）"); } t0 = 0; } }
         else t0 = 0; }
-      uint32_t rq = atomic_exchange(&g_ident_req, 0); if (rq) { void dm_item_identify_free(uint32_t); dm_item_identify_free(rq); } }
+      uint32_t rq = atomic_exchange(&g_ident_req, 0);
+      // "Free Identify" off (Custom page, key free_ident): the same gesture reads a Tome of Identify or a scroll the player carries. Using it puts the game in
+      // the "waiting for a target" state within a few frames, and the item that was asked for is then handed over as the target
+      static uint32_t own; static uint64_t own_by;
+      if (rq && dm_custom_get("free_ident")) { void dm_item_identify_free(uint32_t); dm_item_identify_free(rq); }
+      else if (rq && !tg) { own = dm_bag_scroll_use((uint8_t *)m->base, ((uint64_t (*)(uint32_t))((uint8_t *)m->base + DA(0x45f9d0)))(*(uint32_t *)((uint8_t *)m->base + DA(0x2d20e4c))), DM_CODE('i','b','k'), DM_CODE('i','s','c'), "dmNoIdentifyScroll") ? rq : 0; own_by = fr + 60; }
+      if (own && (tg || fr > own_by)) { if (tg) { dm_item_identify(own); check_at = fr + 24; } else LOG("界面鉴定：用了书 / 卷轴但没进等目标状态，放弃"); own = 0; } }
     if (dm_ui_panel_state() & DM_PS_BANK) { dm_cursor_item_info ci; atomic_store(&g_cur_stack_id, dm_cursor_item(&ci) && ci.container == DM_ITEM_AT_INVENTORY ? ci.id : 0); } else atomic_store(&g_cur_stack_id, 0);   // 刚单击的这件是不是魔盒（开着箱子时双击魔盒 = 打开，前端据此分流） | Whether the item just tapped is the cube (with the stash open, double tap on the cube = open; the front end branches on this)
     if (tap && !tg && dm_vendor_repair_mode()) { dm_cursor_item_info ri; if (dm_cursor_item(&ri)) { dm_item_repair(ri.id); LOG("界面修理：修理态下单击 %s（id %u）→ 修理", ri.code, ri.id); } }   // 商人页修理态（点了修理钮）：单击物品 = 修它；退出仍是再点修理钮（原版） | Vendor page repair mode (the repair button was tapped): single tap on an item = repair it; exiting is still tapping the repair button again (as in the original game)
     if (!tg) { check_at = 0; return; }

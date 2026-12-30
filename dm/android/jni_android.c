@@ -163,17 +163,19 @@ static void load_env_file(const char *dir) {
 // game data comes from the variant, the touch art exists only in overlay and is found as usual. Everything off, no variants directory, no matching
 // combination or a bad manifest: return 0 and use overlay. Takes effect after a restart (as on iOS)
 int dm_custom_get(const char *key); void dm_custom_init(const char *dir);
+// The switches live in sw_custom.txt next to the save directory (dm_custom.c). The overlay choice below and the loader (loader.c stamina_apply) read them before the save is
+// mounted, so say where the file is first (iOS does the same at boot)
+static void custom_dir(void) {
+    const char *sv = getenv("DM_SAVE"); char sd[1100]; strlcpy(sd, sv ? sv : g_files, sizeof sd);
+    char *sl = strrchr(sd, '/'); if (sl) *sl = 0;
+    dm_custom_init(sd);
+}
 static int overlay_variant(const char *overlay, char *out, size_t n) {
     char vdir[1300]; snprintf(vdir, sizeof vdir, "%s_variants", overlay);
     DIR *d = opendir(vdir); if (!d) return 0;
     char names[16][64]; int nv = 0; struct dirent *e;
     while ((e = readdir(d)) && nv < 16) if (e->d_name[0] != '.' && strlen(e->d_name) < sizeof names[0]) strlcpy(names[nv++], e->d_name, sizeof names[0]);
     closedir(d);
-    // 开关存在存档目录旁的 sw_custom.txt（dm_custom.c）；宿主起来、存档挂上之前就要读，先告诉它在哪（iOS 同样在启动时给）
-    // The switches live in sw_custom.txt next to the save directory (dm_custom.c); they are read before the host starts and the save is mounted, so tell it where first (iOS does the same at boot)
-    const char *sv = getenv("DM_SAVE"); char sd[1100]; strlcpy(sd, sv ? sv : g_files, sizeof sd);
-    char *sl = strrchr(sd, '/'); if (sl) *sl = 0;
-    dm_custom_init(sd);
     // 变体名里出现过的键（去重）里开着几个；某份变体的键全开、个数又相等 = 键集合正好相等
     // How many of the keys named by the variants (deduplicated) are on; a variant whose keys are all on and whose key count is the same = an exact match
     char keys[16][64]; int nk = 0, on = 0;
@@ -367,6 +369,7 @@ JNIEXPORT jint JNICALL Java_com_xiaoboluo_d2r_DmActivity_nativeStart(JNIEnv *env
         return overlay == DM_OVERLAY_MISSING ? -9 : -10;
     }
     LOG("boot: overlay verified source=%s", DM_OVERLAY_SOURCE_SHA256);
+    custom_dir();
     char layered[2800];
     setenv("DM_ROMFS_OVERLAY", overlay_variant(required, layered, sizeof layered) ? layered : required, 1);
     if (!lifecycle_ready()) return -8;

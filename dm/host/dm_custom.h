@@ -12,6 +12,10 @@
 // Keys: auto_mana auto-drink potions (red and blue; key name kept) / drop_light light beam on high-value drops / map_mark minimap markers for entrances and exits, waypoints and quest goals / item_notes item notes and old translated names / icloud iCloud save sync (cloud_ios.m, read at startup) / pot_pick potion auto-pickup (dm_potpick.c) / drop_haptic haptics on high-value drops (dm_drophaptic.c) / gem_pick auto-pickup of runes and gems into the advanced stash (pouch) / store_btn the inventory Deposit button (dm_pouch.c) / eco_fps power-saving mode at 30 fps (nvn_mtl.m, off by default)
 // touch_swap_above: 0 = left of portal (default), 1 = above the skill fan; applies after Apply.
 // boss_pct: the "NN%" right of the top monster health bar (dm_cursor.c ui_boss_pct_pump, on by default; off = nothing is written there, as in the original, #237).
+// Off = as in the original game, for each of these (default 1). The code that reads them:
+// inf_stamina unlimited stamina (loader.c stamina_apply, at startup only) / free_ident identify without scrolls (dm_cursor.c) / free_tp town portal without scrolls (dm_freetp.c) /
+// free_respec unlimited respecs at Akara (dm_respec.c) / town_wp waypoints arrive in the middle of town (dm_townwp.c) / shop_refresh the vendors' restock button (dm_shoprefresh.c) /
+// stash_sort picked-up gems and runes go to the shared pages (dm_pouch.c). "Gameplay Preset" on the page has no key: it is worked out from the rows it switches.
 int dm_custom_get(const char *key);
 int dm_custom_lang_explicit(void);   // 语言开关（键 lang）在设置文件里写着的值：-1 没写过（不动原版设置）/ 0 中文 / 1 English / 2 Español / 3 Русский / 4 한국어 / 5 Português；hle_fs.c 挂存档时读 | Value of the language switch (key lang) as written in the settings file: -1 never written (original settings left alone) / 0 Chinese / 1 English / 2 Spanish / 3 Russian / 4 Korean / 5 Portuguese; read by hle_fs.c at save mount
 int dm_custom_voice_explicit(void);   // 单独配音开关（键 voice）：-1 没写过 / 0 中文配音 / 1 英文配音；hle_fs.c 挂存档时读
@@ -25,3 +29,4 @@ void dm_custom_init(const char *dir);   // 设置文件所在目录（iOS 外壳
 // The following are only for the UI wiring of the custom page
 void dm_custom_on_uimsg(const char *cat, const char *act, const char *arg);   // 选项页应用 / 默认 / 放弃（dm_cursor.c 的界面消息回调转来） | Options page apply / default / discard (forwarded from the UI message callback in dm_cursor.c)
 void dm_custom_ui_pump(unsigned long long root);                               // 游戏主线程每帧：选项页开着时读各行勾选框（控件名 TouchCustom_<键>） | Game main thread, every frame: while the options page is open, read the checkbox of each row (widget name TouchCustom_<key>)
+void dm_stamina_ui_pump(unsigned long long root);   // game main thread, every frame: with "Unlimited Stamina" off, puts the stamina bar and the stats page row back

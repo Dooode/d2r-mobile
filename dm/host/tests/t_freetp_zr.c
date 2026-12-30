@@ -7,6 +7,8 @@
 #include "../dm_freetp.c"
 static int g_wset;
 int dm_swapskill_wset(void) { return g_wset; }
+int dm_custom_get(const char *key) { (void)key; return 1; }   // the Free Town Portal switch (dm_custom.c): on
+int dm_bag_scroll_use(uint8_t *b, uint64_t pl, uint32_t tome, uint32_t scroll, const char *none) { (void)b; (void)pl; (void)tome; (void)scroll; (void)none; return 0; }
 static int checks, fails;
 #define CHECK(c) do { checks++; if (!(c)) { fails++; printf("FAIL line %d: %s\n", __LINE__, #c); } } while (0)
 enum { MAP = 0x2d13cbc, BIND = 0x2d5f0c0, STRIDE = 28 };

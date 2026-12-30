@@ -19,6 +19,8 @@
 //     so during the call skill chain +0x10 (right-click skill) is temporarily pointed at 411 and put back after the call, leaving the right-click skill the player chose unchanged. Target point = at the feet.
 //   - In town (town standing mode 5), when dead, or while casting, the original game refuses the cast (tapping again while casting returns 1 and no second portal appears).
 #include "hle.h"
+#include "dm_actions.h"
+#include "dm_custom.h"
 #include "dm_port.h"
 #include <stdatomic.h>
 #include <stdint.h>
@@ -56,6 +58,9 @@ static int tp_skill_id(uint8_t *mb, uint64_t player) {
 // While the ZR slot is empty (no skill bound) it still serves as the free town portal as before (dm_gamepad.m): the existing players' habit of
 // "ZR = town portal" stays unchanged and nothing is taken up; once a skill is bound the whole button goes back to the original game.
 // The data set of 2.x era saves has no 411: it will not appear in the list, and "ZR empty = free town portal" is the only controller entry.
+// "Free Town Portal" off (Custom page, key free_tp): the portal button and the empty ZR slot use a Tome of Town Portal or a scroll the player carries
+// (dm_bag_scroll_use in dm_actions.c, the original "use item" path), and skill 411 is no longer attached. A 411 attached earlier in the same game stays
+// until the player leaves that game: it is not in the save, so the next game starts without it.
 static void grant(uint8_t *mb, uint64_t unit, int srv) {   // 这个单位的技能链上没有 411 就挂上（原版不扣技能点的加技能 main+0x7bf010） | If this unit's skill chain has no 411, attach it (the original add-skill routine that does not deduct skill points, main+0x7bf010)
     int sk = tp_skill_id(mb, unit); if (sk < 0) return;
     uint64_t sl = *(uint64_t *)(unit + 0x100); for (uint64_t n = sl ? *(uint64_t *)sl : 0, k = 0; n && k < 512; n = *(uint64_t *)(n + 8), k++) { uint64_t rec = *(uint64_t *)n; if (rec && *(int16_t *)rec == sk) return; }
@@ -78,7 +83,8 @@ static _Atomic int g_zr_free[2];
 int dm_freetp_zr_free(int zl) { return atomic_load(&g_zr_free[zl != 0]); }
 void dm_freetp_client_step(uint8_t *mb, uint64_t pl) {   // 游戏主线程每帧（dm_actions.c），pl = 客户端玩家；不在局里传 0 | Every frame on the game main thread (dm_actions.c), pl = the client player; pass 0 when not in a run
     if (!mb || !pl) { atomic_store(&g_zr_free[0], 0); atomic_store(&g_zr_free[1], 0); return; }
-    grant(mb, pl, 0);
+    if (dm_custom_get("free_tp")) grant(mb, pl, 0);
+    else if (atomic_exchange(&g_req, 0)) { int dm_bag_scroll_use(uint8_t *, uint64_t, uint32_t, uint32_t, const char *); dm_bag_scroll_use(mb, pl, DM_CODE('t','b','k'), DM_CODE('t','s','c'), "dmNoPortalScroll"); }
     int dm_swapskill_wset(void); int fr[2] = { 0, 0 }; uint32_t ids[2] = { 0, 0 }, ids2[2] = { 0, 0 };
     for (int i = 0; i < 6; i++) { const uint8_t *e = mb + DA(0x2d13cbc) + 12 * i; uint32_t lg, sl[2]; memcpy(&lg, e, 4); memcpy(sl, e + 4, 8); if (lg != 0x800) continue;
         for (int k = 0; k < 2; k++) if (sl[k] < 12) { memcpy(&ids[k], mb + DA(0x2d5f0c0) + (uint64_t)sl[k] * 28, 4); memcpy(&ids2[k], mb + DA(0x2d5f0c0) + (uint64_t)(16 + sl[k]) * 28, 4);
@@ -89,11 +95,12 @@ void dm_freetp_client_step(uint8_t *mb, uint64_t pl) {   // 游戏主线程每�
     atomic_store(&g_zr_free[0], fr[0]); atomic_store(&g_zr_free[1], fr[1]);
 }
 void dm_freetp_server_step(uint8_t *mb, uint64_t G, uint64_t player) {   // 服务端拍里调（diag.c） | Called in the server tick (diag.c)
-    if (mb && player) grant(mb, player, 1);
+    int free_tp = dm_custom_get("free_tp"); if (mb && player && free_tp) grant(mb, player, 1);
     // 测试开关 DM_TEST_FREETP=<拍>[,<拍>…]：到拍当作点了一次回城钮（裸宿主没有前端；复现公开仓库 「回城后点自己的蓝门第一次仍落城内」用）
     // Test switch DM_TEST_FREETP=<tick>[,<tick>…]: at each tick, act as if the Town Portal button was tapped (the bare host has no front end; used to reproduce the public repo report "after returning to town, the first click on your own blue portal still lands in town")
     { static char q[128]; static int init; if (!init) { init = 1; const char *e = getenv("DM_TEST_FREETP"); if (e) strlcpy(q, e, sizeof q); }
       if (q[0] && G) { uint32_t t = *(uint32_t *)(uintptr_t)(G + 0x170), at = (uint32_t)atoi(q); if (t >= at) { const char *c = strchr(q, ','); memmove(q, c ? c + 1 : q + strlen(q), strlen(c ? c + 1 : "") + 1); atomic_store(&g_req, 1); LOG("DM_TEST_FREETP：拍 %u 当作点了回城钮", t); } } }
+    if (!free_tp) return;   // the request is the client step's, it uses a scroll or tome
     if (!atomic_exchange(&g_req, 0) || !mb || !G || !player) return;
     uint32_t pm = *(uint32_t *)(player + 0xc); if (pm == 0 || pm == 17) { LOG("免费回城：玩家死了，不开"); return; }
     int sk = tp_skill_id(mb, player);

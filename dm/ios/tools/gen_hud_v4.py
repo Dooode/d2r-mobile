@@ -124,6 +124,12 @@ eb['fields']['rect']['x']=-6000   # 挪出屏幕（实例仍在）。靠底图�
 # Native skill buttons 1–5: instances kept (bindings are read from them), moved under the slot 5 base image to hide them -- the right-side skill area has iOS draw PC-style round skill buttons, and the native square frames no longer show under the circles
 for n in ('SkillButton1','SkillButton2','SkillButton3','SkillButton4','SkillButton5'):
     w_=by[n]; kids.remove(w_); kids.insert(kids.index(by['Overlay']),w_); w_['fields']['rect']=dict(by['SkillButton6']['fields']['rect']); w_['fields']['anchor']={'x':0.5,'y':1}
+
+# Stamina bar (the controller HUD's own, 203x43): above the left end of the experience bar, between the life numbers and the level. Stamina is unlimited by default, so the
+# layout keeps it 100000 to the right; with "Unlimited Stamina" off the host takes the 100000 back (dm_custom.c dm_stamina_ui_pump)
+sx,sy=round(X(g['EX0']+22),1)+100000,round(Y(g['EY']-6)-43,1)
+kids.append({'type':'RectangleWidget','name':'StaminaBarBack','fields':{'anchor':{'x':0.5,'y':1},'rect':{'x':sx-4,'y':sy-4,'width':211,'height':51},'color':[0.03,0.03,0.03,0.85]}})   # the used-up part stays visible
+kids.append({'type':'StaminaBarWidget','name':'StaminaBar','fields':{'filename':'Controller/HUD/StaminaBar','anchor':{'x':0.5,'y':1},'rect':{'x':sx,'y':sy,'width':203,'height':43}}})
 json.dump(j,open(f'{OUT}/hud.json','w'),ensure_ascii=False,indent=1)
 
 # ---- 前端 UIKit 素材（hud_v4_ui/）：几何（效果图像素，前端按 屏高/1320 换算、以屏宽中线对齐效果图 x=1434）、预渲染字形、难度数字、选择条格子 ----
