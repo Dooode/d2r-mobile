@@ -8,7 +8,7 @@ Draft, approved 2026-12-30: [companion-v2.html](../drafts/companion-v2.html). Th
 
 ## State, 2026-12-30
 
-**The live map and the row under it are built,** on branch `android/companion` (127805a, from `android/classic`). Not on a device yet. It is off unless the file `files/dm/companion` exists; the switch in the Custom tab comes with the next pack.
+**Everything but the heading arrow is built,** on branch `android/companion` (556369f, from `android/classic`). Not on a device yet. It is on by default and has its switch in the Custom tab. App and import pack go together: see [one more pack](../ROADMAP.md#one-more-pack-not-four).
 
 | Part | State |
 |---|---|
@@ -20,7 +20,9 @@ Draft, approved 2026-12-30: [companion-v2.html](../drafts/companion-v2.html). Th
 | Belt, ammunition, town portal | the numbers were checked in the running game on the Mac: drinking, a bow and javelins and throwing knives down to zero, the next quiver from the bag, weapon sets, tome and scroll. Taps, both layouts, 1920×1080 and all languages in the emulator |
 | Tap on the map to fill the screen | works in the emulator; the size change also in the running game on the Mac, over 20 times |
 | Speed, heat, and the real second screens of the Thor and the Duo | open |
-| The game's own pictures, heading arrow of the over-the-shoulder camera, the switch in the Custom tab | not started |
+| The switch in the Custom tab | works in the running game on the Mac, texts seen in all five languages. In the emulator it opens and closes the window at once, also when switched quickly; the row is only there with a second screen |
+| The game's own pictures | in both packs, for all 27 items the belt can hold, the tome and six kinds of ammunition; seen in the emulator at the Thor's size |
+| Heading arrow of the over-the-shoulder camera | not started |
 
 Found while testing:
 
@@ -32,7 +34,7 @@ Found while testing:
 
 **Device test** (when the Thor is free, with `scripts/cool.sh` running):
 
-1. Install the test build as D2R Dev, then `adb shell run-as com.xiaoboluo.d2r.dev touch files/dm/companion`, and start the game.
+1. Copy the new pack and install the test build as D2R Dev, then start the game. Turn Second Screen off and on in the Custom tab, Apply each time: the lower screen follows at once, and the map comes back to the main screen while it is off. The choice is still there after a restart.
 2. Lower screen: title in the main menu, the map after entering a game. Walk, open the inventory, use a waypoint, change the act, watch a cutscene.
 3. Press the map key twice: the map comes to the main screen and leaves it again.
 4. Touch the lower screen, then use the controller. Home and back five times. Screen off and on.
@@ -40,7 +42,7 @@ Found while testing:
 6. Shoot and throw until nothing is left, then pick up more. Switch weapon sets.
 7. Tap the map to fill the screen and back, a few times quickly: no black flash longer than a moment, no map on the main screen.
 8. `boot.log`: lines with `companion`, no line with `【红】`.
-9. Measure with `perf-bench`, with and without the file. Pass: see Tests below.
+9. Measure with `perf-bench`, switched on and off. Pass: see Tests below.
 
 ## How it behaves
 
@@ -74,7 +76,7 @@ While a panel covers the map, the companion keeps the last good picture. The hea
 - **Actions:** `dm_belt_use(column, 0)` and `dm_tp_request()`. With "Free Town Portal" off the second one uses the tome or a scroll by itself.
 - **The rules for the row** are in `dm/host/dm_companion_row.h`, plain C with a test. `dm_companion.c` goes through the items the player carries ten times a second on the game's main thread. Nothing of upstream pull request 275 was taken over as code; it showed where the quantity is.
 - **Start `DM_COMPANION=1`** on the Mac: every change of the numbers is a line in the log.
-- **Icons:** potion, scroll, tome, quiver and throwing weapon pictures go into the pack, chosen by the game's own `items.json`. The script for it exists in [Rakanishu](../RAKANISHU.md) (`dm/android/tools/gen_inv_pics.py`). They are 49 pixels in the Switch version, so they look slightly soft on the second screen.
+- **Icons:** potion, scroll, tome, quiver and throwing weapon pictures go into the pack, chosen by the game's own `items.json`: `dm/android/tools/gen_item_pics.py`, after the script in [Rakanishu](../RAKANISHU.md). They are 49 pixels wide in the Switch version. The builder enlarges them three times, with a better filter than Android has, so they are only slightly soft. A throwing weapon shows one picture for its kind, not the exact javelin.
 
 ## Steps
 
@@ -82,11 +84,11 @@ While a panel covers the map, the companion keeps the last good picture. The hea
 2. ~~Window on the second screen, behind a debug marker, and the final map in it.~~ Built, device test open.
 3. ~~Belt, ammunition, portal with drawn icons.~~ Built, device test open.
 4. ~~Tap to fill.~~ Built, device test open.
-5. **One pack change:** icons, the Custom tab row, texts.
+5. ~~One pack change: icons, the Custom tab row, texts.~~ Built for both game versions, device test open.
 6. **Measure** with `perf-bench`, companion on and off.
 7. **The Duo.**
 
-Custom tab row, User Interface: "Second Screen", "Shows the map, belt, and town portal on the second screen." Hidden on devices with one screen. **It forces a new pack.**
+Custom tab row, User Interface: "Second Screen", "Shows the map, belt, and town portal on the second screen." Hidden on devices with one screen. On by default: it shows what the game shows.
 
 ## Challenges
 

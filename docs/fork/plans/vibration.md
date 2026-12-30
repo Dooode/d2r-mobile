@@ -26,7 +26,7 @@ The percentages are guesses, to be tuned by feel.
 1. **Ask the devices first:** `adb shell dumpsys vibrator_manager`, look for `AMPLITUDE_CONTROL`. Then `adb shell cmd vibrator_manager synced -f oneshot -a 300 60` and the same with `255`: do they feel different? If not, only pulse length matters there.
 2. **Try levels without any build:** `DM_RUMBLE=40` in `files/dm/env` of D2R Dev, then restart.
 3. Scale in `dm_rumble.c`, a new key `rumble` in `dm_custom.c` (with its own parse branch, or 2 and 3 load as 1), pass the value to `DmActivity.java` for drops.
-4. The row in `touch_layout.py` and `ui_text.tsv`. **Forces a new pack**, so it goes in with the Custom tab. `test_touch_layout_options.py` demands that host and layout keys land together.
+4. ~~The row in `touch_layout.py` and `ui_text.tsv`.~~ Done on `android/companion` (556369f), key `rumble`, 0 to 3, default 3. It is in the pack and hidden: take `F_LATER` away in `dm_custom.c` when the levels work.
 
 ## Tests
 

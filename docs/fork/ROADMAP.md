@@ -10,11 +10,11 @@ Written 2026-12-30. Update the state column in the same commit as the work.
 |---|---|---|---|---|
 | 0 | [Save when the app is left, sound after coming back](plans/save-and-sound.md) | Yes. Faults in today's app | no | built 2026-12-30 on branch `android/save-and-sound`, all tests pass. Saving on leave works on the Thor, the sound part is open |
 | 1 | [Orange trees](plans/orange-trees.md): fault or autumn? | Unknown until compared with a PC | no | needs a device |
-| 2 | [Second screen companion](plans/companion.md) | Yes. The map is the hard part | for icons and the switch | [draft](drafts/companion-v2.html) approved 2026-12-30. The live map and the row with belt, ammunition and portal are built on branch `android/companion`, off by default, [device test open](plans/companion.md#state-2026-12-30). Next: one pack with the game's own pictures and the switch |
+| 2 | [Second screen companion](plans/companion.md) | Yes. The map is the hard part | built | [draft](drafts/companion-v2.html) approved 2026-12-30. Live map, belt, ammunition, portal, the switch in the Custom tab and the game's own pictures are built on branch `android/companion`, on by default, [device test open](plans/companion.md#state-2026-12-30) |
 | 3 | [Launch screens, folder, SD card, saves](plans/launch-screens.md) | Yes | no, but the game's art on them comes with one | [draft](drafts/launcher-v2.html) approved 2026-12-30. First version built on branch `android/launch-screens`: folder search, launch screens in a drawn look, saves as ZIP. New title and look on 2026-12-30. Starts the game on the Thor, [rest of the device test](plans/launch-screens.md#state-2026-12-30) open |
-| 4 | [Custom graphics drivers](plans/drivers.md) | Yes, most of it from Rakanishu. Correct picture unproven | for the row in the Custom tab | planned |
+| 4 | [Custom graphics drivers](plans/drivers.md) | Yes, most of it from Rakanishu. Correct picture unproven | no, its row is in the built pack | planned |
 | 5 | [Cutscenes, then intro](plans/intro-and-cutscenes.md) | Yes, without the server check | for menu texts and the intro | planned |
-| 6 | [Vibration strength](plans/vibration.md) | Yes, weaker than today | for the row | planned |
+| 6 | [Vibration strength](plans/vibration.md) | Yes, weaker than today | no, its row is in the built pack | planned |
 | 7 | [Building game files on the device](plans/on-device-build.md) | Yes, ported from Rakanishu. Identical result unproven | no | screens approved 2026-12-30; phase 0 is meant for a session of its own, branch `android/on-device-build` |
 | 8 | [GitHub page](github-page/README.md) and first release | – | – | text drafted, classic game first since 2026-12-30 |
 | 9 | [Classic by default, extras by choice](plans/classic-by-default.md) | Yes. The storage extras can't be switched off | for three switches and the order of the preset | built 2026-12-30 on branch `android/classic`, checked in the running game on a Mac, [device test open](plans/classic-by-default.md#state-2026-12-30) |
@@ -24,16 +24,21 @@ Written 2026-12-30. Update the state column in the same commit as the work.
 
 ## One more pack, not four
 
-A pack takes about 5 minutes to build and has to be copied to each device, about 7,000 files. The packs for the Custom tab are built, in `next/` of the project folder, and contain none of the following. Updates 2, 4, 5, 6, 9 and 10 would each force another one. So put everything into **one further pack**, even if the feature comes later:
+A pack takes about 5 minutes to build and has to be copied to each device, about 7,000 files. So one pack brings everything at once, even if a feature comes later. **It is built,** on branch `android/companion` (556369f), for game 1.0.34 and 1.0.35, code `e635d4bf`. Both packs are on the Mac's internal disk, in `companion-root/pack` and `companion-root-1035/pack` of the work folder. They are not on a device yet, and the app before 556369f refuses them.
 
-- four rows: Second Screen, Vibration Strength, Graphics Driver, Intro and Title Screen
-- potion, scroll, tome, quiver and throwing weapon pictures
-- `android/launcher/`: logo videos, frames, buttons and fonts for the launch screens
-- the texts that `MOVIE_FFMPEG=1` restores
-- done on `android/classic`: three rows for [classic by default](plans/classic-by-default.md): Endgame Modes, Quick Restart, Runeword Helper; ORIGINAL first in the preset row
-- done on `android/classic`: [no Russian](plans/remove-russian.md): five languages in the row, English in the Russian column of every text file
+In it:
 
-The app must hide a row until its feature works. That has to be in place before the pack is built. Never run two pack builds from one checkout at the same time: both write `dm/ios/Gen`, and one deletes the other's pictures.
+- the row Second Screen
+- the rows Vibration Strength and Graphics Driver. The app hides them until it has the features: the flag `F_LATER` in `dm/host/dm_custom.c`. Take the flag away when the feature works, and no new pack is needed
+- the game's own pictures of potions, scrolls, tome, quivers and throwing weapons
+- from `android/classic`: three rows for [classic by default](plans/classic-by-default.md) and [no Russian](plans/remove-russian.md)
+
+Not in it:
+
+- **Intro and Title Screen,** with the texts that `MOVIE_FFMPEG=1` restores. [This update](plans/intro-and-cutscenes.md) changes the game program, so it needs its own product code and its own pack in any case.
+- **`android/launcher/`.** The launch screens have their own look now and use no game art.
+
+**Before this pack is copied to the devices,** nobody should change what is listed in `dm/ios/tools/overlay_contract.py`, or it has to be built again. Never run two pack builds from one checkout at the same time: both write `dm/ios/Gen`, and one deletes the other's pictures.
 
 ## Working in parallel
 
@@ -45,7 +50,7 @@ One clone on the internal disk, one branch, one `DM_ROOT` and one set of files p
 | Launch screens | `android/launch-screens`, after `android/save-and-sound` | `SaveTransfer.java`, `DmActivity.java`, `jni_android.c`, new launcher classes |
 | Building on the device, phase 0 | `android/on-device-build` | `dm/tools/d2rm_android.py`, new scripts beside it |
 
-`android/classic` (updates 9 and 10) contains all of these except the on-device build, merged for testing. Whoever changes the Custom tab or its texts next starts there.
+`android/classic` (updates 9 and 10) contains all of these except the on-device build, merged for testing, and `android/companion` contains `android/classic`. Whoever changes the Custom tab or its texts next starts from `android/companion`. The on-device build must take over one new step of `d2rm_android.py` from there: `gen_item_pics.py`.
 
 Good for a further session: steps 1 and 2 of [drivers.md](plans/drivers.md), once `android/pr-349` no longer changes the engine. Not in parallel: anything that changes the Custom tab or its texts, because it all goes into one pack.
 
