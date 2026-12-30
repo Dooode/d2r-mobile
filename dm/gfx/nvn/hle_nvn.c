@@ -1383,8 +1383,8 @@ static int pace_adapt_enabled(void) {
 }
 static double present_auto_hz(double screen_hz) {
 #ifdef __ANDROID__
-    // Android has no Metal display-link pacer, so apply the power-saving target here.
-    if (mtl_fps_target() == 30) return dm_pace_hz(screen_hz, 30);
+    // Android has no Metal display-link pacer, so apply the Custom page's framerate cap here.
+    if (!pace_adapt_enabled()) return nvn_cap_hz(screen_hz, mtl_fps_target());
 #endif
     // 自适应目标是最高60，而旧Apple策略是至少60；两者不共用取整方向。首帧/刷新率改变也受上限约束。
     // Adaptive pacing caps at 60; the legacy Apple policy has a floor of 60. Cap the first frame and refresh changes too.

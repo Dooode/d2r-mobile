@@ -347,6 +347,24 @@ void timing_boundary(){
 std::atomic<double> perf_gpu_ms{-1},perf_cpu_ms{-1};
 extern "C" double xbg_recent_gpu_ms(void){return perf_gpu_ms.load();}
 extern "C" double xbg_recent_cpu_ms(void){return perf_cpu_ms.load();}
+// GPU time per frame over the last 6 frames, for the fast 3D resolution controller (hle_oe.c; from upstream pull request 349). Frames up to fast_gpu_after do not count: they were drawn
+// at another size. Written where a frame's timestamps are read, read once per frame by the game thread.
+std::atomic<double> fast_gpu_ms{-1};
+std::atomic<uint64_t> fast_gpu_at{0},fast_gpu_after{0},fast_gpu_for{~0ull};
+extern "C" void xbg_fast_gpu_invalidate(uint64_t frame){fast_gpu_after.store(frame);}
+extern "C" double xbg_fast_gpu_ms(void){
+    if(fast_gpu_for.load()!=fast_gpu_after.load())return -1;
+    double ms=fast_gpu_ms.load();return timing_clock()-fast_gpu_at.load()<500000000ull?ms:-1;
+}
+void fast_gpu_add(uint64_t frame,uint64_t ns){   // one submit; a frame can have several, so a frame counts once the next one begins
+    static uint64_t ring[6],sum,after=~0ull,cur=~0ull,cur_ns;static unsigned n,next;
+    const uint64_t a=fast_gpu_after.load();if(a!=after){after=a;sum=cur_ns=0;n=next=0;cur=~0ull;std::fill(ring,ring+6,0);}
+    if(frame<=a)return;
+    if(frame==cur){cur_ns+=ns;return;}
+    const bool done=cur!=~0ull;const uint64_t t=cur_ns;cur=frame;cur_ns=ns;if(!done)return;
+    sum+=t-ring[next];ring[next]=t;next=(next+1)%6;if(n<6)++n;
+    if(n>=3){fast_gpu_ms.store(double(sum)/1e6/n);fast_gpu_at.store(timing_clock());fast_gpu_for.store(a);}
+}
 bool sync_mode=false; // diagnostic: marker files/gfx-sync-mode resolves all GPU results at each submit end
 std::atomic<uint64_t> completed{0};uint64_t submitted=0; // guest fence values: submitted xbg_submit calls / GPU-complete ones (see Slot::covers)
 // 完成通知（鸿蒙缺省开，DM_GFX_COMPLETION_WAIT=0/1 改）：游戏线程等 fence 时，目标批次一完成就从发布点被唤醒返回，不必排在后续提交后面等引擎锁。
@@ -831,7 +849,7 @@ void retire_slot(Slot &s){
         if(complete)span_us=double((last-first)&mask)*per;
         xbg_logf("NVN GPASS frame=%llu slot=%u ring=%u summary recorded=%zu complete=%zu skipped=%u queries=%u result=%d pass_us=%.0f compute_us=%.0f span_us=%.0f",(unsigned long long)s.prof_frame,s.prof_slot,unsigned(&s-slots),s.prof_recs.size(),complete,s.prof_skipped,s.prof_used,int(status),pass_us,compute_us,span_us);
     }
-    if(s.timestamps){uint64_t t[2]{};if(vkGetQueryPoolResults(cfg.device,s.timestamps,0,2,sizeof(t),t,8,VK_QUERY_RESULT_64_BIT)==VK_SUCCESS && t[1]>=t[0]){uint64_t mask=timestamp_bits<64?(uint64_t(1)<<timestamp_bits)-1:~0ull;const uint64_t ns=uint64_t(double((t[1]-t[0])&mask)*properties.limits.timestampPeriod);perf.gpu_ns+=ns;++perf.gpu_samples;hud::gpu_add(s.hud_frame,ns);}}
+    if(s.timestamps){uint64_t t[2]{};if(vkGetQueryPoolResults(cfg.device,s.timestamps,0,2,sizeof(t),t,8,VK_QUERY_RESULT_64_BIT)==VK_SUCCESS && t[1]>=t[0]){uint64_t mask=timestamp_bits<64?(uint64_t(1)<<timestamp_bits)-1:~0ull;const uint64_t ns=uint64_t(double((t[1]-t[0])&mask)*properties.limits.timestampPeriod);perf.gpu_ns+=ns;++perf.gpu_samples;hud::gpu_add(s.hud_frame,ns);fast_gpu_add(s.hud_frame,ns);}}
     CPU_SCOPE(Cleanup);uint64_t c0=timing_clock();
     // One readback per occlusion pool (the fence has signalled, so every used query is available).
     {static std::vector<uint64_t> results;size_t used=s.occlusion_used;results.assign(used,0);

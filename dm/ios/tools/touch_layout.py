@@ -1202,10 +1202,10 @@ _CUSTOM_PAGE = (
     ('SecAuto', ('auto_mana', 'merc_pot', 'pot_pick', 'gem_pick', 'stash_sort', 'auto_buff')),
     ('SecLoot', ('loot_filter', 'drop_light', 'drop_haptic', 'store_btn', 'item_notes')),
     ('SecUi', ('map_mark', 'boss_pct', 'touch_swap_above', 'icloud')),
-    ('SecGfx', ('cam', 'bright', 'scale3d', 'q3d', 'eco_fps')),
+    ('SecGfx', ('cam', 'bright', 'scale3d', 'q3d', 'fps_cap')),
     ('SecLang', ('lang', 'voice')),
 )
-_CUSTOM_CHOICES = {'preset': 3, 'touch_swap_above': 2, 'cam': 3, 'bright': 3, 'scale3d': 3, 'eco_fps': 2, 'lang': 6, 'voice': 2}   # number of values; every other row is on/off
+_CUSTOM_CHOICES = {'preset': 3, 'touch_swap_above': 2, 'cam': 3, 'bright': 3, 'scale3d': 3, 'fps_cap': 4, 'lang': 6, 'voice': 2}   # number of values; every other row is on/off
 # Rows that would do nothing are left out: iCloud exists only on iOS / Mac, original stamina only on Android (elsewhere the game program is signed and cannot be changed at load,
 # loader.c stamina_apply), the Mac host ignores the 3D scale, voices need the movie decoder, and the skill set switch is a touch button.
 def _custom_hidden(pad):

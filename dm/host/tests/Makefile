@@ -21,6 +21,7 @@ run: \
 	$(B)/t_condvar_old \
 	$(B)/t_crash_hang \
 	$(B)/t_custom \
+	$(B)/t_scale3d_fast \
 	$(B)/t_doorspot \
 	$(B)/t_fs \
 	$(B)/t_fs_case \
@@ -114,6 +115,7 @@ run: \
 	$(B)/t_legend
 	$(B)/t_vault_icons
 	$(B)/t_custom 2>/dev/null
+	$(B)/t_scale3d_fast
 	$(B)/t_padmap
 	$(B)/t_unit_level
 	$(B)/t_widget
@@ -241,8 +243,10 @@ $(B)/t_ui_move: t_ui_move.c ../dm_cursor.c $(wildcard ../*.h) | $(B)
 	clang -O1 -Wall -Werror -Wno-unused-function -Wl,-dead_strip -o $@ t_ui_move.c ../dm_port.c
 $(B)/t_legend: t_legend.c ../dm_padmode.c $(wildcard ../*.h) | $(B)
 	clang -O1 -Wall -Werror -Wno-unused-function -Wl,-dead_strip -o $@ t_legend.c ../dm_port.c
+$(B)/t_scale3d_fast: t_scale3d_fast.c ../dm_scale3d_fast.h | $(B)
+	clang -O1 -Wall -Werror -o $@ t_scale3d_fast.c
 $(B)/t_custom: t_custom.c ../dm_custom.c $(wildcard ../*.h) | $(B)
-	clang -O1 -Wall -Werror -Wno-unused-function -Wl,-dead_strip -o $@ t_custom.c ../dm_port.c
+	clang -O1 -Wall -Werror -Wno-unused-function -Wl,-dead_strip -DFPS_ALL=1 -o $@ t_custom.c ../dm_port.c
 $(B)/t_vault_icons: t_vault_icons.c ../dm_vault_ui.c ../dm_vault_tab.h $(wildcard ../*.h) | $(B)
 	clang -O1 -Wall -Werror -Wno-unused-function -Wl,-dead_strip -o $@ t_vault_icons.c ../dm_port.c
 # 新检出尚无仓库表头时，复用宿主生成规则，只读玩家本机的游戏文件，生成物不入库。

@@ -22,6 +22,8 @@ uint64_t dm_guest_frame(void) { return 0; }
 void dm_ui_wheel_on(uint64_t w, int d) { (void)w; (void)d; }
 uint32_t dm_ui_gen(void) { return 1; }
 uint64_t dm_wref_get(dm_wref *r) { return r->w; }
+static double refresh = 60;
+double front_display_refresh(char *name, size_t n) { (void)name; (void)n; return refresh; }
 int dm_ui_top_chk_on(void) { return 0; }
 void dm_ui_top_chk(uint64_t r, const char *n, uint64_t g) { (void)r; (void)n; (void)g; }
 
@@ -39,7 +41,7 @@ int main(void) {
     // No file: every row at its default, which is the "Enhanced" preset; unknown keys answer 1
     boot();
     for (int i = 0; i < NK; i++) CHECK(i == K_LANG || i == K_VOICE || dm_custom_get(k_row[i].key) == k_row[i].def);
-    CHECK(preset_of() == PS_ALL && count_of(PRESET) == 2 && !dirty()); CHECK(dm_custom_get("no_such_key") == 1); CHECK(dm_custom_lang_explicit() == -1 && dm_custom_get("lang") == 1); CHECK(dm_fps_setting() == 60);
+    CHECK(preset_of() == PS_ALL && !offered(PRESET, PS_MIX) && !dirty()); CHECK(dm_custom_get("no_such_key") == 1); CHECK(dm_custom_lang_explicit() == -1 && dm_custom_get("lang") == 1); CHECK(dm_fps_setting() == 60);
     CHECK(cam == 0 && q3d == 0 && scale == 1);
 
     // A file from before this page: its values keep their meaning, new rows get their defaults, bad lines are ignored, merc_pot=0 does not count without merc_pot_v2
@@ -47,18 +49,26 @@ int main(void) {
     CHECK(!dm_custom_get("auto_mana") && dm_fps_setting() == 30 && dm_custom_get("q3d") == 1 && dm_custom_get("touch_swap_above") == 1 && dm_custom_get("bright") == 2 && dm_custom_get("cam") == 2 && dm_custom_get("merc_pot") == 1);
     CHECK(dm_custom_get("inf_stamina") && dm_custom_get("free_ident") && dm_custom_get("free_tp") && dm_custom_get("free_respec") && dm_custom_get("town_wp") && dm_custom_get("shop_refresh") && dm_custom_get("stash_sort"));
     CHECK(cam == 2 && q3d == 1); CHECK(preset_of() == PS_MIX);
-    CHECK(shown(K("q3d")) == 0 && shown(K("eco_fps")) == 0);   // shown the other way round: "Dynamic Resolution" not ticked, "30 FPS" is the first value
+    CHECK(shown(K("q3d")) == 0 && shown(K("fps_cap")) == FPS_30);   // shown the other way round: "Dynamic Resolution" not ticked. "Power saver" is 30 FPS now
 
     // Changes wait for Apply; Discard drops them
     change(K("free_tp"), 0); CHECK(dirty() && dm_custom_get("free_tp") == 1 && shown(K("free_tp")) == 0); press("CancelChanges"); CHECK(!dirty() && shown(K("free_tp")) == 1);
-    change(K("free_tp"), 0); change(K("q3d"), 1); change(K("eco_fps"), 1); change(K("cam"), 1); press("AcceptChanges");
+    change(K("free_tp"), 0); change(K("q3d"), 1); change(K("fps_cap"), FPS_60); change(K("cam"), 1); press("AcceptChanges");
     CHECK(!dirty() && !dm_custom_get("free_tp") && dm_custom_get("q3d") == 0 && dm_fps_setting() == 60 && cam == 1 && q3d == 0);
-    CHECK(has("free_tp=0") && has("q3d=0") && has("eco_fps=0") && has("cam=1") && has("auto_mana=0"));
+    CHECK(has("free_tp=0") && has("q3d=0") && has("fps_cap=60") && has("cam=1") && has("auto_mana=0"));
     { char b[4096] = ""; FILE *f = fopen(file, "r"); b[fread(b, 1, sizeof b - 1, f)] = 0; fclose(f); CHECK(!strstr(b, "lang=") && !strstr(b, "merc_pot_v2") && !strstr(b, "preset")); }   // never chosen = not written
     boot(); CHECK(!dm_custom_get("free_tp") && !dm_custom_get("auto_mana") && dm_custom_get("cam") == 1);
 
+    // Framerate cap: written as frames per second; 120 is offered and used only while the screen runs at 120 Hz, and is not lost meanwhile
+    { int i = K("fps_cap"); CHECK(shown(i) == FPS_60 && step_to(i, 1) == FPS_30 && step_to(i, -1) == FPS_40); refresh = 119.88; CHECK(step_to(i, 1) == FPS_120);
+      change(i, FPS_120); press("AcceptChanges"); CHECK(dm_fps_setting() == 120 && has("fps_cap=120")); refresh = 60; CHECK(dm_fps_setting() == 60 && shown(i) == FPS_60 && !dirty()); boot(); CHECK(dm_fps_setting() == 60); refresh = 120; CHECK(dm_fps_setting() == 120);
+      change(i, FPS_40); press("AcceptChanges"); refresh = 60; boot(); CHECK(dm_fps_setting() == 40 && has("fps_cap=40"));
+      static const struct { const char *text; int fps; } old[] = { { "eco_fps=0\n", 60 }, { "eco_fps=1\n", 30 }, { "eco_fps=1\nfps_cap=60\n", 60 }, { "fps_cap=40\neco_fps=1\n", 40 }, { "fps_cap=45\n", 60 }, { "fps_cap=40junk\n", 60 }, { "fps_cap=\n", 60 }, { "eco_fps=1\nfps_cap=7\n", 30 } };
+      for (int k = 0; k < 8; k++) { put(old[k].text); boot(); CHECK(dm_fps_setting() == old[k].fps); }
+      put("free_tp=0\nauto_mana=0\ncam=1\n"); boot(); }
+
     // Presets: the player's own mix stays available while looking at the others, and rows outside the presets do not move
-    remember_mix(); CHECK(shown(PRESET) == PS_MIX && count_of(PRESET) == PS_N);
+    remember_mix(); CHECK(shown(PRESET) == PS_MIX && offered(PRESET, PS_MIX));
     change(PRESET, PS_NONE); CHECK(preset_of() == PS_NONE); for (int i = 0; i < NK; i++) if (k_row[i].flags & F_PRESET) CHECK(!shown(i)); CHECK(shown(K("cam")) == 1 && shown(K("bright")) == 2);
     change(PRESET, PS_ALL); CHECK(preset_of() == PS_ALL && shown(K("free_tp")) == 1);
     change(PRESET, PS_MIX); CHECK(preset_of() == PS_MIX && !shown(K("free_tp")) && !shown(K("auto_mana")) && shown(K("free_ident"))); CHECK(!dirty());

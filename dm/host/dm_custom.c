@@ -9,6 +9,7 @@
 #include "hle.h"
 #include "dm_input.h"
 #include "dm_i18n.h"
+#include "dm_fps_options.h"
 #include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -33,7 +34,7 @@ static const struct { const char *key; uint8_t def, n, flags; } k_row[] = {
     { "auto_mana", 1, 0, F_PRESET }, { "merc_pot", 1, 0, F_PRESET }, { "drop_light", 1, 0, F_PRESET }, { "map_mark", 1, 0, F_PRESET },
     { "item_notes", 1, 0, F_PRESET | F_RESTART }, { "icloud", 1, 0, F_RESTART },
     { "pot_pick", 1, 0, F_PRESET }, { "drop_haptic", 1, 0, F_PRESET }, { "gem_pick", 1, 0, F_PRESET }, { "store_btn", 1, 0, F_PRESET },
-    { "eco_fps", 0, 2, F_INVERT },        // stored 1 = 30 FPS, shown first
+    { "fps_cap", 2, 4, 0 },               // 30, 40, 60, 120 (dm_fps_options.h); the file has the frames per second; "eco_fps=1" from before means 30
     { "q3d", 0, 0, F_INVERT },            // stored 0 = lowers the 3D resolution when the frame rate drops ("Dynamic Resolution" ticked), 1 = never
     { "loot_filter", 1, 0, F_PRESET }, { "auto_buff", 1, 0, F_PRESET },
     { "touch_swap_above", 0, 2, 0 },      // 0 left of the portal button, 1 above the skills
@@ -52,6 +53,17 @@ static const struct { const char *key; uint8_t def, n, flags; } k_row[] = {
 #define NK (int)(sizeof k_row / sizeof *k_row)
 #define K_LANG 0
 #define K_VOICE (VOICE_ROW ? 1 : -1)
+// 40 and 120 FPS need a renderer that keeps any rate (Android's), 120 also a screen that is running at it: a saved 120 counts as 60 until then
+#ifndef FPS_ALL
+#ifdef __ANDROID__
+#define FPS_ALL 1
+#else
+#define FPS_ALL 0
+#endif
+#endif
+double front_display_refresh(char *name, size_t n);
+static int fps_ok(int v) { return v == FPS_30 || v == FPS_60 || (FPS_ALL && (v == FPS_40 || front_display_refresh(NULL, 0) >= 119)); }
+static int fps_now(int v) { return fps_ok(v) ? v : FPS_60; }
 #define PRESET NK           // the "Gameplay Preset" row: worked out from the other rows, never stored
 enum { PS_ALL, PS_NONE, PS_MIX, PS_N };
 
@@ -73,6 +85,7 @@ static int g_lang_test, g_voice_test;   // set by DM_TEST_LANG / DM_TEST_VOICE: 
 static int key_index(const char *k) { if (k) for (int i = 0; i < NK; i++) if (!strcmp(k, k_row[i].key)) return i; return -1; }
 static int lang_running(void) { int g = dm_lang_group(); return g == DM_LG_ZH ? 0 : g == DM_LG_ES || g == DM_LG_MX ? 2 : g == DM_LG_RU ? 3 : g == DM_LG_KO ? 4 : g == DM_LG_PT ? 5 : 1; }
 static int voice_running(void) { return lang_running() != 0; }
+static int is_fps(int i) { return i != PRESET && !strcmp(k_row[i].key, "fps_cap"); }
 static int valid(int i, int v) { return v >= 0 && v < (k_row[i].n ? k_row[i].n : 2); }
 
 static char g_dir[1024];   // given at startup by the shell: some settings are needed before the save is mounted
@@ -92,18 +105,19 @@ static void apply_value(int i, int v) {
 static void load_once(void) {
     if (atomic_load(&g_loaded)) return;
     char p[1100]; if (!file_path(p, sizeof p)) return;   // no directory yet: answer with the defaults for now
-    int v[NK], lang = -1, voice = -1, merc = -1; for (int i = 0; i < NK; i++) v[i] = k_row[i].def;
+    int v[NK], lang = -1, voice = -1, merc = -1, eco = 0, cap = 0; for (int i = 0; i < NK; i++) v[i] = k_row[i].def;
     FILE *f = fopen(p, "r"); char ln[128];
     while (f && fgets(ln, sizeof ln, f)) { char *eq = strchr(ln, '='); if (!eq) continue; *eq = 0; int x = atoi(eq + 1), i = key_index(ln);
-        if (!strcmp(ln, "merc_pot_v2")) merc = x != 0;
-        if (i < 0) continue; if (!k_row[i].n) x = x != 0; if (!valid(i, x)) continue;
-        v[i] = x; if (i == K_LANG) lang = x; else if (i == K_VOICE) voice = x; }
+        if (!strcmp(ln, "merc_pot_v2")) merc = x != 0; else if (!strcmp(ln, "eco_fps")) eco = x != 0;
+        if (i < 0) continue; if (is_fps(i)) x = dm_fps_index_parse(eq + 1); else if (!k_row[i].n) x = x != 0; if (!valid(i, x)) continue;
+        v[i] = x; if (is_fps(i)) cap = 1; if (i == K_LANG) lang = x; else if (i == K_VOICE) voice = x; }
     if (f) fclose(f);
     { const char *t = getenv("DM_TEST_LANG"); if (t && *t >= '0' && valid(K_LANG, *t - '0')) { lang = v[K_LANG] = *t - '0'; g_lang_test = 1; LOG("custom: DM_TEST_LANG=%d, not saved", lang); } }
     if (VOICE_ROW) { const char *t = getenv("DM_TEST_VOICE"); if (t && (*t == '0' || *t == '1')) { voice = v[1] = *t - '0'; g_voice_test = 1; LOG("custom: DM_TEST_VOICE=%d, not saved", voice); } }
     if (lang < 0) v[K_LANG] = lang_running();
     if (VOICE_ROW && voice < 0) v[1] = voice_running();
     v[key_index("merc_pot")] = merc < 0 ? 1 : merc;
+    if (eco && !cap) v[key_index("fps_cap")] = FPS_30;
     atomic_store(&g_lang_explicit, lang); atomic_store(&g_voice_explicit, voice); atomic_store(&g_merc_explicit, merc);
     for (int i = 0; i < NK; i++) { atomic_store(&g_val[i], v[i]); atomic_store(&g_pend[i], -1); g_boot[i] = v[i]; apply_value(i, v[i]); }
     if (!atomic_exchange(&g_loaded, 1)) { char s[640]; int n = 0; for (int i = 0; i < NK && n < (int)sizeof s; i++) n += snprintf(s + n, sizeof s - n, " %s=%d", k_row[i].key, v[i]);
@@ -115,14 +129,14 @@ int dm_custom_get(const char *key) {
 }
 int dm_custom_lang_explicit(void) { load_once(); return atomic_load(&g_loaded) ? atomic_load(&g_lang_explicit) : -1; }
 int dm_custom_voice_explicit(void) { load_once(); return atomic_load(&g_loaded) ? atomic_load(&g_voice_explicit) : -1; }
-int dm_fps_setting(void) { return dm_custom_get("eco_fps") ? 30 : 60; }   // read every frame by the graphics layer
+int dm_fps_setting(void) { return dm_fps_from_index(fps_now(dm_custom_get("fps_cap"))); }   // read every frame by the graphics layer
 static void save(void) {
     char p[1100], t[1120]; if (!file_path(p, sizeof p)) { LOG("【红】custom: no save directory, settings not saved"); return; }
     snprintf(t, sizeof t, "%s.tmp", p); FILE *f = fopen(t, "w"); int ok = f != NULL;
     for (int i = 0; ok && i < NK; i++) {
         if (i == K_LANG && (atomic_load(&g_lang_explicit) < 0 || g_lang_test)) continue;
         if (i == K_VOICE && (atomic_load(&g_voice_explicit) < 0 || g_voice_test)) continue;
-        ok = fprintf(f, "%s=%d\n", k_row[i].key, atomic_load(&g_val[i])) > 0; }
+        int v = atomic_load(&g_val[i]); ok = fprintf(f, "%s=%d\n", k_row[i].key, is_fps(i) ? dm_fps_from_index(v) : v) > 0; }
     if (ok && atomic_load(&g_merc_explicit) >= 0) ok = fprintf(f, "merc_pot_v2=%d\n", atomic_load(&g_merc_explicit)) > 0;
     if (f) ok = fclose(f) == 0 && ok;
     if (ok) ok = rename(t, p) == 0;   // write aside, then rename: being killed halfway does not leave half a file
@@ -138,8 +152,10 @@ static int preset_of(void) {             // rows the page does not have do not c
     int on = 0, off = 0; for (int i = 0; i < NK; i++) if (g_here[i] && k_row[i].flags & F_PRESET) { if (now(i)) on++; else off++; }
     return !off ? PS_ALL : !on ? PS_NONE : PS_MIX; }
 static void remember_mix(void) { if (preset_of() == PS_MIX) { for (int i = 0; i < NK; i++) g_mix[i] = now(i); g_mix_ok = 1; } }
-static int shown(int i) { return i == PRESET ? preset_of() : flip(i, now(i)); }
-static int count_of(int i) { return i == PRESET ? (g_mix_ok ? PS_N : PS_MIX) : k_row[i].n; }   // "Custom" is offered once the player has a mix
+static int shown(int i) { return i == PRESET ? preset_of() : is_fps(i) ? fps_now(now(i)) : flip(i, now(i)); }
+static int count_of(int i) { return i == PRESET ? PS_N : k_row[i].n; }
+static int offered(int i, int v) { return i == PRESET ? v != PS_MIX || g_mix_ok : !is_fps(i) || fps_ok(v); }   // the arrows skip the others. "Custom" is offered once the player has a mix
+static int step_to(int i, int d) { int n = count_of(i), v = shown(i); do v = (v + d + n) % n; while (!offered(i, v)); return v; }
 static void change(int i, int to) {      // the player set row i to the shown value `to`
     if (i == PRESET) for (int k = 0; k < NK; k++) { if (k_row[k].flags & F_PRESET) atomic_store(&g_pend[k], to == PS_MIX ? g_mix[k] : to == PS_ALL); }
     else { atomic_store(&g_pend[i], flip(i, to)); if (k_row[i].flags & F_PRESET) remember_mix(); }
@@ -185,7 +201,7 @@ static void box_set(uint64_t w, int on) {
 // Carousel (vtable main+0x20b7c28): +0x7d8 one byte per value, 0 = skipped by the arrows; +0x7ec the index shown; main+0xab0c84 sets the index and the text (it refuses a skipped value)
 static int car_get(uint64_t w) { return *(int32_t *)(w + 0x7ec); }
 static void car_set(uint64_t w, int i, int v) {
-    if (i == PRESET) *(uint8_t *)(w + 0x7d8 + PS_MIX) = g_mix_ok != 0;
+    if (i == PRESET || is_fps(i)) for (int k = 0; k < count_of(i); k++) *(uint8_t *)(w + 0x7d8 + k) = offered(i, k) != 0;
     if (car_get(w) != v) ((void (*)(uint64_t, int))(main_base() + DA(0xab0c84)))(w, v); }
 static void text_set(uint64_t w, const char *s, int restart) {   // string +0x88, length +0x90, color +0xbc; the colors are the layout's FontColorDarkGrayGold / FontColorOrange
     static const int32_t col[2][3] = { { 173, 168, 148 }, { 255, 168, 0 } };
@@ -238,8 +254,8 @@ static void controller(uint64_t root, uint64_t sp, uint64_t rows, int fresh) {
         if (ev & dirs || !held) next_rep = f + 24; else if (f >= next_rep) { ev |= held; next_rep = f + 6; }
         int d = ev & DM_BTN_DOWN ? 1 : ev & DM_BTN_UP ? -1 : 0, at = 0; for (int j = 0; j < g_n; j++) if (g_order[j] == sel) at = j;
         if (d && at + d >= 0 && at + d < g_n) { sel = g_order[at + d]; reveal = 1; }
-        else if (!d) { int n = count_of(sel), v = shown(sel), side = ev & DM_BTN_LEFT ? -1 : ev & (DM_BTN_RIGHT | DM_BTN_A) ? 1 : 0;
-            if (n ? side : (int)(ev & DM_BTN_A)) { change(sel, n ? (v + side + n) % n : !v); click_sound(); } } }
+        else if (!d) { int n = count_of(sel), side = ev & DM_BTN_LEFT ? -1 : ev & (DM_BTN_RIGHT | DM_BTN_A) ? 1 : 0;
+            if (n ? side : (int)(ev & DM_BTN_A)) { change(sel, n ? step_to(sel, side) : !shown(sel)); click_sound(); } } }
     int car = count_of(sel) != 0; uint64_t c = g_rw.ctl[sel], g[2] = { find_w(rows, "TouchCustomGlowBox", 0), find_w(rows, "TouchCustomGlowCar", 0) };
     for (int k = 0; k < 2; k++) if (g[k]) { if (glow && c && k == car) move_to(g[k], RECT(c)[0] - (car ? 17 : 15), RECT(c)[1] - (car ? 7 : 15)); else move_to(g[k], OFFSCREEN, 0); }   // the glow pictures are 630x86 and 96x96, centered on the control
     if (!pad || !reveal || f < wheel_at) return;

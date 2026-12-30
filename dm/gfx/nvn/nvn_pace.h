@@ -29,3 +29,11 @@ static inline double nvn_pace_hz(double screen_hz, double floor_hz) {
     if (screen_hz <= 0 || floor_hz <= 0) return floor_hz;
     double k = (double)(long)(screen_hz / floor_hz + 0.02); return k >= 1 ? screen_hz / k : screen_hz;
 }
+
+// Android's framerate cap (from upstream pull request 349): the chosen rate, also when it does not divide the screen's refresh rate. Within 2% of an even fraction of the refresh rate
+// (120 on a 119.88 Hz screen) it follows the screen, so that the frames do not drift against it.
+static inline double nvn_cap_hz(double screen_hz, double cap_hz) {
+    if (screen_hz <= 0 || cap_hz <= 0) return cap_hz;
+    double k = (double)(long)(screen_hz / cap_hz + 0.5), hz = k >= 1 ? screen_hz / k : 0;
+    return hz > cap_hz * 0.98 && hz < cap_hz * 1.02 ? hz : cap_hz;
+}
