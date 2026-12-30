@@ -1,0 +1,39 @@
+# Intro and cutscenes
+
+**Wanted:** the original first start (logos, title screen with "Press A") and the cutscenes between acts. **Not wanted:** the server check after A. The game stays fully offline.
+
+**Verdict:** all possible, and small. Do the cutscenes first: without a video decoder each logo is a 0.1 second blank.
+
+## What happens today
+
+- The game still asks for every video. The port answers "finished" after 0.1 seconds (`dm/host/hle_movie.c`, `MV_SKIP_NS`). A real decoder sits in the same file behind `DM_MOVIE_FFMPEG`; Android only lacks the FFmpeg libraries and the switch.
+- The player's files already contain the videos: 18 WebM files (VP8, 1280×720), 2.2 GB, inside the archives the app needs anyway. Nothing more to copy.
+- The logos and the title screen were removed on purpose: one changed branch at `0x8019ec` (`dm/tools/patch_nso.py:86-90`). An earlier attempt to keep them switched the game to online mode, hence the server check.
+- Four layers keep the game offline: startup never sets online mode, the 30-day limit is patched out, `hle_net.c` reports no network, and `hle_account.c` knows one local user. The app has no internet permission.
+
+## Steps
+
+1. **FFmpeg for Android.** A build script like `dm/ios/tools/build_ffmpeg_ios.sh` (Matroska, VP8 and scaling only), about 15 lines in `CMakeLists.txt` and a Gradle property. Turn its `sdot`/`udot` code off, or `check_armv80.py` fails the build. No new pack.
+2. **Never stop the game over a video.** Today a decode error calls `die()`. Fall back to the 0.1 second skip and write a log line.
+3. **Touch.** Hide the stick and buttons during a video, tap to show "skip", hold to skip.
+4. **Intro.** Take the recipe from upstream pull request 87: restore `0x8019ec` and turn three "online mode = 1" stores into 0 (`0x801bd8`, `0x801a20`, `0x8019c4`). Restoring only the first one brings the server check back. Map a tap on the title screen to A, and don't open character selection early.
+5. **Custom tab:** "Intro and Title Screen", on or off, restart required. Off keeps today's fast start. The switch has to choose the code before the loader seals it, the same way the Custom tab plan does it for Unlimited Stamina.
+6. **Pack:** build with `MOVIE_FFMPEG=1`. This restores the Cinematics menu, the voice option and the "hold to skip" text.
+
+Step 4 changes the game program, so it needs a new pack **and** a new `dm/PRODUCT`. `patch_nso.py` is not part of the pack fingerprint: without the new product code an old pack is accepted silently and the intro is missing.
+
+## Challenges
+
+- FFmpeg is LGPL. A public APK must come with its source and a way to relink. If that is too much, Android's own MediaCodec fits behind the same five functions, with more code and per-device pixel layouts.
+- Sound and picture sync has not been checked on any phone. Upstream saw 60 fps on a Mac only.
+- FFmpeg runs on the game's video thread, whose stack may be small.
+- Whether the logos (24 and 10 seconds) can be skipped is unknown.
+
+## Tests
+
+- Computer: `make -C dm/host/tests movie-real`, and pull request 87's test that all three paths leave online mode at 0.
+- Both devices, **in airplane mode**: finish Act 1 and travel east. Picture, sound, sync, skip by touch and controller, Home and back, return to the game. The log shows `VP8 movie: … 1280×720`.
+- Cold start in airplane mode: logos, title, A, character selection, and never a connection box. Again after Save and Exit, with and without saves, with the switch off.
+- A guard in `scripts/check.sh`: the build fails if the app ever asks for the `INTERNET` permission.
+
+**Not verified:** the addresses rest on the repository's comments and pull request 87; nobody has disassembled them here.

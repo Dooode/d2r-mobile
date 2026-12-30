@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launch screens draft, version 2</title>
+<!--
+  Design draft only. This file contains no game files. With a folder "art" beside it (made from your own game files, never committed)
+  it shows the game's logo, frames, buttons and fonts. Without it, or on a player's very first start, everything is drawn. See README.md here.
+  One controls layer, two layouts: on one screen it lies over the logo, on two screens it moves to the bottom screen. Landscape only.
+  Art comes from: title screen (logo video), main menu (large buttons), pause menu (stone frame), Cinematics (cards), loading screen (gate and bar).
+-->
+<style>
+  @font-face { font-family: "Formal436 BT"; src: url("art/Formal436BT.ttf"); }
+  @font-face { font-family: Exocet; src: url("art/ExocetBlizzardOT-Medium.otf"); }
+  :root {
+    --label: rgb(255 246 227); --title: rgb(199 179 119); --note: rgb(173 168 148); --warn: rgb(255 168 0); --focus: rgb(255 232 160); --good: rgb(150 196 110);
+    --game: Optima, Candara, "Palatino Linotype", Palatino, serif; --head: Optima, Candara, Palatino, serif; --ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --stone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.018 .03' numOctaves='5' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .47 0 0 0 0 .42 .9 0 0 0 -.32'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23f)'/%3E%3C/svg%3E");
+  }
+  .art { --game: "Formal436 BT", Optima, serif; --head: Exocet, Optima, serif; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: #17181b; color: #e8e8ea; font-family: var(--ui); }
+  body { display: flex; flex-direction: column; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+
+  /* Draft toolbar, not part of the design */
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; padding: 9px 16px; font-size: 14px; background: #222429; border-bottom: 1px solid #34373e; }
+  .bar fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0; border: 0; }
+  .bar legend { float: left; margin-right: 6px; color: #b4b7be; }
+  .bar button { padding: 5px 10px; border: 1px solid #4a4e57; border-radius: 6px; }
+  .bar button[aria-pressed="true"] { background: #e8e8ea; color: #17181b; border-color: #e8e8ea; }
+  .bar button:disabled { opacity: .4; cursor: default; }
+  .bar button:focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+  .bar p { margin: 0; color: #b4b7be; flex-basis: 100%; }
+
+  .fit { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+  .device { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .screen { position: absolute; overflow: hidden; background: #000; font-family: var(--game); color: var(--label); }
+  .cap { position: absolute; font: 26px/34px var(--ui); color: #8d9098; white-space: nowrap; }
+
+  /* The picture layer: logo, or the opening gate while files are built */
+  .scene { position: absolute; inset: 0; overflow: hidden; background: #000; }
+  .scene video { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; margin: -540px 0 0 -960px; transition: opacity .5s; }
+  .one .scene .logo { position: absolute; inset: 0; transform: translateY(-164px) scale(.8); }
+  .scene .logo.behind { opacity: 0; } .two .scene .logo.behind { opacity: 1; }
+  .word { position: absolute; left: 0; right: 0; top: 370px; text-align: center; font: 700 170px/180px var(--head); letter-spacing: 10px; color: transparent; background: linear-gradient(#ffe9a0 12%, #ff9b1f 42%, #b3300a 74%, #4a0f05); background-clip: text; -webkit-background-clip: text; filter: drop-shadow(0 0 34px rgb(255 90 10 / .65)); }
+  .word small { display: block; font-size: 54px; line-height: 70px; letter-spacing: 44px; text-indent: 44px; background: none; color: rgb(190 178 150); }
+  .glow { position: absolute; inset: 0; background: radial-gradient(760px 300px at 50% 62%, rgb(190 50 5 / .4), transparent 75%), radial-gradient(1500px 620px at 50% 112%, rgb(140 24 4 / .5), transparent 70%); }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .gate { position: absolute; left: 50%; width: 800px; height: 540px; margin-left: -400px; }
+  .one .gate { top: 34px; } .two .gate { top: 270px; transform: scale(1.9); }
+  .art .gate { background: url("art/gate.jpg") calc(var(--f) * -800px) 0 / 8000px 540px no-repeat; }
+  .art .gate i { display: none; }
+  .pct { position: absolute; left: 300px; width: 200px; bottom: 6px; text-align: center; font: 600 34px/46px var(--game); color: var(--focus); text-shadow: 0 2px 4px #000; }
+  .gate i { position: absolute; left: 210px; top: 30px; width: 380px; height: 480px; border-radius: 190px 190px 0 0; border: 16px solid #36322c; background: linear-gradient(90deg, #14110e calc(50% - var(--o)), transparent 0 calc(50% + var(--o)), #14110e 0), radial-gradient(closest-side, #fff3c4, #ff9d25 55%, #7a2304); box-shadow: 0 0 90px rgb(255 140 30 / calc(var(--p) * .7)), inset 0 0 0 4px #0a0908; }
+
+  /* The controls layer */
+  .ctl { position: absolute; inset: 0; --n: 27px/37px; --d: 25px/33px; --l: 29px/38px; --s: 34px/44px; --c: 29px/39px; --b: 28px; --pw: 1240px; --rh: 90px; --lh: 762px; }
+  .two .ctl { --n: 30px/40px; --d: 27px/35px; --l: 31px/40px; --s: 37px/48px; --c: 34px/44px; --b: 31px; --pw: 1200px; --rh: 96px; --lh: 704px; }   /* the Thor's lower screen has about 420 pixels per inch */
+  .two .ctl, .one .ctl.solid { background: linear-gradient(rgb(0 0 0 / .55), rgb(0 0 0 / .8)), var(--stone) center / 600px, #121212; }
+  .art .two .ctl, .art .one .ctl.solid { background: radial-gradient(closest-side, transparent 40%, rgb(0 0 0 / .75)) center / 150% 130%, #0a0a0b url("art/panel.png") center / 118% 118%; }
+
+  h1 { margin: 0; text-align: center; font: 600 44px/56px var(--head); color: var(--title); text-shadow: 0 3px 6px #000; }
+  h2 { margin: 0; height: 66px; padding-top: 18px; position: relative; font-size: 28px; line-height: 36px; font-weight: 600; color: var(--title); }
+  h2::after { content: ""; position: absolute; left: 0; right: 0; bottom: 4px; height: 2px; background: linear-gradient(90deg, #a98a52, #6f5a35 12%, #6f5a35 88%, #a98a52); }
+  .note { font: var(--n) var(--game); color: var(--note); margin: 0; }
+  .strong { font: 600 var(--s) var(--game); margin: 0; }
+  .warn { color: var(--warn) !important; }
+
+  /* Buttons: the game's three kinds, each with its four pictures: normal, lit, disabled, pressed */
+  .btn { flex: none; width: 300px; height: 76px; position: relative; font: 600 var(--b)/36px var(--game); color: var(--label); text-shadow: 0 2px 3px #000; background: linear-gradient(rgb(255 240 210 / .16), transparent 42%, rgb(0 0 0 / .35)), var(--stone) center / 420px, #5a554c; border: 7px solid; border-color: #a5803f #7c5b2a #5f451f #7c5b2a; box-shadow: 0 0 0 1px #000, inset 0 0 0 2px #000; }
+  .btn::before, .btn::after { content: ""; position: absolute; top: 50%; width: 15px; height: 15px; margin-top: -8px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #4c6d86, #10202c 70%); box-shadow: 0 0 0 3px #6d5025, 0 0 0 4px #000; }
+  .btn::before { left: 8px; } .btn::after { right: 8px; }
+  .btn.large { width: 440px; height: 104px; font: 600 38px/50px var(--head); } .btn.wide { width: 462px; height: 84px; font-size: 33px; }
+  .btn:active { filter: brightness(1.25); }
+  .btn:disabled { color: rgb(134 131 123); cursor: default; filter: grayscale(1) brightness(.62); }
+  .art .btn { border: 0; box-shadow: none; background: url("art/btn0.png") center / 100% 100%; } .art .btn::before, .art .btn::after { display: none; }
+  .art .btn:active { background-image: url("art/btn3.png"); filter: none; } .art .btn:disabled { background-image: url("art/btn2.png"); filter: none; }
+  .art .btn.large { background-image: url("art/lbtn0.png"); } .art .btn.large:active { background-image: url("art/lbtn3.png"); } .art .btn.large:disabled { background-image: url("art/lbtn2.png"); }
+  .art .btn.wide { background-image: url("art/pbtn0.png"); } .art .btn.wide:active { background-image: url("art/pbtn3.png"); } .art .btn.wide:disabled { background-image: url("art/pbtn2.png"); }
+  /* Controller focus: the game lights the button and its gems; the glow keeps it visible from arm's length */
+  .pad .btn:focus, .btn:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--focus), 0 0 26px 7px rgb(255 214 120 / .55); }
+  .pad .btn:focus::before, .pad .btn:focus::after { background: radial-gradient(circle at 40% 35%, #d8f4ff, #2a9fe0 60%); }
+  .art .pad .btn:focus { background-image: url("art/btn1.png"); } .art .pad .btn.large:focus { background-image: url("art/lbtn1.png"); } .art .pad .btn.wide:focus { background-image: url("art/pbtn1.png"); }
+
+  /* 1. Start */
+  .start { position: absolute; inset: 0; }
+  .one .start .say { position: absolute; left: 50%; bottom: 206px; transform: translateX(-50%); }
+  .say.quiet { text-align: center; white-space: nowrap; }
+  .one .say.box { width: 1010px; min-height: 168px; padding: 26px 40px; display: flex; align-items: center; justify-content: space-between; gap: 30px; background: linear-gradient(rgb(0 0 0 / .3), rgb(0 0 0 / .3)), var(--stone) center / 500px, #37342f; border: 3px solid #7c5b2a; box-shadow: 0 0 0 2px #000, 0 12px 40px #000; }
+  .art .one .say.box { background: none; border: 0; box-shadow: none; padding: 26px 54px; } .say.box > * { position: relative; }
+  .art .one .say.box::before { content: ""; position: absolute; inset: 0; border: 26px solid transparent; border-image: url("art/stone.png") 16 fill / 26px stretch; filter: brightness(.72); }
+  .one .start .main { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); display: flex; align-items: center; gap: 26px; }
+  .rule { width: 3px; height: 108px; background: linear-gradient(transparent, #b28a45, transparent); } .art .rule { width: 17px; background: url("art/divider.png") center / contain no-repeat; }
+  .two .start { background: none; } .art .two .start { background: #0a0a0b url("art/pause.png") center / auto 100% repeat-x; }
+  .two .start .in { position: absolute; left: 50%; top: 188px; width: 500px; height: 700px; margin-left: -250px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; }
+  .two .start::before { content: ""; position: absolute; left: 50%; top: 130px; width: 620px; height: 816px; margin-left: -310px; border: 14px solid #403d38; background: #141415 var(--stone) center / 460px; box-shadow: 0 0 0 2px #000, inset 0 0 0 3px #000, inset 0 0 0 6px #6b665c, inset 0 0 80px #000, 0 0 60px #000; } .art .two .start::before { display: none; }
+  .two .start .say { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-bottom: 26px; white-space: normal; } .two .start .rule { display: none; } .two .start .main { display: contents; }
+  .two .say.box .btn { width: 380px; margin-top: 8px; }
+  .tick { display: inline-block; width: 13px; height: 25px; margin: 0 16px 4px 6px; border: solid var(--good); border-width: 0 5px 5px 0; transform: rotate(42deg); }
+
+  /* 2. Game files: two doors, the same size on every screen */
+  .page { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 34px 0 0; }
+  .cards { display: flex; gap: 20px; margin-top: 22px; } .one .cards, .wideb .cards { gap: 90px; }
+  .card { position: relative; width: 588px; height: 762px; padding: 0 74px; text-align: center; display: flex; flex-direction: column; align-items: center; border: 12px solid #3f3c37; background: #121213 var(--stone) center / 460px; box-shadow: 0 0 0 2px #000, inset 0 0 0 3px #000, inset 0 0 0 5px #7a6335, inset 0 0 70px #000; }
+  .art .card { border: 0; padding: 0 86px; background: url("art/card.png") center / 100% 100%; box-shadow: none; }
+  .card h3 { margin: 0 -40px; padding-top: 22px; height: 104px; font: 600 33px/44px var(--head); color: var(--title); } .art .card h3 { padding-top: 26px; }
+  .card .strong { font: 600 var(--c) var(--game); } .two .card .strong { margin: 0 -8px; } .card .note { margin-top: 14px; } .card .btn { margin-top: auto; } .card .btn:last-child { margin-bottom: 62px; } .art .card .btn:last-child { margin-bottom: 54px; }
+  .tree { margin: 22px 0 0; padding: 14px 20px; align-self: stretch; text-align: left; font: var(--n) var(--game); color: var(--label); background: rgb(0 0 0 / .42); box-shadow: inset 0 0 0 1px #3a352c; } .tree span { color: var(--note); } .tree div { padding-left: 32px; position: relative; } .tree div::before { content: ""; position: absolute; left: 9px; top: 0; width: 14px; height: 21px; border: solid #6f5a35; border-width: 0 0 2px 2px; }
+  .foot { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); display: flex; gap: 26px; align-items: center; } .two .foot { bottom: 92px; }
+  .pair { display: flex; justify-content: center; gap: 26px; }
+
+  .panel { width: var(--pw); border: 12px solid #3f3c37; background: #121213 var(--stone) center / 460px; box-shadow: 0 0 0 2px #000, inset 0 0 0 3px #000, inset 0 0 0 5px #5d5647, inset 0 0 60px #000, 0 20px 60px #000; padding: 10px 44px 22px; margin-top: 22px; }
+  .art .panel { border: 26px solid transparent; border-image: url("art/dark.png") 13 fill / 26px stretch; background: none; padding: 0 34px 14px; box-shadow: 0 20px 60px #000; }
+  .row { height: var(--rh); display: flex; align-items: center; justify-content: space-between; gap: 30px; }
+  .label { font: 600 var(--l) var(--game); } .desc { font: var(--d) var(--game); white-space: nowrap; color: var(--note); }
+  .row.off .label, .row.off .desc { color: rgb(120 117 110); }
+  .mark { flex: none; width: 44px; height: 44px; display: grid; place-items: center; } .mark .tick { margin: 0 0 6px; }
+  .mark .bang { font: 700 38px/44px var(--game); color: var(--warn); } .mark .dots { width: 26px; height: 26px; border: 4px solid #6f5a35; border-top-color: var(--focus); border-radius: 50%; animation: turn .9s linear infinite; } @keyframes turn { to { transform: rotate(1turn); } }
+  .path { height: 62px; display: flex; align-items: center; font: var(--n) var(--game); color: var(--note); }
+  .verdict { margin: 22px 0 0; text-align: center; min-height: 82px; width: 1100px; }
+
+  /* Building */
+  .build { position: absolute; left: 50%; width: 1100px; margin-left: -550px; text-align: center; } .one .build { top: 590px; } .two .build { top: 118px; }
+  .load { position: relative; width: 797px; height: 40px; margin: 20px auto 0; border: 3px solid #7c5b2a; background: #060303; } .load b { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p) * 100%); background: linear-gradient(#a3160e, #5c0a07 60%, #7c0f0a); }
+  .art .load { border: 0; background: none; } .art .load b { left: 5px; top: 5px; bottom: 5px; width: calc(var(--p) * 787px); background: url("art/bar.png") left center / 797px 40px; } .art .load::after { content: ""; position: absolute; inset: 0; background: url("art/barframe.png") center / 100% 100%; }
+  .nums { width: 797px; margin: 10px auto 0; display: flex; justify-content: space-between; font: var(--n) var(--game); color: var(--note); }
+  .stay { margin: 18px auto 0; font: 600 var(--s) var(--game); color: var(--focus); } .one .build .btn { margin-top: 18px; } .two .build .btn { margin-top: 34px; }
+  .steps { width: 900px; margin: 26px auto 0; text-align: left; } .steps .row { height: 86px; justify-content: flex-start; gap: 20px; }
+  .two .load { margin-top: 26px; } .two .stay { margin-top: 34px; }
+
+  /* 3. Customize */
+  .list { height: var(--lh); overflow-y: auto; scrollbar-width: none; margin: 0 -30px; padding: 0 30px; } .panel.tall { padding-bottom: 0; }
+  .carousel { flex: none; position: relative; width: 300px; height: 44px; background: linear-gradient(#050505, #141414); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #3d3a34; outline: 0; }
+  .pad .carousel:focus { box-shadow: 0 0 0 3px var(--focus), 0 0 26px 7px rgb(255 214 120 / .55); }
+  .carousel output { position: absolute; inset: 0; display: grid; place-items: center; font-size: 24px; font-weight: 600; }
+  .carousel button { position: absolute; top: -23px; width: 50%; height: 90px; } .carousel .prev { left: 0; } .carousel .next { right: 0; }
+  .carousel button::before { content: ""; position: absolute; top: 33px; width: 24px; height: 24px; background: linear-gradient(135deg, #ffe9a8, #c0842a 45%, #6b3f0d); }
+  .carousel .prev::before { left: 8px; clip-path: polygon(100% 0, 100% 100%, 45% 100%, 0 50%, 45% 0); } .carousel .next::before { right: 8px; clip-path: polygon(0 0, 0 100%, 55% 100%, 100% 50%, 55% 0); }
+
+  .veil { position: absolute; inset: 0; background: rgb(0 0 0 / .74); display: grid; place-items: center; }
+  .dialog { width: 900px; padding: 44px 60px; text-align: center; border: 12px solid #3f3c37; background: #121213; box-shadow: inset 0 0 0 5px #5d5647, 0 20px 60px #000; } .art .dialog { border: 40px solid transparent; border-image: url("art/modal.png") 40 fill stretch; background: none; padding: 14px 24px; box-shadow: none; }
+  .dialog h3 { margin: 0 0 14px; font: 600 36px/46px var(--head); color: var(--title); } .dialog p { margin: 0 0 30px; font-size: 27px; line-height: 39px; } .dialog div { display: flex; justify-content: center; gap: 24px; }
+  /* Android's own folder window. Not ours to design, so it looks different on purpose */
+  .picker { width: 980px; padding: 30px 0 16px; border-radius: 26px; background: #f3f1f5; color: #1d1b20; font-family: var(--ui); overflow: hidden; } .picker h3 { margin: 0 36px 4px; font-size: 32px; font-weight: 500; } .picker p { margin: 0 36px 14px; font-size: 22px; color: #55515c; }
+  .picker button { display: block; width: 100%; padding: 13px 36px; text-align: left; font-size: 27px; } .picker button small { display: block; font-size: 20px; color: #6a6572; } .picker button:hover, .pad .picker button:focus { background: #dcd6e8; outline: 0; }
+
+  .legend { position: absolute; right: 34px; bottom: 30px; display: flex; gap: 24px; font: var(--n) var(--game); align-items: center; color: var(--note); visibility: hidden; } .pad .legend { visibility: visible; } .two .legend { bottom: 24px; }
+  .legend span { display: flex; align-items: center; gap: 8px; } .legend i { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 2px solid #8b8473; font: 700 21px/1 var(--ui); color: var(--label); } .art .legend i { width: 43px; height: 40px; border: 0; font-size: 0; background: url("art/padA.png") center / contain no-repeat; } .art .legend i.b { background-image: url("art/padB.png"); } .art .legend i.s { background-image: url("art/padStart.png"); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <fieldset><legend>Device</legend><button data-set="dev" data-v="one">One screen</button><button data-set="dev" data-v="thor">AYN Thor</button><button data-set="dev" data-v="duo">Pocket Duo</button><button data-set="only" data-v="1" id="only">Bottom screen only</button></fieldset>
+  <fieldset><legend>Situation</legend><button data-set="at" data-v="ready">Ready</button><button data-set="at" data-v="first">First start</button><button data-set="at" data-v="missing">Files missing</button><button data-set="at" data-v="old">App updated</button><button data-set="at" data-v="paused">Build unfinished</button><button data-set="at" data-v="failed">Driver failed</button></fieldset>
+  <fieldset><legend>Screen</legend><button data-set="page" data-v="start">Start</button><button data-set="page" data-v="files">Game files</button><button data-set="page" data-v="check">Check</button><button data-set="page" data-v="build">Building</button><button data-set="page" data-v="done">Built</button><button data-set="page" data-v="stop">Build stopped</button><button data-set="page" data-v="custom">Customize</button></fieldset>
+  <fieldset><legend>Look</legend><button data-set="look" data-v="auto">As on the device</button><button data-set="look" data-v="drawn">Without game art</button></fieldset>
+  <p id="tip" role="status"></p>
+</div>
+<div class="fit" id="fit"><div class="device" id="device">
+  <div class="screen" id="main"><div class="scene" id="scene"></div></div>
+  <div class="screen" id="second"></div>
+  <span class="cap" id="cap1">Top screen</span><span class="cap" id="cap2">Bottom screen: all controls</span>
+</div></div>
+
+<script>
+const GUIDE = 'https://github.com/Dooode/d2r-mobile#get-started';   // check the address before the first release
+const s = { dev: 'one', only: '0', at: 'ready', page: 'start', look: 'auto', kind: 'source', pick: 'dump', p: 0, driver: 0, file: '', exported: '', imported: '', fast: '0', pad: true, access: true, checked: 0 };
+let art = false, said = '', focusKey = '', timer = 0, back = null; const scene = {};
+const $ = id => document.getElementById(id);
+const el = (t, c, ...kids) => { const e = document.createElement(t); if (c) e.className = c; e.append(...kids.filter(k => k != null && k !== false)); return e; };
+const btn = (key, text, act, cls = '', off = false) => { const b = el('button', 'btn ' + cls, text); b.type = 'button'; b.dataset.k = key; b.disabled = off; b.onclick = act; return b; };
+const to = (page, more) => { clearInterval(timer); Object.assign(s, { page }, more); $('veil')?.remove(); focusKey = 'none'; enter(); paint(); };   // a new screen starts on its main button
+const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`; };
+
+// ---- Every text a player can see. It is the source for the app's strings. ----
+const START = {
+  ready:   { quiet: 1, head: 'Game files ready', note: 'Version 1.0.35, on the SD card' },
+  first:   { head: 'Game files needed', note: 'No game files are included. You use your own.', btn: 'Get Game Files', go: () => to('files') },
+  missing: { head: 'Game files not found', note: 'Is the SD card inserted?', btn: 'Get Game Files', go: () => to('files') },
+  old:     { head: 'Game files need an update', note: 'They were made for an older version of this app.', btn: 'Update Files', go: () => to('check', { kind: 'source', pick: 'dump' }) },
+  paused:  { head: 'Building isn’t finished', note: 'It continues where it stopped, at 62%.', btn: 'Continue', go: () => to('build', { p: .62 }) },
+  failed:  { head: 'The custom driver didn’t work', note: 'The system driver is on again. You can play.', btn: 'Change Driver', go: () => to('custom') },
+};
+const OK = (label, text) => [label, text, 1], BAD = (label, text) => [label, text, 0];
+const PICKS = {   // what the example folders contain
+  dump:  { name: 'Diablo II Switch dump', hint: 'source files, complete', kind: 'source', rows: [OK('Game Program', 'Found in ExeFS.'), OK('Game Data', 'Found in RomFS. All archives are there.'), OK('Game Version', '1.0.35. This version is supported.'), OK('Free Space', '14.2 GB free. Building needs about 1.1 GB.')], good: 'These files can be built on this device.', note: 'It takes several minutes. Connect the charger first.' },
+  half:  { name: 'Switch dump, half copied', hint: 'source files, archives missing', kind: 'source', rows: [OK('Game Program', 'Found in ExeFS.'), BAD('Game Data', '7 of 40 archives are missing in RomFS. Copy the folder again.'), OK('Game Version', '1.0.35. This version is supported.'), OK('Free Space', '14.2 GB free. Building needs about 1.1 GB.')], bad: 'These files can’t be built yet.' },
+  early: { name: 'Switch dump from last year', hint: 'source files, wrong game version', kind: 'source', rows: [OK('Game Program', 'Found in ExeFS.'), OK('Game Data', 'Found in RomFS. All archives are there.'), BAD('Game Version', '1.0.26. The app needs 1.0.34 or 1.0.35.'), OK('Free Space', '14.2 GB free. Building needs about 1.1 GB.')], bad: 'These files can’t be built.' },
+  built: { name: 'Diablo 2 Mobile', hint: 'pre-built files, complete', kind: 'built', rows: [OK('Built Files', 'All files are there.'), OK('Game Data', 'All archives are there.'), OK('Game Version', '1.0.35. This version is supported.'), OK('App Version', 'Built for this version of the app.')], good: 'These files are ready to play.', note: 'Nothing needs to be built.' },
+  aged:  { name: 'Diablo 2 Mobile, older', hint: 'pre-built files for an older app', kind: 'built', rows: [OK('Built Files', 'All files are there.'), OK('Game Data', 'All archives are there.'), OK('Game Version', '1.0.35. This version is supported.'), BAD('App Version', 'Built for an older version of the app.')], bad: 'These files must be built again.', note: 'Build them here from your Nintendo Switch files, or on the computer.' },
+  photo: { name: 'Pictures', hint: 'no game files', kind: '', rows: [BAD('Nintendo Switch Files', 'Not here. They have the folders ExeFS and RomFS.'), BAD('Pre-built Files', 'Not here. They have the folders android and data.')], bad: 'There are no game files in this folder.' },
+};
+const STEPS = [['Game Program', 15], ['Pictures and Texts', 68], ['Graphics', 196]];   // seconds on the computer, used as weights
+
+// ---- Screens ----
+const PAGES = {
+  start() {
+    const m = START[s.at], say = el('div', 'say ' + (m.quiet ? 'quiet' : 'box'), el('div', '', el('p', 'strong' + (m.quiet || s.at === 'first' ? '' : ' warn'), m.quiet && el('i', 'tick'), m.head), el('p', 'note', m.note)), m.btn && btn('fix', m.btn, m.go));
+    const can = s.at === 'ready' || s.at === 'failed', main = el('div', 'main', btn('play', 'Play', play, two() ? 'wide' : 'large', !can), el('span', 'rule'), btn('custom', 'Customize', () => to('custom'), two() ? 'wide' : 'large'));
+    return el('div', 'start', el('div', 'in', say, main));
+  },
+  files() {
+    const tree = (...n) => el('div', 'tree', n[0], ...n.slice(1).map(([a, b]) => el('div', '', a + ' ', el('span', '', b))));
+    return page('Game Files', el('div', 'cards',
+      el('div', 'card', el('h3', '', 'Nintendo Switch Files'), el('p', 'strong', 'Build the game on this device'), el('p', 'note', 'The source files from your own copy of the game.'), tree('Your folder', ['ExeFS', 'game program'], ['RomFS', 'game data']), el('p', 'note', 'Takes several minutes and about 1.1 GB of free space.'), btn('source', 'Choose Folder', () => choose('source'))),
+      el('div', 'card', el('h3', '', 'Pre-built Files'), el('p', 'strong', 'Use files built on a computer'), el('p', 'note', 'The finished folder. No building on this device.'), tree('Diablo 2 Mobile', ['android', 'built files'], ['data', 'game data']), el('p', 'note', 'Copy the folder to this device or to its SD card.'), btn('built', 'Choose Folder', () => choose('built')))),
+      foot(btn('back', 'Back', () => to('start')), btn('guide', 'Open Guide', () => tell('Opens in the browser: ' + GUIDE))));
+  },
+  check() {
+    const f = PICKS[s.pick], over = s.checked >= f.rows.length, swap = over && f.kind && f.kind !== s.kind;
+    const rows = f.rows.map(([label, text, ok], i) => { const seen = i < s.checked; return el('div', 'row', el('div', '', el('div', 'label', label), el('div', 'desc' + (seen && !ok ? ' warn' : ''), seen ? text : 'Checking…')), el('span', 'mark', seen ? ok ? el('i', 'tick') : el('b', 'bang', '!') : el('i', 'dots'))); });
+    const src = f.kind === 'source', head = !over ? 'Checking the Folder' : swap ? (src ? 'These Are Nintendo Switch Files' : 'These Are Pre-built Files') : s.kind === 'source' ? 'Nintendo Switch Files' : 'Pre-built Files';
+    const main = !f.kind ? null : src ? btn('go', 'Build Game Files', () => to('build', { p: 0 }), 'wide', !over || !f.good) : f.good || !over ? btn('go', 'Use These Files', () => { s.at = 'ready'; to('start'); }, 'wide', !over) : btn('go', 'Build on This Device', () => choose('source'), 'wide');
+    return page(head, el('div', 'panel', el('div', 'path', 'SD card  ›  ' + f.name), ...rows),
+      el('div', 'verdict', over && el('p', 'strong' + (f.good ? '' : ' warn'), f.good || f.bad), over && (swap && src ? el('p', 'note', 'They have to be built first. ' + (f.note || '')) : f.note && el('p', 'note', f.note))),
+      foot(main, btn('other', 'Other Folder', () => choose(s.kind), 'wide')), () => to('files'));
+  },
+  build() {
+    const sum = STEPS.reduce((a, b) => a + b[1], 0); let t = s.p * sum, now = 0; while (now < 2 && t >= STEPS[now][1]) t -= STEPS[now++][1];
+    const left = Math.ceil((1 - s.p) * 330 / 60), time = left > 1 ? `About ${left} minutes left` : 'Less than a minute left';
+    return el('div', 'build', el('h1', '', 'Building Game Files'),
+      two() ? el('div', 'steps', ...STEPS.map(([n], i) => el('div', 'row' + (i > now ? ' off' : ''), el('span', 'mark', i < now ? el('i', 'tick') : i === now && el('i', 'dots')), el('div', '', el('div', 'label', n), el('div', 'desc', i < now ? 'Done' : i > now ? 'Waiting' : `Step ${i + 1} of 3`)))))
+        : null,
+      el('div', 'load', el('b')), el('div', 'nums', el('span', '', two() ? Math.floor(s.p * 100) + '%' : `Step ${now + 1} of 3: ${STEPS[now][0]}`), el('span', '', time)),
+      el('p', 'stay', 'Stay on this screen until the game files are built.'), btn('cancel', 'Cancel', stopBuild));
+  },
+  done: () => el('div', 'build', el('h1', '', 'Game Files Ready'), el('div', 'load', el('b')), el('div', 'nums', el('span', '', 'All files were built and checked'), el('span', '', 'Took 5 minutes')), el('p', 'stay', 'You can play now.'), el('div', 'pair', btn('play', 'Play', play, 'wide'), btn('back', 'Back to Start', () => to('start'), 'wide'))),
+  stop: () => el('div', 'build', el('h1', '', 'Building Stopped'), el('div', 'load', el('b')), el('div', 'nums', el('span', '', '62%'), el('span', '', 'Finished parts are kept')), el('p', 'stay warn', 'The storage is full. Free up 600 MB, then try again.'), el('div', 'pair', btn('go', 'Try Again', () => to('build', { p: .62 }), 'wide'), btn('back', 'Back to Start', () => to('start', { at: 'paused' }), 'wide'))),
+  custom() {
+    const open = s.at !== 'first', own = s.driver === 1, has = s.at === 'ready' || s.at === 'failed';
+    const rows = [
+      'Graphics Driver',
+      { k: 'driver', label: 'Driver', values: ['SYSTEM', 'CUSTOM'], text: s.at === 'failed' && !own ? 'The custom driver didn’t work. The system driver is on again.' : own ? (s.file ? `Turnip 26.3.0, from ${s.file}.` : 'Choose a driver file to use it.') : 'The driver that came with your device. Best for most players.', warn: s.at === 'failed' && !own },
+      own && { k: 'zip', label: 'Driver File', text: 'A Turnip driver as a ZIP file.', btn: s.file ? 'Change' : 'Choose ZIP', act: () => { s.file = 'turnip-26.3.0.zip'; tell('Android’s own file window opens here'); } },
+      'Saves',
+      { k: 'export', label: 'Export Saves', off: !open, text: s.exported ? 'Saved as ' + s.exported : 'Puts all characters and the shared stash into one ZIP file.', btn: 'Export', act: () => { s.exported = `D2R saves ${stamp()}.zip`; paint(); } },
+      { k: 'import', label: 'Import Saves', off: !open, text: s.imported || (open ? '3 characters are ready in the folder “Saves import”.' : 'Reads the saves you put into the folder “Saves import”.'), btn: 'Import', act: () => ask('Import 3 Characters?', 'New characters are added. Brand is already on this device and stays as it is.', ['Import', () => { s.imported = '2 characters added. Brand was already here.'; }], ['Cancel']) },
+      'Game Files',
+      { k: 'files', label: 'Game Files', text: has ? 'Ready. Version 1.0.35, on the SD card.' : START[s.at].head + '.', warn: !has, btn: has ? 'Change' : 'Get Files', act: () => to('files') },
+    ].filter(Boolean).map(r => {
+      if (typeof r === 'string') return el('h2', '', r);
+      let c; if (r.values) { const step = () => { s.driver ^= 1; focusKey = r.k; paint(); }, p = el('button', 'prev'), n = el('button', 'next'); p.tabIndex = n.tabIndex = -1; p.onclick = n.onclick = step; p.setAttribute('aria-label', r.label + ': previous'); n.setAttribute('aria-label', r.label + ': next'); c = el('div', 'carousel', el('output', '', r.values[s.driver]), p, n); c.tabIndex = 0; c.dataset.k = r.k; c.step = step; c.setAttribute('role', 'group'); c.setAttribute('aria-label', r.label); }
+      else { c = btn(r.k, r.btn, r.act, '', r.off); c.setAttribute('aria-label', `${r.btn}: ${r.label}`); }
+      const w = el('div', 'row' + (r.off ? ' off' : ''), el('div', '', el('div', 'label', r.label), el('div', 'desc' + (r.warn ? ' warn' : ''), r.text)), c); if (!r.off) w.onclick = e => { if (!c.contains(e.target)) c.step ? c.step() : c.click(); }; return w;
+    });
+    return page('Customize', el('div', 'panel tall', el('div', 'list', ...rows)), foot(btn('back', 'Back', () => to('start'), 'wide')));
+  },
+};
+const page = (title, ...kids) => { back = typeof kids.at(-1) === 'function' ? kids.pop() : () => to('start'); return el('div', 'page', el('h1', '', title), ...kids); };
+const foot = (...b) => el('div', 'foot', ...b);
+const two = () => s.dev !== 'one', play = () => tell('The game starts here, on the top screen'.replace(', on the top screen', two() ? ', on the top screen. The bottom screen becomes the companion' : ''));
+const tell = t => { said = t; paint(); };
+
+// ---- Dialogs, and Android's folder window ----
+function over(box) { const v = el('div', 'veil', box); v.id = 'veil'; $('ctl').append(v); if (s.pad) v.querySelector('button')?.focus(); }
+const shut = () => { $('veil')?.remove(); paint(); };
+function ask(title, text, ...buttons) { const d = el('div', 'dialog', el('h3', '', title), el('p', '', text), el('div', '', ...buttons.map(([t, f], i) => btn('d' + i, t, () => { $('veil').remove(); f?.(); paint(); })))); d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); over(d); }
+function choose(kind) {
+  if (!s.access) return ask('Allow File Access', 'The game reads its files from your storage. Android opens its own page where you allow this.', ['Continue', () => { s.access = true; setTimeout(() => choose(kind)); }], ['Cancel']);
+  over(el('div', 'picker', el('h3', '', 'Android’s folder window opens here'), el('p', '', 'Example folders, to try what each one leads to:'), ...Object.entries(PICKS).map(([k, f]) => { const b = el('button', '', f.name, el('small', '', f.hint)); b.onclick = () => { $('veil').remove(); to('check', { kind, pick: k }); }; return b; })));
+}
+const stopBuild = () => ask('Stop Building?', 'Finished parts are kept. You can continue later.', ['Keep Building', () => run()], ['Stop', () => to('start', { at: 'paused' })]) || clearInterval(timer);
+
+// ---- Simulated work ----
+function enter() {
+  if (s.page === 'check') { const n = PICKS[s.pick].rows.length; s.checked = s.fast === '1' ? n : 0; if (!s.checked) timer = setInterval(() => { if (++s.checked >= n) clearInterval(timer); paint(); }, 450); }
+  if (s.page === 'build') run(); if (s.page === 'done') s.p = 1; if (s.page === 'stop') s.p = .62;
+}
+function run() { clearInterval(timer); if (s.fast === '1') return; timer = setInterval(() => { if (s.page !== 'build') return clearInterval(timer); s.p = Math.min(1, s.p + .004); if (s.p >= 1) { s.at = 'ready'; to('done'); } else paint(); }, 70); }   // about 18 seconds here, several minutes on a device
+
+// ---- Drawing ----
+const useArt = () => art && s.look !== 'drawn' && !(s.at === 'first' && ['start', 'files', 'custom'].includes(s.page));   // on the very first start no game file is on the device yet
+function paint() {
+  const d = $('device'), had = document.activeElement?.dataset?.k, inBar = document.activeElement?.closest?.('.bar'), dialog = $('veil');
+  document.documentElement.classList.toggle('art', useArt()); d.className = 'device ' + (two() ? 'two' : 'one') + (s.dev === 'duo' ? ' wideb' : '') + (s.pad ? ' pad' : '');
+  const host = two() ? $('second') : $('main'), ctl = el('div', 'ctl' + (['start', 'build', 'done', 'stop'].includes(s.page) ? '' : ' solid')); ctl.id = 'ctl'; back = null; ctl.append(PAGES[s.page]());
+  if (s.page === 'build') back = stopBuild; else if (s.page === 'done' || s.page === 'stop') back = () => to('start');
+  ctl.append(el('div', 'legend', el('span', '', el('i', 'a', 'A'), 'Select'), s.page !== 'start' ? el('span', '', el('i', 'b', 'B'), 'Back') : (s.at === 'ready' || s.at === 'failed') && el('span', '', el('i', 's', '+'), 'Play')));
+  $('ctl')?.remove(); host.append(ctl); if (dialog) ctl.append(dialog);
+  drawScene(); d.style.setProperty('--p', s.p);
+  const want = focusKey || had; focusKey = '';
+  if (s.pad && !inBar && !dialog) (ctl.querySelector(`[data-k="${want}"]:not(:disabled)`) || first(ctl))?.focus({ preventScroll: false }); else if (dialog && !dialog.contains(document.activeElement)) dialog.querySelector('button')?.focus();
+  for (const b of document.querySelectorAll('[data-set]')) b.setAttribute('aria-pressed', String(s[b.dataset.set]) === b.dataset.v);
+  $('only').disabled = !two(); $('tip').textContent = said ? said + '.' : hint(); said = ''; fit();
+}
+const first = c => c.querySelector('[data-k="play"]:not(:disabled), [data-k="fix"]') || c.querySelector('[data-k="go"]:not(:disabled), [data-k="source"], [data-k="driver"]') || c.querySelector('.btn:not(:disabled)');
+const hint = () => (s.at === 'first' && s.look === 'auto' ? 'On the very first start the device has no game files, so this look is drawn. The game’s own art appears as soon as a folder is chosen. ' : '') + 'Everything can be clicked. Controller or keys: arrows move, Enter is A, Escape is B, P is Start.' + (s.dev === 'duo' ? ' The size of the Duo’s second screen is assumed.' : '');
+
+// The logo lights up once (LogoAnim), then burns on (logoloop). The elements stay alive while the controls are redrawn
+function drawScene() {
+  const box = $('scene'), a = useArt(), gate = ['build', 'done', 'stop'].includes(s.page);
+  if (scene.a !== a) { scene.a = a; const logo = el('div', 'logo'); scene.logo = logo; scene.gate = el('div', 'gate', el('i'), scene.pct = el('span', 'pct'));
+    if (a) { const v = (src, loop) => { const e = el('video'); Object.assign(e, { src: 'art/' + src, muted: true, playsInline: true, loop }); return e; }, on = v('LogoAnim.webm', false), loop = v('logoloop.webm', true), still = matchMedia('(prefers-reduced-motion: reduce)').matches || s.fast === '1'; loop.style.opacity = still ? 1 : 0; logo.append(loop, ...(still ? [] : [on]));
+      if (!still) { on.play().catch(() => {}); on.ontimeupdate = () => { if (on.currentTime > 7.6 && loop.style.opacity === '0') { loop.play().catch(() => {}); loop.style.opacity = 1; on.style.opacity = 0; } }; } }
+    else { logo.append(el('div', 'word', 'DIABLO 2', el('small', '', 'MOBILE'))); }
+    const c = !a && el('canvas'); if (c) { c.width = 960; c.height = 540; embers(c); }
+    box.replaceChildren(...[!a && el('div', 'glow'), c, logo, scene.gate].filter(Boolean)); }
+  scene.logo.hidden = gate; scene.gate.hidden = !gate; scene.logo.classList.toggle('behind', s.page !== 'start');
+  scene.pct.textContent = Math.floor(s.p * 100) + '%'; scene.gate.style.setProperty('--f', Math.min(9, Math.floor(s.p * 10))); scene.gate.style.setProperty('--o', s.p * 170 + 'px');
+}
+function embers(c) {
+  const g = c.getContext('2d'), P = Array.from({ length: 90 }, () => ({ x: Math.random() * 960, y: Math.random() * 540, v: .25 + Math.random() * .8, r: .6 + Math.random() * 1.6, w: Math.random() * 6.3 })), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  (function tick() { if (!c.isConnected && c.seen) return; c.seen = c.isConnected; g.clearRect(0, 0, 960, 540); for (const e of P) { e.y -= e.v; e.w += .03; if (e.y < 0) { e.y = 545; e.x = Math.random() * 960; } g.fillStyle = `rgba(255,${110 + e.r * 40 | 0},40,${Math.min(1, e.y / 380) * .8})`; g.beginPath(); g.arc(e.x + Math.sin(e.w) * 6, e.y, e.r, 0, 7); g.fill(); } if (!still) requestAnimationFrame(tick); })();
+}
+
+// ---- Screen sizes in real pixels. The Thor's lower screen is physically smaller, so it is drawn at 88% ----
+function fit() {
+  const f = $('fit'), W = f.clientWidth, H = f.clientHeight, m = $('main'), b = $('second'), put = (e, x, y, w, h, k = 1) => { e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;transform-origin:0 0;transform:scale(${k})`; e.hidden = false; };
+  let w = 1920, h = 1080; $('cap1').hidden = $('cap2').hidden = b.hidden = true; m.hidden = false; put(m, 0, 0, 1920, 1080);
+  if (two()) {
+    const bw = s.dev === 'thor' ? 1240 : 1920, k = s.dev === 'thor' ? .88 : 1, cw = bw * k, ch = 1080 * k;
+    if (s.only === '1') { m.hidden = true; put(b, 0, 0, bw, 1080); w = bw; }
+    else { const side = Math.min(W / (1980 + cw), H / 1130) > Math.min(W / 1920, H / (1180 + ch)); $('cap1').hidden = $('cap2').hidden = false; $('cap1').style.cssText = 'left:0;top:0';
+      if (side) { put(m, 0, 46, 1920, 1080); put(b, 1980, 46, bw, 1080, k); $('cap2').style.cssText = 'left:1980px;top:0'; w = 1980 + cw; h = 1126; } else { const x = (1920 - cw) / 2; put(m, 0, 46, 1920, 1080); put(b, x, 1186, bw, 1080, k); $('cap2').style.cssText = `left:${x}px;top:1140px`; h = 1186 + ch; } }
+  }
+  const k = Math.min(W / w, H / h); $('device').style.transform = `translate(${(W - w * k) / 2}px, ${(H - h * k) / 2}px) scale(${k})`;
+}
+
+// ---- Input: touch, keys and a real controller ----
+const setPad = on => { if (s.pad === on) return; s.pad = on; $('device').classList.toggle('pad', on); };
+function move(dx, dy) {
+  setPad(true); const root = $('veil') || $('ctl'), all = [...root.querySelectorAll('button:not(:disabled), .carousel')].filter(b => b.tabIndex >= 0 && b.offsetParent), c = document.activeElement;
+  if (!all.includes(c)) return (first(root) || all[0])?.focus();
+  if (dx && c.step) return c.step();
+  const r = c.getBoundingClientRect(), mid = q => [q.left + q.width / 2, q.top + q.height / 2], [x, y] = mid(r); let best, low = 1e9;
+  for (const b of all) { if (b === c) continue; const [bx, by] = mid(b.getBoundingClientRect()), along = dx ? (bx - x) * dx : (by - y) * dy, off = Math.abs(dx ? by - y : bx - x); if (along < 4 || dx && off > along) continue; const n = along + off * (dx ? 2 : .6); if (n < low) { low = n; best = b; } }
+  best?.focus(); best?.scrollIntoView({ block: 'nearest' });
+}
+const press = k => ({ up: () => move(0, -1), down: () => move(0, 1), left: () => move(-1, 0), right: () => move(1, 0), a: () => { setPad(true); const c = document.activeElement; c.step ? c.step() : $('ctl').contains(c) ? c.click() : move(0, 1); }, b: () => { if ($('veil')) { const w = s.page === 'build'; shut(); if (w) run(); } else back?.(); }, start: () => $('ctl').querySelector('[data-k="play"]:not(:disabled)')?.click() })[k]?.();
+const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'a', Escape: 'b', Backspace: 'b', p: 'start' };
+document.addEventListener('keydown', e => { if (e.target.closest?.('.bar') && !e.key.startsWith('Arrow')) return; const k = KEYS[e.key]; if (k) { e.preventDefault(); press(k); } });
+document.addEventListener('pointerdown', e => { if (e.target.closest('.device')) setPad(false); });
+let was = {}; (function pads() { const g = [...navigator.getGamepads?.() || []].find(Boolean); if (g) { const b = i => g.buttons[i]?.pressed, now = { up: b(12) || g.axes[1] < -.6, down: b(13) || g.axes[1] > .6, left: b(14) || g.axes[0] < -.6, right: b(15) || g.axes[0] > .6, a: b(0), b: b(1), start: b(9) }; for (const k in now) if (now[k] && !was[k]) press(k); was = now; } requestAnimationFrame(pads); })();
+
+document.addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (!b) return; const k = b.dataset.set, v = b.dataset.v; b.blur(); clearInterval(timer); $('veil')?.remove();
+  if (k === 'only') s.only = s.only === '1' ? '0' : '1'; else s[k] = v;
+  if (k === 'at') { s.page = 'start'; s.access = v !== 'first'; s.driver = 0; s.file = s.exported = s.imported = ''; } if (k === 'page') { s.p = v === 'build' ? 0 : s.p; enter(); } s.pad = true; paint(); });
+new ResizeObserver(fit).observe($('fit'));
+// Link to a state: #dev=thor&at=first&page=build&p=0.55&fast=1 (fast stops all motion)
+for (const [k, v] of new URLSearchParams(location.hash.slice(1))) if (k in s) s[k] = k === 'p' || k === 'driver' ? +v : k === 'pad' ? v === '1' : v;
+s.access = s.at !== 'first'; const p0 = s.p, probe = new Image(); probe.onload = () => { art = true; paint(); }; probe.src = 'art/pause.png'; enter(); if (s.page === 'build') s.p = p0; paint();
+</script>
+</body>
+</html>

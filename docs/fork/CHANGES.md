@@ -30,6 +30,7 @@ Everything this fork changed compared with [jhaizhou-ops/d2r-mobile](https://git
 
 | Date | Change |
 |---|---|
+| 2026-12-30 | Roadmap with one plan per update, approved drafts of the launch screens and the second screen, a start page for new computers, and `scripts/test_build.py`, which keeps a matching app and packs ([roadmap](ROADMAP.md)) |
 | 2026-12-30 | `scripts/check.sh` also runs the two frame pacing tests: 41 parts |
 | 2026-12-29 | `scripts/bench.sh` takes one measurement on a connected device, `scripts/perf_report.py` prints the difference with its standard error |
 
