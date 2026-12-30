@@ -8,6 +8,7 @@ Everything this fork changed compared with [jhaizhou-ops/d2r-mobile](https://git
 
 | Date | Change | From | Checked |
 |---|---|---|---|
+| 2026-12-30 | Custom tab with a controller: the page no longer scrolls up and down by itself after opening, and holding up or down keeps the selected row in view. With a controller and by touch, the ticks are there at once instead of one frame late. Same import pack | fork, found by the owner on the Thor | tests, frame by frame on a Mac; not on a device yet |
 | 2026-12-30 | Dynamic Resolution no longer lowers the picture when the GPU isn't the brake. The first version did, and made the Thor slower | fork | tests; not on a device yet ([figures](perf/2026-12-30-pr349-thor.md)) |
 | 2026-12-30 | Framerate Cap with 30, 40, 60 and 120 FPS replaces Power Saver. 60 stays the default, a saved Power Saver becomes 30, 120 needs a 120 Hz screen. On 90 and 144 Hz screens 60 now means 60 | upstream PR 349, LoVisH, reworked | tests, on a Mac; on the Thor only at 60 |
 | 2026-12-30 | Dynamic Resolution follows the time the GPU needs instead of late frames alone, and reacts in about 350 ms | upstream PR 349, LoVisH, reworked | on the Thor: slower, corrected by the entry above |

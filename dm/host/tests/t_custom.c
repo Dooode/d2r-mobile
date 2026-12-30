@@ -15,11 +15,13 @@ const char *dm_save_commitdir(void) { return NULL; }
 int dm_lang_group(void) { return group; }
 const char *dm_str(uint8_t *b, const char *k) { (void)b; return k; }
 int dm_stamina_original(void) { return 0; }
-int dm_padmode_current(void) { return 0; }
-uint64_t dm_padmode_page_keys(uint64_t m) { (void)m; return 0; }
+static int pad, wheels, range; static uint64_t key, frame; static uint8_t w_root[0x100], w_area[0x100], w_view[0x100], w_rows[0x100];   // controller mode; the page's widgets, as far as the scrolling reads them
+int dm_padmode_current(void) { return pad; }
+uint64_t dm_padmode_page_keys(uint64_t m) { uint64_t k = key & m; key = 0; return k; }
 uint64_t dm_padmode_page_held(void) { return 0; }
-uint64_t dm_guest_frame(void) { return 0; }
-void dm_ui_wheel_on(uint64_t w, int d) { (void)w; (void)d; }
+uint64_t dm_guest_frame(void) { return frame; }
+void dm_ui_wheel_on(uint64_t w, int d) { int32_t *y = (int32_t *)(w_view + 0x74); CHECK(w == (uint64_t)w_area); wheels++; *y += d * 100; if (*y > 0) *y = 0; if (*y < -range) *y = -range; }   // one notch = 100 units, stops at both ends
+static int page(uint64_t k, int fresh) { key = k; wheels = 0; for (int i = 0; i < 400; i++, frame++) controller((uint64_t)w_root, (uint64_t)w_root, (uint64_t)w_rows, fresh && !i); return -*(int32_t *)(w_view + 0x74); }   // how far it is scrolled 400 frames later
 uint32_t dm_ui_gen(void) { return 1; }
 uint64_t dm_wref_get(dm_wref *r) { return r->w; }
 static double refresh = 60;
@@ -75,6 +77,14 @@ int main(void) {
     change(PRESET, PS_NONE); change(K("town_wp"), 1); CHECK(preset_of() == PS_MIX); change(PRESET, PS_ALL); change(PRESET, PS_MIX); CHECK(shown(K("town_wp")) && !shown(K("free_ident")));   // a new mix replaces the old one
     // A row this page does not have (another platform, another language) must not keep "Original" from being recognized
     g_here[K("item_notes")] = 0; change(PRESET, PS_NONE); g_pend[K("item_notes")] = 1; CHECK(preset_of() == PS_NONE); g_here[K("item_notes")] = 1;
+
+    // Controller: the page scrolls only as far as the selected row needs, and then stays. The scroll area's own rect is 0x0 in the game, the inner view has the visible height
+    { *(uint64_t *)(w_rows + 0x30) = (uint64_t)w_view; *(uint64_t *)(w_view + 0x30) = (uint64_t)w_area; *(int32_t *)(w_view + 0x7c) = 1284; pad = 1; g_n = 0;
+      for (int i = 0; i <= NK; i++) { g_rw.y[g_n] = 180 + 180 * g_n; g_rw.head[g_n] = g_n % 10 == 0; g_order[g_n] = g_n; g_here[g_n] = 1; g_n++; } range = 180 + 180 * g_n - 1284 - 24;   // the last row ends 24 units below the end of the range
+      CHECK(page(0, 1) == 0 && !wheels); for (int i = 1; i < 6; i++) CHECK(page(DM_BTN_DOWN, 0) == 0 && !wheels && g_sel == i);
+      for (int i = 6; i < g_n; i++) { int off = page(DM_BTN_DOWN, 0); CHECK(g_sel == i && wheels <= 4 && off <= g_rw.y[i] && (g_rw.y[i] + 180 <= off + 1284 || off == range)); }
+      CHECK(page(DM_BTN_DOWN, 0) == range); for (int i = g_n - 2; i >= 0; i--) { int off = page(DM_BTN_UP, 0); CHECK(g_sel == i && off <= g_rw.y[i] - (g_rw.head[i] ? 180 : 0) && g_rw.y[i] + 180 <= off + 1284 + 24); } CHECK(page(0, 0) == 0);
+      *(int32_t *)(w_view + 0x7c) = 0; CHECK(page(0, 1) == 0 && !wheels); pad = 0; }   // height unknown: leave the page alone
 
     // Default: everything but the languages
     group = DM_LG_EN; change(K_LANG, 3); press("ResetToDefaults"); CHECK(preset_of() == PS_ALL && shown(K("cam")) == 0 && shown(K_LANG) == 3);

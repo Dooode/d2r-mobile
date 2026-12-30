@@ -16,6 +16,7 @@
 #include "dm_port.h"
 #include "dm.h"
 #include "dm_textbox_core.h"
+#include "dm_custom.h"
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -32,6 +33,7 @@ static void load(void) {
 }
 int dm_textbox_ensure_loaded(void) { if (!g_loaded) load(); return g_loaded > 0; }   // 不经门直接用对照表的（符文之语清单等）先调它：门不挂（DM_TEXTBOX_OFF、rules 产物）或还没触发过时表也读得到；读过直接返回 | Users of the mapping table that do not go through the gate (runeword list etc.) call this first: the table can be read even when the gate is not hooked (DM_TEXTBOX_OFF, rules build output) or has not fired yet; returns immediately if already read
 static void tb_obs(const uint64_t *regs) {
+    dm_custom_ui_text(regs[0]);   // the Custom page fills itself before it is drawn for the first time
     if (!g_loaded) load(); if (g_loaded < 0) return;
     uint64_t t0 = clock_gettime_nsec_np(CLOCK_UPTIME_RAW); if (!g_t0) g_t0 = t0;
     uint64_t w = regs[0]; const char *s = w ? *(const char **)(uintptr_t)(w + 0x88) : NULL; size_t n = w ? *(const size_t *)(uintptr_t)(w + 0x90) : 0;

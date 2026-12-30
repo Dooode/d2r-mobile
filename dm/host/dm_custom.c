@@ -167,8 +167,11 @@ static int waits_restart(int i) {
     return now(i) != (i == K_VOICE && atomic_load(&g_voice_explicit) < 0 ? voice_running() : g_boot[i]); }
 static int dirty(void) { for (int i = 0; i < NK; i++) if (now(i) != atomic_load(&g_val[i])) return 1; return 0; }
 
+static int g_opening;                    // the page's OpenPanel was sent, its widgets are not filled yet
 void dm_custom_on_uimsg(const char *cat, const char *act, const char *arg) {
-    (void)arg; if (!cat || !act || strcmp(cat, "OptionsPanelMessage")) return;
+    if (!cat || !act) return;
+    if (!strcmp(cat, "PanelManager") && !strcmp(act, "OpenPanel") && arg && !strcmp(arg, "VideoOptionsPanel")) g_opening = 1;
+    if (strcmp(cat, "OptionsPanelMessage")) return;
     load_once();
     if (!strcmp(act, "AcceptChanges")) { int ch = 0;
         for (int i = 0; i < NK; i++) { int v = atomic_exchange(&g_pend[i], -1); if (v < 0 || v == atomic_load(&g_val[i])) continue;
@@ -188,6 +191,8 @@ static uint64_t find_w(uint64_t w, const char *name, int dep) {   // name +8, ch
     for (uint64_t i = 0; i < n; i++) { uint64_t r = find_w(*(uint64_t *)(ch + 8 * i), name, dep + 1); if (r) return r; }
     return 0;
 }
+static int is_named(uint64_t w, const char *name) { const char *nm = *(const char **)(uintptr_t)(w + 8); return nm && !strcmp(nm, name); }
+static uint64_t above(uint64_t w, const char *name) { for (int k = 0; k < 14 && (w = *(uint64_t *)(w + 0x30)); k++) if (is_named(w, name)) return w; return 0; }   // parent +0x30
 DM_WIDGET_RED_DEF
 #define RECT(w) ((int32_t *)(uintptr_t)((w) + 0x70))   // x, y, width, height
 #define OFFSCREEN 99999                                // only x: a far-away y would enlarge the scroll range
@@ -243,37 +248,55 @@ static void paint(uint64_t sp, int fresh) {
         else text_set(desc, dm_str(main_base(), rs ? "dmCustomRestart" : k), rs); }
 }
 static void click_sound(void) { uint8_t *b = main_base(); ((void (*)(int, uint64_t, int, int, int))(b + DA(0x35f120)))(((int (*)(const char *))(b + DA(0x34e280)))("cursor_menu_select_hd"), 0, 0, 0, 0); }
+// Wheel notches (100 units each) until top..bot is inside the visible part: > 0 = back up, < 0 = further down, 0 = it is inside, or can never fit
+static int notches(int off, int height, int top, int bot) { return height < bot - top ? 0 : top < off ? (off - top + 99) / 100 : bot > off + height ? -((bot - off - height + 99) / 100) : 0; }
+static int g_sel;   // controller mode: the selected row
+static void glow_at(uint64_t rows, int on) {   // the glow of the other option tabs, on the selected control. The pictures are 630x86 and 96x96, centered on it
+    int car = count_of(g_sel) != 0; uint64_t c = g_rw.ctl[g_sel], g[2] = { find_w(rows, "TouchCustomGlowBox", 0), find_w(rows, "TouchCustomGlowCar", 0) };
+    for (int k = 0; k < 2; k++) if (g[k]) { if (on && c && k == car) move_to(g[k], RECT(c)[0] - (car ? 17 : 15), RECT(c)[1] - (car ? 7 : 15)); else move_to(g[k], OFFSCREEN, 0); } }
 // Controller mode: the original focus only knows the rows of its own table. Up / down select a row, left / right change a value, A ticks or steps; holding a direction repeats.
 // The selected control gets the glow of the other option tabs, and the original scroll area is sent wheel events until the row is inside it
 static void controller(uint64_t root, uint64_t sp, uint64_t rows, int fresh) {
     int dm_padmode_current(void); uint64_t dm_padmode_page_keys(uint64_t), dm_padmode_page_held(void), dm_guest_frame(void); void dm_ui_wheel_on(uint64_t, int);
-    static int sel, reveal; static uint64_t next_rep, wheel_at; int pad = dm_padmode_current(), glow = pad; uint64_t f = dm_guest_frame();
-    if (fresh || !g_here[sel]) { sel = g_order[0]; reveal = 1; }
+    static int reveal, last_off, last_dir, stuck; static uint64_t next_rep, wheel_at; int pad = dm_padmode_current(), glow = pad; uint64_t f = dm_guest_frame();
+    if (fresh || !g_here[g_sel]) { g_sel = g_order[0]; reveal = 1; last_dir = 0; }
     { uint64_t cm = find_w(root, "ConfirmationModal", 1); if (cm && *(uint8_t *)(cm + 0x50)) pad = 0; }   // "Apply or discard?" is open: it gets all buttons
     if (pad) { const uint64_t dirs = DM_BTN_UP | DM_BTN_DOWN | DM_BTN_LEFT | DM_BTN_RIGHT; uint64_t ev = dm_padmode_page_keys(dirs | DM_BTN_A), held = dm_padmode_page_held() & dirs;
         if (ev & dirs || !held) next_rep = f + 24; else if (f >= next_rep) { ev |= held; next_rep = f + 6; }
-        int d = ev & DM_BTN_DOWN ? 1 : ev & DM_BTN_UP ? -1 : 0, at = 0; for (int j = 0; j < g_n; j++) if (g_order[j] == sel) at = j;
-        if (d && at + d >= 0 && at + d < g_n) { sel = g_order[at + d]; reveal = 1; }
-        else if (!d) { int n = count_of(sel), side = ev & DM_BTN_LEFT ? -1 : ev & (DM_BTN_RIGHT | DM_BTN_A) ? 1 : 0;
-            if (n ? side : (int)(ev & DM_BTN_A)) { change(sel, n ? step_to(sel, side) : !shown(sel)); click_sound(); } } }
-    int car = count_of(sel) != 0; uint64_t c = g_rw.ctl[sel], g[2] = { find_w(rows, "TouchCustomGlowBox", 0), find_w(rows, "TouchCustomGlowCar", 0) };
-    for (int k = 0; k < 2; k++) if (g[k]) { if (glow && c && k == car) move_to(g[k], RECT(c)[0] - (car ? 17 : 15), RECT(c)[1] - (car ? 7 : 15)); else move_to(g[k], OFFSCREEN, 0); }   // the glow pictures are 630x86 and 96x96, centered on the control
+        int d = ev & DM_BTN_DOWN ? 1 : ev & DM_BTN_UP ? -1 : 0, at = 0; for (int j = 0; j < g_n; j++) if (g_order[j] == g_sel) at = j;
+        if (d && at + d >= 0 && at + d < g_n) { g_sel = g_order[at + d]; reveal = 1; last_dir = 0; }
+        else if (!d) { int n = count_of(g_sel), side = ev & DM_BTN_LEFT ? -1 : ev & (DM_BTN_RIGHT | DM_BTN_A) ? 1 : 0;
+            if (n ? side : (int)(ev & DM_BTN_A)) { change(g_sel, n ? step_to(g_sel, side) : !shown(g_sel)); click_sound(); } } }
+    glow_at(rows, glow);
     if (!pad || !reveal || f < wheel_at) return;
-    // Scrolled by = minus the y of the inner view (the parent of the rows); its parent is the scroll area. Both are only read
+    // Scrolled by = minus the y of the inner view (the parent of the rows); its height is the visible height. Its parent is the scroll area, whose own rect stays 0x0. All of it is only read
     uint64_t view = *(uint64_t *)(rows + 0x30), sv = view ? *(uint64_t *)(view + 0x30) : 0; if (!sv) return;
-    int off = -RECT(view)[1], vh = RECT(sv)[3], top = g_rw.y[sel] - (g_rw.head[sel] ? 180 : 0), bot = g_rw.y[sel] + 180, dir = top < off ? 1 : bot > off + vh ? -1 : 0;   // a section's first row brings its title along
-    static int last_off, last_dir, stuck; stuck = dir && dir == last_dir && off == last_off ? stuck + 1 : 0; last_off = off; last_dir = dir;
-    if (!dir || stuck >= 2) { reveal = 0; stuck = 0; return; }   // inside, or at the end of the range: more wheel events would scroll the page behind on iPhone
-    wheel_at = f + 4; dm_ui_wheel_on(sv, dir);
+    int off = -RECT(view)[1], n = notches(off, RECT(view)[3], g_rw.y[g_sel] - (g_rw.head[g_sel] ? 180 : 0), g_rw.y[g_sel] + 180), dir = (n > 0) - (n < 0);   // a section's first row brings its title along
+    stuck = dir && dir == last_dir && off == last_off ? stuck + 1 : 0;
+    if (!dir || dir == -last_dir || stuck >= 2) { reveal = 0; stuck = 0; return; }   // inside, past it, or at the end of the range: more wheel events would rock the page, or scroll the one behind it on iPhone
+    last_off = off; last_dir = dir;
+    wheel_at = f + 4; dm_ui_wheel_on(sv, n);   // all in one event, or the page falls behind while a direction is held
+}
+static int values_ready(void) {
+    load_once(); if (!atomic_load(&g_loaded)) return 0;
+    if (atomic_load(&g_lang_explicit) < 0) atomic_store(&g_val[K_LANG], lang_running());   // never chosen: the language the game runs in (not known yet when the file was read)
+    if (VOICE_ROW && atomic_load(&g_voice_explicit) < 0) atomic_store(&g_val[1], voice_running());
+    return 1; }
+// The game makes the page, lays it out and draws it between two calls of the pump, so the first picture would show empty boxes and the ticks would pop in one frame later.
+// The layout sets every text once more (dm_textbox.c calls here), from top to bottom, with the arrows of the language row last: fill the page then. The language control itself is still being laid out and waits for the pump
+void dm_custom_ui_text(unsigned long long w) {
+    if (!g_opening || !w || !is_named(w, "TouchCustom_lang_Next")) return;
+    uint64_t rows = above(w, "TouchCustomRows"), view = rows ? *(uint64_t *)(rows + 0x30) : 0, sp = rows ? above(rows, "VideoOptionsPanel") : 0;
+    if (!sp || !is_named(view, "View") || !main_base() || !values_ready()) return;   // without the inner view the page is still being made
+    int dm_padmode_current(void); g_opening = 0; collect(rows); if (!g_n) return;
+    remember_mix(); g_sel = g_order[0]; g_rw.ctl[K_LANG] = 0; paint(sp, 1); if (dm_padmode_current()) glow_at(rows, 1);
 }
 void dm_custom_ui_pump(unsigned long long root) {   // game main thread, every frame
     static dm_wref page; if (!root || !main_base()) return;
     uint64_t sp = dm_ui_top(root, "VideoOptionsPanel"), rows = sp && *(uint8_t *)(sp + 0x50) ? find_w(sp, "TouchCustomRows", 0) : 0;
     if (!rows) { if (page.w) for (int i = 0; i < NK; i++) atomic_store(&g_pend[i], -1); page.w = 0; return; }   // left without Apply: the changes are dropped, as on the original pages
-    load_once(); if (!atomic_load(&g_loaded)) return;
-    if (atomic_load(&g_lang_explicit) < 0) atomic_store(&g_val[K_LANG], lang_running());   // never chosen: the language the game runs in (not known yet when the file was read)
-    if (VOICE_ROW && atomic_load(&g_voice_explicit) < 0) atomic_store(&g_val[1], voice_running());
-    int fresh = dm_wref_get(&page) != rows; if (fresh) dm_wref_set(&page, rows);
+    if (!values_ready()) return;
+    g_opening = 0; int fresh = dm_wref_get(&page) != rows; if (fresh) dm_wref_set(&page, rows);
     collect(rows); if (!g_n) return;
     if (fresh) { int g = dm_lang_group(); if (g != DM_LG_ZH && g != DM_LG_ES && g != DM_LG_MX) drop_row(rows, "item_notes"); }   // the notes exist only in these languages (annot_strings.py)
     if (atomic_exchange(&g_repaint, 0) || fresh) { fresh = 1; remember_mix(); }
