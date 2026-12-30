@@ -76,7 +76,8 @@ if [ -n "$VK" ]; then
   run pipeline_memo cpp pipeline_memo_test -I"$VK"
 else skip "native_bc_policy, pipeline_memo" "no Vulkan headers (brew install vulkan-headers)"; fi
 if [ -n "$WASM" ]; then for t in occlusion_batch_test texel_memo_lifetime_test texture_cache_regression; do run "$t" python3 "$T/$t.py" --compiler "$WASM"; done
-else skip "occlusion_batch, texel_memo_lifetime, texture_cache" "no Android NDK"; fi
+  run vk_table python3 $A/tests/test_vk_table.py "$DM_NDK"
+else skip "occlusion_batch, texel_memo_lifetime, texture_cache, vk_table" "no Android NDK"; fi
 if [ -x "${JAVA_HOME:-/nonexistent}/bin/javac" ]; then
   run java_text_input java_test TextInputRulesTest $J/TextInputRules.java
   run java_save_transfer java_test SaveTransferTest $J/SaveTransfer.java

@@ -23,18 +23,19 @@
 
 ## State
 
-Steps 1 and 2 were built on 2026-12-30 on branch `android/drivers`. Nothing changes for the device's own driver: same workarounds, same file names.
+Steps 1 to 3 were built on 2026-12-30 on branch `android/drivers`. Nothing changes for the device's own driver: same workarounds, same file names. **Next: measure step 3 on both devices**, commit b2408e2 against the one after it.
 
 - The engine asks for the driver ID and writes it to the log: `NVN driver id=… name=… info=…`. With Turnip none of Qualcomm's workarounds is on by default; the marker files still work.
 - Turnip gets `vk-pipeline-cache-turnip.bin`, and crash lists named after its build, so an effect that crashes one version is tried again with the next. The warm-up list is shared.
 - `DM_GFX_DRIVER_ID=18` pretends Turnip, for tests. On the Thor's own driver that turns on the shader rewrites it can't take, so it will crash there.
-- **Checked:** `adreno_policy_test.cpp`; in an Android emulator, a pipeline that crashed the pretended Turnip twice was skipped with it and still drawn with the other driver. No Turnip driver has run yet.
+- **Step 3 is done differently from Rakanishu.** There each function looks itself up at its first call and then reads a few atomic counters at every call. Ours are jumps through a table that is filled once (`vk_table.h`, `gen_vk_table.py`). That is a load and a jump, the same as the linker's own stub for a function in another library, so it should cost nothing. The machine code shows it for all 117 functions the engine calls; no device has measured it yet. A library that lacks one of them is refused by name before anything uses it.
+- **Checked:** `adreno_policy_test.cpp` and `test_vk_table.py`; the menu and a fight in an Android emulator through the table. There, a pipeline that crashed the pretended Turnip twice was skipped with it and still drawn with the other driver. No Turnip driver has run yet.
 
 ## Steps
 
 1. Give the driver ID to the policy, with test cases for Turnip on 722 and 740. Nothing changes for today's players.
 2. Caches per driver.
-3. Take the forwarders alone, with the system driver, and measure them with `perf-bench`. **Stop here if they cost frame time on either device.**
+3. The forwarders alone, with the system driver, and measure them with `perf-bench`. **Stop here if they cost frame time on either device.**
 4. Take the rest of the loader, the ZIP checks and the guard, with the changes above. The licence texts go to `res/raw`.
 5. Rows on the Customize screen, then the Custom tab row with the next pack.
 
@@ -42,7 +43,7 @@ What to take from Rakanishu 1.1.0 (paths under `dm/`):
 
 | Piece | Lines | How |
 |---|---|---|
-| `android/vk_loader.c`, `.h`, `driverload.c`, `tools/gen_vk_shim.py`, `third_party/adrenotools/` | about 200, library 3,200 | copy |
+| `driverload.c`, `third_party/adrenotools/` | about 10, library 3,200 | copy. Its loader and forwarders are replaced by our table |
 | `android/vk_driver.c`, `.h` | 220 | copy, and pass the driver ID on to the policy |
 | `DriverZip`, `DriverElf`, `DriverGuard`, `DriverLibrary` `.java` | about 1,020 | copy, with our guard rules |
 | `DriverStore.java` | 608 | adapt: it needs classes we don't have |

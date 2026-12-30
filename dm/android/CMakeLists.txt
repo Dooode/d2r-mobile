@@ -24,6 +24,11 @@ foreach(map "${CMAKE_BINARY_DIR}=build" "${DM_GEN_DIR}=gen" "${CMAKE_ANDROID_NDK
 endforeach()
 add_subdirectory(../third_party/spirv-tools ${CMAKE_CURRENT_BINARY_DIR}/spirv-tools)   # 先于引擎：Adreno 750 载入时内联辅助函数 | before the engine: Adreno 750 helper inlining at load
 add_subdirectory(../gfx/vulkan ${CMAKE_CURRENT_BINARY_DIR}/vulkan)
+# The engine's library names libvulkan as its dependency. Here the app defines the Vulkan functions itself (vk_table.h), so that they can
+# be pointed at another driver
+get_target_property(engine_libs dm_vulkan_engine INTERFACE_LINK_LIBRARIES)
+list(REMOVE_ITEM engine_libs vulkan)
+set_target_properties(dm_vulkan_engine PROPERTIES INTERFACE_LINK_LIBRARIES "${engine_libs}")
 
 set(DM ${CMAKE_CURRENT_SOURCE_DIR}/..)
 set(HOST ${DM}/host)
@@ -73,7 +78,22 @@ foreach(s ${HOST}/entry.S ${DM}/gfx/nvn/nvn_entry.S ${DM}/gfx/nvn/nvn_thunks.S)
   list(APPEND ASM_SRCS ${out})
 endforeach()
 
+# ---- The table for the Vulkan calls, with an entry for each function these sources call ----
+find_path(DM_VK_HEADERS vulkan_core.h PATHS ${CMAKE_SYSROOT}/usr/include/vulkan NO_DEFAULT_PATH)
+if(NOT DM_VK_HEADERS)
+  message(FATAL_ERROR "vulkan_core.h not found under ${CMAKE_SYSROOT}/usr/include/vulkan")
+endif()
+file(GLOB VK_CALLERS CONFIGURE_DEPENDS ${DM}/gfx/vulkan/*.c ${DM}/gfx/vulkan/engine/*.c ${DM}/gfx/vulkan/engine/*.cpp ${DM}/gfx/vulkan/engine/*.h ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp)
+set(VK_TABLE ${CMAKE_CURRENT_BINARY_DIR}/vk_table.c)
+add_custom_command(OUTPUT ${VK_TABLE}
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_vk_table.py ${DM_VK_HEADERS} ${VK_TABLE} ${VK_CALLERS}
+  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_vk_table.py ${VK_CALLERS} VERBATIM)
+# Hidden, so that the callers jump there directly; -O2, so that each function is one jump
+set_source_files_properties(${VK_TABLE} PROPERTIES COMPILE_OPTIONS "-O2;-fvisibility=hidden" INCLUDE_DIRECTORIES ${CMAKE_CURRENT_SOURCE_DIR}
+  OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/vk_table.inc;${CMAKE_CURRENT_SOURCE_DIR}/vk_table.h")
+
 set(ANDROID_SRCS
+  ${VK_TABLE}
   ${CMAKE_CURRENT_SOURCE_DIR}/front_android.c
   ${CMAKE_CURRENT_SOURCE_DIR}/touch_android.c
   ${CMAKE_CURRENT_SOURCE_DIR}/vulkan_present.cpp
