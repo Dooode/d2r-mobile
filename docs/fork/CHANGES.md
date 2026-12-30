@@ -33,6 +33,7 @@ Everything this fork changed compared with [jhaizhou-ops/d2r-mobile](https://git
 
 | Date | Change |
 |---|---|
+| 2026-12-30 | A draw finds its pipeline again among the last 512 instead of only the previous draw's (idea from upstream PR 357, moon; the table is written anew and has its own test). Nothing to see for a player; the gain is not measured yet, A/B target `pipeways`. `scripts/check.sh`: 43 parts |
 | 2026-12-30 | Vertex buffers that change together are bound in one call (upstream PR 360, moon). Nothing to see for a player; the gain is not measured yet, A/B target `vbbatch` |
 | 2026-12-30 | `scripts/cool.sh` keeps a handheld cool during tests: fan at full speed from 60 °C on, the game to the background at 77 °C, closed if that doesn't help. `scripts/bench.sh` starts it by itself and writes the temperatures into its report. Fan switched on and back on the Thor; the stop is only tested with invented readings. `scripts/check.sh`: 42 parts |
 | 2026-12-30 | `scripts/check.sh` also runs the two frame pacing tests: 41 parts |

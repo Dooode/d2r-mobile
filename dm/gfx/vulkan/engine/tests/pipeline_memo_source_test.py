@@ -3,7 +3,8 @@
 # hidden inside ABI padding.
 # memo键按指针记着色器、布局定义和pass定义（xbg_game.cpp PipeMemoKey）；这些对象只在关闭时释放，且先于释放清掉memo。
 # The memo key holds shader, layout-definition and pass-definition pointers (xbg_game.cpp PipeMemoKey); those objects are freed
-# only at shutdown, after the clear_* calls that drop the memo.
+# only at shutdown, after the clear_* calls that drop the memo. The memo holds many draws' pipelines (xbg_memo_table.h), so an
+# entry can be old: this is what keeps an address from being reused under it.
 from pathlib import Path
 import re
 import sys
@@ -36,15 +37,17 @@ for signature, first_destroy in [('void clear_pipeline_objects(){', None),
                                   ('void clear_descriptor_caches(){', 'vkDestroyDescriptorUpdateTemplate'),
                                   ('void clear_render_pass_cache(){', None)]:
     block = balanced(source, source.index(signature))
-    assert 'pipe_memo_valid=false' in block, signature
+    assert 'pipe_memos.clear()' in block, signature
     if first_destroy:
-        assert block.index('pipe_memo_valid=false') < block.index(first_destroy), signature
+        assert block.index('pipe_memos.clear()') < block.index(first_destroy), signature
 lookup = balanced(source, source.index('void pipeline_lookup('))
-assert lookup.index('pipe_memo_valid=false') < lookup.index('pipeline_objects.erase(oldest)')
+assert lookup.index('pipe_memos.clear()') < lookup.index('pipeline_objects.erase(oldest)')
 shutdown = balanced(source, source.index('extern "C" int xbg_game_shutdown(){'))
 for call in ['clear_pipeline_objects()', 'clear_descriptor_caches()', 'clear_render_pass_cache()']:
     assert shutdown.index(call) < shutdown.index('shaders.clear()'), call
 assert 'shaders.erase' not in source and source.count('shaders.clear()') == 1
 assert 'render_pass_cache.erase' not in source and 'layout_cache.erase' not in source
-assert '!ab_off("pipememo")' in source and '"/gfx-pipe-memo"' in source and 'pipe_memo_valid=false;if(m)' in source
+assert '!ab_off("pipememo")' in source and '"/gfx-pipe-memo"' in source and 'pipe_memos.clear();if(m)' in source
+assert source.count('pipe_memos.find(pipe_memo_next,!ab_off("pipeways"))') == 2 and source.count('pipe_memos.put(') == 1
+assert source.index('pipe_memos.put(') > source.index('pipe_memos.find('), 'store only after a lookup'
 print('PASS: 31 actual State fields, memo key slices, clear/evict/shutdown invalidation and opt-in/A-B source wiring; not a native or GPU test')

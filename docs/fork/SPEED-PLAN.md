@@ -67,11 +67,14 @@ Left out, with the reason:
 
 ## Step 4: 357, less CPU work per frame
 
-- **What:** remembers 128 pipelines instead of one, resets command pools in the background, reads results from cached memory.
-- **Evidence:** author, lookups found in memory rose from 71% to 98%, 16 to 20% less submit time on an Adreno 840. Reviewer, no change on a 730.
-- **Leave out the stencil `DONT_CARE` part.** It changes the key of every pipeline, so no saved warm-up list matches any more: hits fell from 73 to 7, and 104 pipelines were built during play instead of 2. That is the stutter this project worked to remove. It also gains nothing on the GPU.
-- **Leave out its edge gesture part too:** 362 already does that, and it is where the conflict is.
-- **Pass:** less submit CPU time on either device, warm-up hits unchanged.
+- **What:** a draw finds its pipeline among the last 512 instead of only the previous draw's.
+- **Why:** on the Thor about 280 of 1,530 draws per frame miss today, and each miss builds the whole pipeline description and a key from it.
+- **Evidence:** author, lookups found in memory rose from 71% to 98%, 16 to 20% less submit time on an Adreno 840, for all parts together. Reviewer, no change on a 730.
+- **State:** built on 2026-12-30 on `android/pr-357`, which starts from `android/pr-360`. The table is written anew ([what differs](PR-TRIAGE.md)). Same import pack, same pipeline keys.
+- **Measure:** A/B target `pipeways`, one build. `NVN PERF pipememo` in `boot.log` shows `misses` (should fall from about 280 to nearly none) and `older` (hits the single entry would have missed).
+- **On the Duo,** look at the line `NVN arena chunk cached=0 memoryType=… flags=…` once. If `flags` lacks 0x8, readback memory is not cached there, and `DM_GFX_READBACK_CACHED=1` in `files/dm/env` is worth a run.
+- **Left out:** the stencil `DONT_CARE` part. It changes the key of every pipeline, so no saved warm-up list matches any more: hits fell from 73 to 7, and 104 pipelines were built during play instead of 2. That is the stutter this project worked to remove. It also gains nothing on the GPU.
+- **Pass:** less submit CPU time on either device by more than its error, warm-up hits unchanged.
 
 ## Step 5: 359, a larger descriptor cache
 

@@ -47,7 +47,7 @@ run lifecycle c $A/tests/lifecycle_dispatch_test.c lifecycle
 run debug_env c $A/tests/test_debug_env.c debug_env
 run touch_assets python3 $A/tests/test_touch_assets.py
 run touch_snapshot touch_snapshot
-for t in cam writeback_skip adreno_policy; do run "$t" cpp "${t}_test"; done
+for t in cam writeback_skip adreno_policy memo_table; do run "$t" cpp "${t}_test"; done
 for t in dispatch_guard:dispatch spirv_quad:quad forward_temps:temps ldc_fold:ldc raster_facts:raster warp32:warp; do run "${t%:*}" cpp "${t%:*}_test" "$V/xbg_spirv_${t#*:}.cpp"; done
 for t in copy_stride_test event_order_test pipeline_memo_source_test resident_texel_test source_structure_test test_read_preflight_order; do run "$t" python3 "$T/$t.py"; done
 run pace c dm/gfx/tests/t_pace.c pace
