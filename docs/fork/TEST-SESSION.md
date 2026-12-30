@@ -2,7 +2,7 @@
 
 One install covers it all: the app from `android/late-frames`, with the import pack that is already on the device. New things are off or behind a switch, so without the lines below it plays like the build before. The most promising parts come first; stop anywhere.
 
-The assistant runs the commands, the owner walks the character and plays. `bench.sh` starts the temperature guard by itself (fan from 60 °C, the game is paused at 77 °C). Before parts 4 to 6, start `scripts/cool.sh` by hand.
+The assistant runs the commands, the owner walks the character and plays. `bench.sh` starts the temperature guard by itself (fan from 60 °C, the game is paused when it stays at 77 to 80 °C). Before parts 4 to 6, start `scripts/cool.sh` by hand.
 
 ## AYN Thor Max, about 30 minutes
 
@@ -17,7 +17,7 @@ Before: battery over 50%, not charging, screen at 120 Hz, Framerate Cap 60. Camp
 | 5 | **Left stick in the menus** | none: Custom tab, kill board, rift page | 3 min | up and down select, left and right change, the character stands still meanwhile |
 | 6 | **A heavy fight** with Dynamic Resolution (349) | none; again with `DM_3D_SCALE_FAST=0` for the old controller | 6 min | fewer than 1% late frames, a picture the owner accepts |
 
-**Heat first.** With Pulse off, loading a level pushes one core over the 80 °C limit for about a second ([figures](perf/2026-12-30-thor-cores.md)). Limit the clock with Pulse, or ask the owner whether such peaks are fine, before anything here runs again.
+**Heat.** Loading a level pushes one core over 80 °C for about a second ([figures](perf/2026-12-30-thor-cores.md)). The owner accepts such peaks since 2026-12-30.
 
 ## Retroid Pocket Duo, about 25 minutes
 

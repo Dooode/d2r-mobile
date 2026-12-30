@@ -13,10 +13,10 @@ Without the owner: `scripts/bench.sh auto <name> [sec] [target]` starts cool, en
 
 ## Temperature
 
-The owner's limits: fan on above 65 °C, never over 80 °C at the hottest CPU or GPU sensor.
+The owner's limits: fan on above 65 °C, not over 80 °C at the hottest CPU or GPU sensor, except for a peak of about a second.
 
 - `bench.sh` keeps `scripts/cool.sh` running from `start` to `clean`. For everything else (the owner plays, a trace, a loop of your own) start `scripts/cool.sh` in the background first, and `scripts/cool.sh stop` at the end.
-- It sets the fan to full speed from 60 °C on and leaves it there, so both runs of a comparison are cooled alike. At 77 °C it sends the game to the background, where it pauses. A run with a `STOP` line doesn't count: let the device cool below 50 °C, lower the load, repeat.
+- It sets the fan to full speed from 60 °C on and leaves it there, so both runs of a comparison are cooled alike. At 80 °C for two seconds, or 77 °C for three, it sends the game to the background, where it pauses. A run with a `STOP` line doesn't count: let the device cool below 50 °C, lower the load, repeat.
 - It can switch the fan only on AYN devices. If it prints a line with `FAN`, ask the owner to switch the fan on by hand before going on. That is to be expected on the Retroid Pocket Duo, which hasn't been tried.
 - Don't leave the device working with the screen off: AYN switches the fan off then.
 

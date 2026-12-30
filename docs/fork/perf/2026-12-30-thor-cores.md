@@ -31,4 +31,4 @@ The limit is 80 °C. Seven times a reading was above it, up to 84 °C, each for 
 - AYN puts the fan back to Smart when a game opens, and Smart writes its own speed every 4 s. The guard now notices and takes it back.
 - A start with the fan already on and below 45 °C is not enough: the guard stopped six of nine such starts, four of them at 81 °C or more.
 
-So no more unattended series with Pulse off, until the clock is limited or the owner accepts short peaks.
+The owner accepts peaks of about a second (2026-12-30). The guard now stops the game at 80 °C in two readings in a row, 77 °C in three, or a single 88 °C.

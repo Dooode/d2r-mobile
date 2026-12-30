@@ -9,7 +9,7 @@
 # Target pin: main thread tied to its core against left to Android. PIN=<hex mask> picks other cores (f8 = 3 to 7).
 # Target aside: leaves that core while something else holds it, against tied to it all the time.
 # FANREAD=1 reads the fan speed every 1.5 s during the recording, as AYN's software does at times: 0.1 s inside the kernel, the cause of the late frames.
-# scripts/cool.sh runs from start to clean: fan on, no test above 80 C. A measurement it had to stop is reported as such.
+# scripts/cool.sh runs from start to clean: fan on, game stopped when it stays at 77 to 80 C (cool_device.sh). A measurement it had to stop is reported as such.
 # SCALE=1.00 for a device that sits at its frame cap. With two devices connected, set ANDROID_SERIAL.
 set -eu
 cd "$(dirname "$0")/.."; source scripts/env.sh
@@ -47,6 +47,7 @@ record() {
   adb exec-out run-as $P cat $D/boot.log > "$O/boot.log" < /dev/null; tail -c "+$((A + 1))" "$O/boot.log" | awk '/\[dm\] audio 暂停/ { exit } { print }' > "$O/window.log"   # up to the moment the game went to the background
   { echo "model $M, SoC $(adb shell getprop ro.soc.model < /dev/null | tr -d '\r'), battery $T0 to $(temp) C, charging $(charging), $S s, commit $(git rev-parse --short HEAD)"
     awk '$3 == "C," { t = $2 + 0; s += t; n++; if (t > m) m = t; f = $5 + 0 } END { if (n) printf "hottest sensor %d C on average, %d at most, fan %s\n", s / n, m, f ? "on" : "off"; else print "NO TEMPERATURES: the guard was not running" }' "$O/temperature.log"
+    ! grep '^peak' "$O/temperature.log" || true
     ! grep '^STOP' "$O/temperature.log" || echo "TOO HOT after $i s: only the time before that counts"
     echo "fan speed read by AYN in the system log so far: $(cat "$O/fan-reads.txt") times, by this script: ${FANREAD:-0}"
     echo "refresh rates: $(adb shell dumpsys display < /dev/null | grep -oE 'fps=[0-9.]+' | sort -u | tr '\n' ' ')"
