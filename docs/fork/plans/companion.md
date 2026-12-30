@@ -8,7 +8,7 @@ Draft, approved 2026-12-30: [companion-v2.html](../drafts/companion-v2.html). Th
 
 ## State, 2026-12-30
 
-**The live map is built,** on branch `android/companion` (from `android/classic`), directly in its final version. Not on a device yet. It is off unless the file `files/dm/companion` exists; the switch in the Custom tab comes with the next pack.
+**The live map and the row under it are built,** on branch `android/companion` (127805a, from `android/classic`). Not on a device yet. It is off unless the file `files/dm/companion` exists; the switch in the Custom tab comes with the next pack.
 
 | Part | State |
 |---|---|
@@ -17,8 +17,18 @@ Draft, approved 2026-12-30: [companion-v2.html](../drafts/companion-v2.html). Th
 | Map stays while the inventory is open, and after leaving and entering a game | works on the Mac |
 | Window on the second screen: controller still works after a touch, Home and back five times, screen lost and back, title outside a game | works in the Android emulator, with test pictures instead of the game |
 | Game 1.0.35 | the places were compared instruction by instruction; not run |
+| Belt, ammunition, town portal | the numbers were checked in the running game on the Mac: drinking, a bow and javelins and throwing knives down to zero, the next quiver from the bag, weapon sets, tome and scroll. Taps, both layouts, 1920×1080 and all languages in the emulator |
+| Tap on the map to fill the screen | works in the emulator; the size change also in the running game on the Mac, over 20 times |
 | Speed, heat, and the real second screens of the Thor and the Duo | open |
-| Belt, ammunition, town portal, tap to fill, heading arrow of the over-the-shoulder camera | not started |
+| The game's own pictures, heading arrow of the over-the-shoulder camera, the switch in the Custom tab | not started |
+
+Found while testing:
+
+- After the last javelin the game leaves the hand empty, and nothing tells that there was one. So we remember it: the slot stays with a 0 until the character holds another weapon there. After a loading screen it is gone.
+- The game takes the next quiver from the bag by itself, so the number counts all quivers in the bag, not the stash.
+- With a throwing weapon in each hand the smaller number shows: it is the one that runs out.
+- A slot reacts when the finger touches it, not when it leaves.
+- The layout changes only after two seconds without a ranged weapon, so that no slot moves under the thumb while weapons are exchanged.
 
 **Device test** (when the Thor is free, with `scripts/cool.sh` running):
 
@@ -26,8 +36,11 @@ Draft, approved 2026-12-30: [companion-v2.html](../drafts/companion-v2.html). Th
 2. Lower screen: title in the main menu, the map after entering a game. Walk, open the inventory, use a waypoint, change the act, watch a cutscene.
 3. Press the map key twice: the map comes to the main screen and leaves it again.
 4. Touch the lower screen, then use the controller. Home and back five times. Screen off and on.
-5. `boot.log`: lines with `companion`, no line with `【红】`.
-6. Measure with `perf-bench`, with and without the file. Pass: see Tests below.
+5. Tap each potion while fighting with the controller, and compare the numbers with the game's belt. Portal: in town, in the field, with zero scrolls, and with Free Town Portal on.
+6. Shoot and throw until nothing is left, then pick up more. Switch weapon sets.
+7. Tap the map to fill the screen and back, a few times quickly: no black flash longer than a moment, no map on the main screen.
+8. `boot.log`: lines with `companion`, no line with `【红】`.
+9. Measure with `perf-bench`, with and without the file. Pass: see Tests below.
 
 ## How it behaves
 
@@ -58,17 +71,17 @@ While a panel covers the map, the companion keeps the last good picture. The hea
 - **`dm/host/dm_companion.c`** publishes one locked snapshot: potion code and count per column, ammunition, scrolls, in a game or not, map state. Only the game's own threads read game memory.
 - **`CompanionPresentation.java`**, an Android `Presentation` with ordinary views, 10 to 15 updates per second for numbers, up to 30 for the map. No second swapchain: `vulkan_present.cpp` assumes one window and one queue, and a second one could hold up the main screen.
 - **It must never take focus** (`FLAG_NOT_FOCUSABLE | FLAG_ALT_FOCUSABLE_IM`). Otherwise the game ignores the controller after a tap on the second screen, which Peanuts Native saw on the Thor.
-- **Actions that exist:** `dm_belt_use(column, 0)`, `dm_tp_request()`. With "Free Town Portal" off, `dm_item_use()` with the scroll or tome, not yet tried for this.
-- **Potion kind:** `take_snap()` and `code_of()` in `dm_beltauto.c` know it already, but keep it to themselves.
-- **Ammunition:** `dm_ammo.c` from upstream pull request 275, without its drawing on the skill buttons. Fix on the way in: offsets for 1.0.35 (`DA()`), a lock, and a clear difference between "no ranged weapon" and "ranged weapon, nothing left". With an empty quiver slot the weapon tells whether it is arrows or bolts. What the hand holds after the last throwing weapon is gone has to be tried on a device; the slot must stay then too.
+- **Actions:** `dm_belt_use(column, 0)` and `dm_tp_request()`. With "Free Town Portal" off the second one uses the tome or a scroll by itself.
+- **The rules for the row** are in `dm/host/dm_companion_row.h`, plain C with a test. `dm_companion.c` goes through the items the player carries ten times a second on the game's main thread. Nothing of upstream pull request 275 was taken over as code; it showed where the quantity is.
+- **Start `DM_COMPANION=1`** on the Mac: every change of the numbers is a line in the log.
 - **Icons:** potion, scroll, tome, quiver and throwing weapon pictures go into the pack, chosen by the game's own `items.json`. The script for it exists in [Rakanishu](../RAKANISHU.md) (`dm/android/tools/gen_inv_pics.py`). They are 49 pixels in the Switch version, so they look slightly soft on the second screen.
 
 ## Steps
 
 1. ~~Find how to recognize the map.~~ Done.
 2. ~~Window on the second screen, behind a debug marker, and the final map in it.~~ Built, device test open.
-3. **Belt, ammunition, portal** with drawn icons.
-4. **Tap to fill.**
+3. ~~Belt, ammunition, portal with drawn icons.~~ Built, device test open.
+4. ~~Tap to fill.~~ Built, device test open.
 5. **One pack change:** icons, the Custom tab row, texts.
 6. **Measure** with `perf-bench`, companion on and off.
 7. **The Duo.**
