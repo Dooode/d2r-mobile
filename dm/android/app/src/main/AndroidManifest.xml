@@ -16,18 +16,28 @@
         android:isGame="true"
         android:allowBackup="false"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+        <!-- What the app opens with. In a process of its own, so nothing of it stays in memory beside the game -->
         <activity
-            android:name=".DmActivity"
+            android:name=".LaunchActivity"
             android:exported="true"
+            android:process=":launch"
+            android:theme="@style/LaunchTheme"
             android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
-            android:resizeableActivity="false"
-            android:launchMode="singleTask">
+            android:resizeableActivity="false">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".DmActivity"
+            android:theme="@style/LaunchTheme"
+            android:exported="true"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:resizeableActivity="false"
+            android:launchMode="singleTask" />
         <receiver android:name=".widget.HeroWidget2x2Provider"
             android:exported="false" android:label="@string/dmAndroidWidgetName2x2">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

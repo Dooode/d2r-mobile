@@ -1,0 +1,182 @@
+package com.xiaoboluo.d2r;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
+import android.graphics.BlurMaskFilter;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.RadialGradient;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.widget.TextView;
+import java.util.Random;
+
+// How the launch screens look while the app has no art of the game: stone, metal frames and gold, all drawn here. Nothing is taken from the game.
+// Sizes are those of the approved draft (docs/fork/drafts/launcher-v2.html), made for a height of 1080; k turns them into pixels of a real screen
+final class LaunchLook {
+    static final int LABEL = 0xfffff6e3, TITLE = 0xffc7b377, NOTE = 0xffada894, WARN = 0xffffa800, FOCUS = 0xffffe8a0, GOOD = 0xff96c46e;
+
+    final Context context; final float k;
+    final float note, desc, label, strong, card, button, panel, row;   // text sizes, and the width and row height of a list
+
+    // second = the lower screen of a handheld, which is physically smaller: larger text
+    LaunchLook(Context context, float k, boolean second) {
+        this.context = context; this.k = k;
+        note = second ? 30 : 27; desc = second ? 27 : 25; label = second ? 31 : 29; strong = second ? 37 : 34; card = second ? 34 : 29; button = second ? 31 : 28;
+        panel = second ? 1200 : 1240; row = second ? 96 : 90;
+    }
+
+    int px(float v) { return Math.round(v * k); }
+
+    TextView text(CharSequence s, float size, int color, boolean bold) {
+        TextView t = new TextView(context);
+        t.setText(s); t.setTextColor(color); t.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * k);
+        t.setTypeface(Typeface.create(Typeface.SERIF, bold ? Typeface.BOLD : Typeface.NORMAL));
+        t.setGravity(Gravity.CENTER); t.setIncludeFontPadding(false); t.setLineSpacing(0, 1.16f);
+        t.setShadowLayer(3 * k, 0, 2 * k, 0xff000000);
+        return t;
+    }
+    TextView title(CharSequence s, float size) { TextView t = text(s, size, TITLE, true); t.setLetterSpacing(.03f); return t; }
+
+    // One line that gets smaller instead of being cut off: some languages need twice the space of English. The view needs a fixed size
+    TextView fit(TextView t, float size, float min) {
+        t.setMaxLines(1); t.setAutoSizeTextTypeUniformWithConfiguration(px(min), px(size), 1, TypedValue.COMPLEX_UNIT_PX);
+        return t;
+    }
+
+    TextView button(CharSequence s, float size, Runnable act) {
+        TextView b = fit(text(s, size, LABEL, true), size, 15);
+        b.setPadding(px(42), px(9), px(42), px(9));
+        b.setBackground(new Button()); b.setClickable(true); b.setFocusable(false); b.setSoundEffectsEnabled(false);
+        b.setOnClickListener(v -> act.run());
+        return b;
+    }
+    static void enable(TextView b, boolean on) { b.setEnabled(on); b.setTextColor(on ? LABEL : 0xff86837b); }
+
+    Drawable frame(boolean strong) { return new Frame(strong); }
+    Drawable plate() { return new Plate(); }
+
+    // ---- Stone: clouds of grey, the same on all sides so that it can be repeated ----
+    private static Bitmap stone;
+    private static synchronized Bitmap stone() {
+        if (stone != null) return stone;
+        final int n = 256; float[] sum = new float[n * n]; Random r = new Random(7);
+        float weight = .42f;
+        for (int cells = 8; cells <= 128; cells *= 2, weight *= .62f) {
+            float[] dots = new float[cells * cells]; for (int i = 0; i < dots.length; i++) dots[i] = r.nextFloat();
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
+                float fx = x * cells / (float) n, fy = y * cells / (float) n; int x0 = (int) fx, y0 = (int) fy, x1 = (x0 + 1) % cells, y1 = (y0 + 1) % cells;
+                float u = fx - x0, v = fy - y0; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+                float top = dots[y0 * cells + x0] * (1 - u) + dots[y0 * cells + x1] * u, low = dots[y1 * cells + x0] * (1 - u) + dots[y1 * cells + x1] * u;
+                sum[y * n + x] += weight * (top * (1 - v) + low * v);
+            }
+        }
+        int[] argb = new int[n * n];
+        for (int i = 0; i < argb.length; i++) argb[i] = Math.round(255 * Math.max(0, Math.min(.5f, sum[i] * .95f - .33f))) << 24 | 0x80786b;
+        return stone = Bitmap.createBitmap(argb, n, n, Bitmap.Config.ARGB_8888);
+    }
+    private Paint stone(float size) {
+        Paint p = new Paint(Paint.FILTER_BITMAP_FLAG); BitmapShader s = new BitmapShader(stone(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
+        Matrix m = new Matrix(); m.setScale(size * k / 256, size * k / 256); s.setLocalMatrix(m); p.setShader(s); return p;
+    }
+
+    private abstract static class Drawn extends Drawable {
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); final RectF r = new RectF();
+        @Override public void setAlpha(int a) { }
+        @Override public void setColorFilter(ColorFilter f) { }
+        @SuppressWarnings("deprecation") @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+        void fill(Canvas c, int color) { p.setShader(null); p.setStyle(Paint.Style.FILL); p.setColor(color); c.drawRect(r, p); }
+        void line(Canvas c, int color, float w) { p.setShader(null); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(w); p.setColor(color); c.drawRect(r.left + w / 2, r.top + w / 2, r.right - w / 2, r.bottom - w / 2, p); p.setStyle(Paint.Style.FILL); }
+    }
+
+    // The background of a whole screen
+    private final class Plate extends Drawn {
+        private final Paint stone = stone(600);
+        @Override public void draw(Canvas c) {
+            Rect b = getBounds(); r.set(b); fill(c, 0xff121212); c.drawRect(r, stone);
+            p.setShader(new LinearGradient(0, b.top, 0, b.bottom, 0x8c000000, 0xcc000000, Shader.TileMode.CLAMP)); p.setColor(0xff000000); c.drawRect(r, p);
+        }
+    }
+
+    // A stone tablet in a metal frame. strong = with a line of gold, for the big tablets
+    private final class Frame extends Drawn {
+        private final boolean gold; private final Paint stone = stone(460);
+        Frame(boolean gold) { this.gold = gold; }
+        @Override public void draw(Canvas c) {
+            Rect b = getBounds(); float m = 12 * k;
+            r.set(b); r.inset(-2 * k, -2 * k); fill(c, 0xff000000);
+            r.set(b); fill(c, 0xff3f3c37); line(c, 0xff55514a, 2 * k);
+            r.inset(m, m); fill(c, 0xff121213); c.drawRect(r, stone);
+            p.setColor(0xff000000); p.setShader(new RadialGradient(r.centerX(), r.centerY(), Math.max(r.width(), r.height()) * .62f, new int[] { 0, 0, 0xb0000000 }, new float[] { 0, .55f, 1 }, Shader.TileMode.CLAMP)); c.drawRect(r, p);
+            line(c, 0xff000000, 3 * k); r.inset(3 * k, 3 * k); line(c, gold ? 0xff7a6335 : 0xff5d5647, 2 * k);
+        }
+    }
+
+    // A stone button in a gold frame with a gem on each side. The gems and a glow show what the controller has selected
+    private final class Button extends Drawn {
+        private final Paint stone = stone(420), layer = new Paint(); private boolean on = true, lit, down;
+        Button() { ColorMatrix grey = new ColorMatrix(), dark = new ColorMatrix(); grey.setSaturation(0); dark.setScale(.62f, .62f, .62f, 1); grey.postConcat(dark); layer.setColorFilter(new ColorMatrixColorFilter(grey)); }
+        @Override public boolean isStateful() { return true; }
+        @Override protected boolean onStateChange(int[] states) {
+            boolean e = false, s = false, d = false;
+            for (int x : states) { e |= x == android.R.attr.state_enabled; s |= x == android.R.attr.state_selected; d |= x == android.R.attr.state_pressed; }
+            boolean changed = e != on || s != lit || d != down; on = e; lit = s; down = d; if (changed) invalidateSelf(); return changed;
+        }
+        @Override public void draw(Canvas c) {
+            Rect b = getBounds(); float m = 7 * k;
+            if (lit) {
+                p.setShader(null); p.setStyle(Paint.Style.FILL); p.setColor(0x96ffd678); p.setMaskFilter(new BlurMaskFilter(20 * k, BlurMaskFilter.Blur.NORMAL)); r.set(b); r.inset(-9 * k, -9 * k); c.drawRect(r, p); p.setMaskFilter(null);
+                r.set(b); r.inset(-4 * k, -4 * k); fill(c, FOCUS);
+            }
+            int saved = on ? -1 : c.saveLayer(b.left - 2, b.top - 2, b.right + 2, b.bottom + 2, layer);
+            r.set(b); if (!lit) r.inset(-k, -k); fill(c, 0xff000000); r.set(b); fill(c, 0xff7c5b2a);
+            r.set(b.left, b.top, b.right, b.top + m); fill(c, 0xffa5803f); r.set(b.left, b.bottom - m, b.right, b.bottom); fill(c, 0xff5f451f);
+            r.set(b); r.inset(m, m); fill(c, 0xff5a554c); c.drawRect(r, stone);
+            p.setColor(0xff000000); p.setShader(new LinearGradient(0, r.top, 0, r.bottom, new int[] { 0x29fff0d2, 0x00fff0d2, 0x59000000 }, new float[] { 0, .42f, 1 }, Shader.TileMode.CLAMP)); c.drawRect(r, p);
+            if (down) fill(c, 0x30fff0d2);
+            line(c, 0xff000000, 2 * k);
+            gem(c, b.left + 23 * k, b.exactCenterY()); gem(c, b.right - 23 * k, b.exactCenterY());
+            if (saved >= 0) c.restoreToCount(saved);
+        }
+        private void gem(Canvas c, float x, float y) {
+            p.setShader(null); p.setColor(0xff000000); c.drawCircle(x, y, 11.5f * k, p); p.setColor(0xff6d5025); c.drawCircle(x, y, 10.5f * k, p);
+            p.setColor(0xff000000); p.setShader(new RadialGradient(x - 2 * k, y - 3 * k, 9 * k, lit ? 0xffd8f4ff : 0xff4c6d86, lit ? 0xff2a9fe0 : 0xff10202c, Shader.TileMode.CLAMP)); c.drawCircle(x, y, 7.5f * k, p);
+        }
+    }
+
+    // ---- Small signs, as part of a text line or beside a row ----
+    static final int TICK = 0, BANG = 1, BUTTON_A = 2, BUTTON_B = 3, BUTTON_START = 4, FOLDER = 5;
+    Drawable sign(int what) { return new Sign(what); }
+    private final class Sign extends Drawn {
+        private final int what; private final int w, h;
+        Sign(int what) { this.what = what; w = px(what == FOLDER ? 32 : 40); h = px(what == FOLDER ? 30 : 40); }
+        @Override public int getIntrinsicWidth() { return w; }
+        @Override public int getIntrinsicHeight() { return h; }
+        @Override public void draw(Canvas c) {
+            Rect b = getBounds(); float x = b.exactCenterX(), y = b.exactCenterY();
+            p.setShader(null); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(5 * k);
+            switch (what) {
+                case TICK: p.setColor(GOOD); c.drawLines(new float[] { x - 12 * k, y + k, x - 3 * k, y + 10 * k, x - 4.6f * k, y + 10 * k, x + 13 * k, y - 12 * k }, p); break;
+                case FOLDER: p.setStrokeWidth(2 * k); p.setColor(0xff6f5a35); c.drawLines(new float[] { x - 5 * k, b.top, x - 5 * k, y, x - 5 * k, y, x + 10 * k, y }, p); break;
+                case BANG: p.setStyle(Paint.Style.FILL); p.setColor(WARN); letter(c, "!", x, y, 38); break;
+                default:
+                    p.setStrokeWidth(2 * k); p.setColor(0xff8b8473); c.drawCircle(x, y, 18 * k, p);
+                    p.setStyle(Paint.Style.FILL); p.setColor(LABEL); letter(c, what == BUTTON_A ? "A" : what == BUTTON_B ? "B" : "+", x, y, 22); break;
+            }
+            p.setStyle(Paint.Style.FILL);
+        }
+        private void letter(Canvas c, String s, float x, float y, float size) { p.setTypeface(Typeface.DEFAULT_BOLD); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(size * k); c.drawText(s, x, y + size * .36f * k, p); }
+    }
+}
