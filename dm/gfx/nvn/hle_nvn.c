@@ -1381,10 +1381,13 @@ static int pace_adapt_enabled(void) {
     if (g_pa < 0) { const char *e = getenv("DM_PACE_ADAPT"); g_pa = e && *e == '1'; }
     return g_pa;
 }
+#ifdef __ANDROID__
+__attribute__((weak)) int dm_idle(void) { return 0; }   // the host: nobody has played for 5 s (dm_idle.c); the graphics tests run without it
+#endif
 static double present_auto_hz(double screen_hz) {
 #ifdef __ANDROID__
     // Android has no Metal display-link pacer, so apply the Custom page's framerate cap here.
-    if (!pace_adapt_enabled()) return nvn_cap_hz(screen_hz, mtl_fps_target());
+    if (!pace_adapt_enabled()) { int cap = mtl_fps_target(); return nvn_cap_hz(screen_hz, cap > 30 && dm_idle() ? 30 : cap); }
 #endif
     // 自适应目标是最高60，而旧Apple策略是至少60；两者不共用取整方向。首帧/刷新率改变也受上限约束。
     // Adaptive pacing caps at 60; the legacy Apple policy has a floor of 60. Cap the first frame and refresh changes too.

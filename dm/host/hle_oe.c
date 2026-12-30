@@ -365,6 +365,7 @@ void dm_3d_scale_feed(double iv_ms) {   // 出图线程每帧调（diag.c dm_per
           mcfg = cf; c.max_level = s3_max_level(cf, fl);
           LOG("3D 比例控制：%s，配置 %.2f，下限 %.2f（第 %d 档）", on ? "开" : "关", cf, s3_level_scale(cf, c.max_level), c.max_level); } }
     if (!on) return;
+    { int dm_idle(void); if (dm_idle()) { atomic_store(&g_scale3d_resumed, 1); return; } }   // 30 fps because nobody plays says nothing about the load; afterwards it starts afresh, as after a stay in the background
     if (s3f_on()) { s3f_feed(mcfg, fl, inj0, inj1); return; }
     if (s3g_on() && atomic_load(&g_3d_quality_mode) != 1) { s3g_feed(iv_ms); return; }
     if (atomic_load(&g_3d_quality_mode) == 1) { if (c.level) { c.level = 0; LOG("3D 比例控制：画质优先，回到配置值"); } atomic_store(&g_scale3d_level, 0); return; }

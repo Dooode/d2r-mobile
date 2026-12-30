@@ -52,6 +52,7 @@ SRC=\
 	dm_freetp.c \
 	dm_hud.c \
 	dm_i18n.c \
+	dm_idle.c \
 	dm_kills.c \
 	dm_lootfilter.c \
 	dm_movie_decode.c \

@@ -8,6 +8,7 @@ Everything this fork changed compared with [jhaizhou-ops/d2r-mobile](https://git
 
 | Date | Change | From | Checked |
 |---|---|---|---|
+| 2026-12-30 | 30 FPS after 5 seconds without input, full speed again with the next input, against heat and for the battery. **Off, for a test only:** `DM_IDLE_SAVER=1`. Holding the stick or a finger still counts as playing | idea from upstream PR 360, moon; written anew | tests; not on a device yet |
 | 2026-12-30 | The left stick works in the Custom tab, like the D-pad: up and down select, left and right change a value, holding repeats. Also on the kill board and the rift page, which had the same fault. Same import pack | fork, found by the owner on the Thor | tests; on a Mac the Custom tab gives the same pictures as with the D-pad. Not on a device yet, kill board and rift page not tried |
 | 2026-12-30 | Custom tab with a controller: the page no longer scrolls up and down by itself after opening, and holding up or down keeps the selected row in view. With a controller and by touch, the ticks are there at once instead of one frame late. Same import pack | fork, found by the owner on the Thor | tests, frame by frame on a Mac; works on the Thor, reported by the owner |
 | 2026-12-30 | Dynamic Resolution no longer lowers the picture when the GPU isn't the brake. The first version did | fork | on the Thor: 85% throughout, at 40 and at 60 FPS ([figures](perf/2026-12-30-pr349-thor.md)) |
@@ -32,6 +33,7 @@ Everything this fork changed compared with [jhaizhou-ops/d2r-mobile](https://git
 
 | Date | Change |
 |---|---|
+| 2026-12-30 | Vertex buffers that change together are bound in one call (upstream PR 360, moon). Nothing to see for a player; the gain is not measured yet, A/B target `vbbatch` |
 | 2026-12-30 | `scripts/cool.sh` keeps a handheld cool during tests: fan at full speed from 60 °C on, the game to the background at 77 °C, closed if that doesn't help. `scripts/bench.sh` starts it by itself and writes the temperatures into its report. Fan switched on and back on the Thor; the stop is only tested with invented readings. `scripts/check.sh`: 42 parts |
 | 2026-12-30 | `scripts/check.sh` also runs the two frame pacing tests: 41 parts |
 | 2026-12-29 | `scripts/bench.sh` takes one measurement on a connected device, `scripts/perf_report.py` prints the difference with its standard error |

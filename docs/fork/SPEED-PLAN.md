@@ -59,8 +59,11 @@ Left out, with the reason:
 - **What:** 30 fps after five seconds without input, back to full speed on the next input. Also binds vertex buffers in batches.
 - **Why:** battery and heat, mostly for the Thor Max. A cooler device throttles later.
 - **Evidence:** author, 49% less CPU time when idle on an Adreno 840. Not reviewed by anyone.
-- **Change on the way in:** make it a setting, because standing still while watching a fight counts as idle too. Test the buffer batching apart from it: that is a speed change of its own.
-- **Pass:** no visible hitch on waking, and lower power in camp.
+- **State:** built on 2026-12-30 on `android/pr-360`, which starts from `android/pr-349`. The idle part is written anew, because the pull request also dropped to 30 fps while walking with the stick held still ([what differs](PR-TRIAGE.md)). Same import pack.
+- **It becomes a setting if it passes,** because standing still while watching a fight counts as idle too. The row in the Custom tab needs a new import pack, so it waits for the result.
+- **Measure idle:** camp, 90 s without touching anything, once with the line `DM_IDLE_SAVER=1` in `files/dm/env` and a restart, once without. Compare the GPU's share, the temperatures in the report, and the feel of the first step after a pause. `boot.log` says `idle: nobody plays` and `idle: input`. It starts to count after the first input.
+- **Measure batching apart from it:** A/B target `vbbatch`, one build, idle switched off. It can only save submit CPU time.
+- **Pass:** idle: no visible hitch on waking, and a cooler device in camp. Batching: less submit CPU time by more than its error. Otherwise it goes out again.
 
 ## Step 4: 357, less CPU work per frame
 

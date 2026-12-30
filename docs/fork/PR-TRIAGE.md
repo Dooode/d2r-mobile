@@ -24,14 +24,15 @@ Checked on 2026-12-29 against upstream `main` 13fe1ed, with 54 pull requests ope
 | PR | What we took | What we changed | Left out |
 |---|---|---|---|
 | 349 | Framerate Cap with 30, 40, 60 and 120 FPS, and a dynamic 3D resolution that follows GPU time | GPU time is summed over all submits of a frame; the pull request averaged each submit, which reads too low. It lowers only when the GPU is busy for at least 80% of the frame: the pull request's rule went down to 60% on the Thor Max without the GPU being the brake ([figures](perf/2026-12-30-pr349-thor.md)). It raises more carefully after a failed try. Our defaults stay: 60 FPS and 85%, not the highest refresh rate and 100% | The USB installers and their release workflow, the private bundle and its build tools, the changes to `extract_game.py`, the fixed 900p profile, the debug diagnostics |
+| 360 | 30 FPS when nobody plays, and vertex buffers bound in batches | The idle part is written anew. As sent, only a change of the input counts, but a stick or finger held still reports nothing: walking straight ahead for 5 s drops to 30 FPS. It also slept inside the present call, where the dynamic resolution takes the longer frames for overload, and it slowed loading screens. Ours uses the pacing of the Framerate Cap, pauses the dynamic resolution and waits for the first input | Waking in the middle of a frame: ours wakes with the next frame, up to 33 ms later. On by default: ours is off until it is measured |
 
-It is in the same import pack as the new Custom tab. It stays only if it passes step 2 of [SPEED-PLAN.md](SPEED-PLAN.md) on a device.
+349 is in the same import pack as the new Custom tab. Both stay only if they pass steps 2 and 3 of [SPEED-PLAN.md](SPEED-PLAN.md) on a device.
 
 Vibration in combat (issue 328, asked for on a Pocket Duo) had no pull request. It is done here in `dm/host/dm_rumble.c`.
 
 ## Next: speed
 
-352, 349, 360, 357 and 359, in that order, one at a time. 349 is built and holds 40 and 60 FPS on the Thor; a heavy fight and the Duo are still open. The reasons, what to leave out and the pass mark for each are in [SPEED-PLAN.md](SPEED-PLAN.md).
+352, 349, 360, 357 and 359, in that order, one at a time. 349 is built and holds 40 and 60 FPS on the Thor; a heavy fight and the Duo are still open. 360 is built on `android/pr-360`, not on a device yet. The reasons, what to leave out and the pass mark for each are in [SPEED-PLAN.md](SPEED-PLAN.md).
 
 **352, partly taken on branch `android/pr-352`, not merged.** Only the skipped loads. No gain on the Thor Max, waits for a measurement on the Duo.
 

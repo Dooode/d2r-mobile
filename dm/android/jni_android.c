@@ -46,6 +46,7 @@ static FILE *g_logf;
 
 #ifdef DM_ANDROID_DEBUG_ENV
 #include "debug_env.h"
+#include "../host/dm_idle.h"
 /* 专用调试文件只供性能A/B，不读取游戏通用env，也不开放同步等危险键。
  * This dedicated performance A/B file is separate from the game's general env and never exposes synchronization keys. */
 static void debug_environment(void) {
@@ -438,7 +439,7 @@ JNIEXPORT void JNICALL Java_com_xiaoboluo_d2r_DmActivity_nativeTouch(JNIEnv *env
     jint id[16]; jfloat x[16], y[16];
     if (n) { (*env)->GetIntArrayRegion(env, ids, 0, n, id); (*env)->GetFloatArrayRegion(env, xs, 0, n, x); (*env)->GetFloatArrayRegion(env, ys, 0, n, y); }
     for (int i = 0; i < n; i++) t[i] = (dm_touch){(uint32_t)id[i], x[i], y[i]};
-    dm_touch_set(t, n);
+    dm_touch_set(t, n); dm_idle_input(DM_IDLE_TOUCH, n > 0);
 }
 
 // 实体手柄（Java PadInput.java）→ 宿主手柄状态。与触屏的虚拟手柄分开存，游戏取手柄时按键取或、摇杆触屏优先（hle_hid.c 的 fill）。
@@ -454,7 +455,7 @@ JNIEXPORT void JNICALL Java_com_xiaoboluo_d2r_DmActivity_nativePad(JNIEnv *env, 
         ++logged;
     }
     prev = (uint64_t)buttons;
-    dm_pad_set((uint64_t)buttons, lx, ly, rx, ry);
+    dm_pad_set((uint64_t)buttons, lx, ly, rx, ry); dm_idle_input(DM_IDLE_PAD, buttons || lx || ly || rx || ry);
 }
 
 // 手柄 / 触屏布局切换（对应 iOS 的 dm_padmode_request）：导入包的覆盖层不带那套布局时是 no-op。
