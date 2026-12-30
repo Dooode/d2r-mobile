@@ -1,6 +1,6 @@
 # Custom tab: plan
 
-Status: built on 2026-12-30, checked on a Mac, installed on the AYN Thor the same day. **The owner's test is still open.** The approved draft is [custom-tab-draft.html](custom-tab-draft.html) (open in a browser; it can also show the old page and controller mode).
+Status: built on 2026-12-30, checked on a Mac, installed on the AYN Thor the same day. **The owner reports that it works well on the Thor**, after a scrolling fault with the controller was fixed (36152ab). Not tried on the Duo yet. The approved draft is [custom-tab-draft.html](custom-tab-draft.html) (open in a browser; it can also show the old page and controller mode).
 
 Goal: let players switch off what differs from the original game, and make the Custom tab look and work like the game's own option tabs.
 
