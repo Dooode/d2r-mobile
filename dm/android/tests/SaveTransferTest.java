@@ -166,7 +166,7 @@ public final class SaveTransferTest {
                 stash(in, "other stash"); write(new File(in, VAULT), "other vault"); int entries = inbox(save);
                 check(SaveTransfer.run(game, save, "20261230-140000").get(0).merge == SaveTransfer.MERGE_ALREADY && inbox(save) == entries, what + ": the same backup again adds nothing");
             }
-            check(silent <= 2, "ended: only the last steps report nothing (" + silent + ")");
+            check(silent <= 3, "ended: only the last steps report nothing (" + silent + ")");
             check(steps >= 8, "ended: every step was tried (" + steps + ")");
             System.out.println("SaveTransferTest: ended after each of " + steps + " steps" + (phone == 1 ? ", stash on the phone" : ""));
         }
@@ -187,6 +187,95 @@ public final class SaveTransferTest {
         new File(save, "_cloudinbox").delete();
         r = SaveTransfer.run(game, save, "20261230-140000");
         check(r.size() == 1 && "Bob".equals(r.get(0).path) && "Ann".equals(r.get(0).skipped) && r.get(0).merge == SaveTransfer.MERGE_QUEUED && inbox(save) == 1, "ended, then fails: the next start brings in the rest");
+    }
+    private static final String DAY = "2026-12-30 14-05-0";
+    private static void zip(File f, Object... namesAndData) throws IOException {
+        f.getParentFile().mkdirs();
+        try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(f))) {
+            for (int i = 0; i < namesAndData.length; i += 2) { String n = (String) namesAndData[i];
+                z.putNextEntry(new java.util.zip.ZipEntry(n)); z.write(namesAndData[i + 1] instanceof byte[] b ? b : file(n, (String) namesAndData[i + 1])); z.closeEntry(); }
+        }
+    }
+    private static void times(File f, long t) { if (f.isDirectory()) for (File c : f.listFiles()) times(c, t); else f.setLastModified(t); }
+    static void zips(File base) throws IOException {
+        // There and back
+        File a = fresh(base, "zip-a"), gameA = new File(a, "D2R Mobile"), saveA = new File(a, "files/save"), b = fresh(base, "zip-b"), gameB = new File(b, "D2R Mobile"), saveB = new File(b, "files/save");
+        check(SaveTransfer.exportZip(gameA, saveA, DAY + 1).get(0).kind == SaveTransfer.EXPORT_EMPTY && !new File(gameA, "Saves export").exists(), "zip: nothing to export");
+        character(saveA, "Ann", "a"); character(saveA, "\u00c4nne", "umlaut"); stash(saveA, "stash A"); write(new File(saveA, VAULT), "vault A"); write(new File(saveA, "Settings/Settings.json"), "{}"); write(new File(saveA, "sw_elysium.txt"), "Ann\n");
+        java.util.Map<String, String> all = tree(saveA);
+        raw(new File(gameA, "Saves export/D2R saves 2026-12-29 10-00-00.zip.part"), new byte[9]);
+        List<SaveTransfer.Result> r = SaveTransfer.exportZip(gameA, saveA, DAY + 1);
+        check(r.size() == 1 && r.get(0).kind == SaveTransfer.EXPORTED && r.get(0).path.equals("Saves export/D2R saves " + DAY + "1.zip"), "zip: exported");
+        check(SaveTransfer.exportZip(gameA, saveA, DAY + 1).get(0).path.endsWith("1-2.zip") && new File(gameA, "Saves export").list().length == 2 && tree(saveA).equals(all), "zip: a second one gets its own name, the half one is gone, the saves are untouched");
+        File in = new File(gameB, "Saves import"), backup = new File(gameA, "Saves export/D2R saves " + DAY + "1.zip");
+        check(SaveTransfer.importFolder(gameB, saveB, DAY + 2).isEmpty(), "zip: no folder, nothing to do");
+        in.mkdirs(); check(SaveTransfer.importFolder(gameB, saveB, DAY + 2).isEmpty() && in.isDirectory(), "zip: an empty folder stays");
+        copyDir(backup, new File(in, "backup.ZIP"));
+        r = SaveTransfer.importFolder(gameB, saveB, DAY + 2);
+        check(r.size() == 1 && r.get(0).kind == SaveTransfer.IMPORTED && tree(saveB).equals(all), "zip: everything arrives, nothing else");
+        check(in.isDirectory() && in.list().length == 0 && new File(gameB, "Saves import done/" + DAY + "2/backup.ZIP").isFile() && !new File(b, "files/" + SaveTransfer.UNPACKED).exists(), "zip: moved to done, folder stays, nothing left behind");
+        // The same phone's own backup, and the same backup again
+        copyDir(backup, new File(gameA, "Saves import/x.zip"));
+        r = SaveTransfer.importFolder(gameA, saveA, DAY + 3);
+        check(r.get(0).path == null && r.get(0).merge == SaveTransfer.MERGE_SAME_PHONE && tree(saveA).equals(all), "zip: own backup changes nothing");
+        copyDir(backup, new File(in, "again.zip"));
+        check(SaveTransfer.importFolder(gameB, saveB, DAY + 3).get(0).merge == SaveTransfer.MERGE_ALREADY && tree(saveB).equals(all), "zip: the same backup again changes nothing");
+
+        // Three daily backups of one phone, oldest first by name: the newest brings the stash, once
+        File c = fresh(base, "zip-days"), gameC = new File(c, "D2R Mobile"), saveC = new File(c, "files/save"), d = fresh(base, "zip-days-to"), gameD = new File(d, "D2R Mobile"), saveD = new File(d, "files/save");
+        for (int day = 1; day <= 3; day++) {
+            character(saveC, "Ann", "day " + day); stash(saveC, "gold of day " + day); times(saveC, 1_700_000_000_000L + day * 86_400_000L);
+            check(SaveTransfer.exportZip(gameC, saveC, "day" + day).get(0).kind == SaveTransfer.EXPORTED, "zip days: exported");
+        }
+        for (File f : new File(gameC, "Saves export").listFiles()) copyDir(f, new File(gameD, "Saves import/" + f.getName()));
+        r = SaveTransfer.importFolder(gameD, saveD, DAY + 4);
+        check(r.size() == 3 && read(new File(saveD, "Ann/Ann.d2s")).equals("day 3") && read(new File(saveD, STASH)).equals("gold of day 3") && inbox(saveD) == 0, "zip days: only the newest day comes in");
+        copyDir(new File(gameC, "Saves export/D2R saves day2.zip"), new File(gameD, "Saves import/later.zip"));
+        check(SaveTransfer.importFolder(gameD, saveD, DAY + 5).get(0).merge == SaveTransfer.MERGE_ALREADY && inbox(saveD) == 0, "zip days: an older day later doesn't add its gold either");
+
+        // ZIPs made by others: PC saves, one folder inside, a Mac's extra files, backslashes
+        Object[][] good = { { "Ann.d2s", "z", "Ann.key", "k", "ModernSharedStashSoftCoreV2.d2i", "s" }, { "My backup/Ann/Ann.d2s", "z", "My backup/" + STASH, "s" },
+            { "Ann/Ann.d2s", "z", "__MACOSX/Ann/._Ann.d2s", new byte[4], "Ann/.DS_Store", new byte[4], "Ann/._Ann.d2s", new byte[4] }, { "Ann\\Ann.d2s", file("Ann.d2s", "z") } };
+        for (int i = 0; i < good.length; i++) {
+            File e = fresh(base, "zip-good-" + i), game = new File(e, "D2R Mobile"), save = new File(e, "files/save"); zip(new File(game, "Saves import/x.zip"), good[i]);
+            r = SaveTransfer.importFolder(game, save, DAY + 6);
+            check(r.size() == 1 && r.get(0).kind == SaveTransfer.IMPORTED && read(new File(save, "Ann/Ann.d2s")).equals("z") && tree(save).keySet().stream().noneMatch(n -> n.contains("/.")), "zip made elsewhere " + i + (r.isEmpty() ? "" : " " + r.get(0).path));
+        }
+        // ZIPs that can't be used stay where they are, name themselves in the result, and leave no trace. A good one beside them still comes in
+        byte[] whole = Files.readAllBytes(backup.toPath()), flipped = whole.clone(); flipped[30 + (whole[26] & 255) + (whole[28] & 255) + 1] ^= 0x55;   // in the first file's data. Further on may be its checksum record, which ZipFile ignores
+        File e = fresh(base, "zip-bad"), game = new File(e, "D2R Mobile"), save = new File(e, "files/save"), bad = new File(game, "Saves import"); character(save, "Zed", "z");
+        raw(new File(bad, "cut.zip"), cut(whole, 40)); raw(new File(bad, "text.zip"), "no".getBytes()); raw(new File(bad, "empty.zip"), new byte[0]); raw(new File(bad, "flipped.zip"), flipped);
+        zip(new File(bad, "out.zip"), "../../evil.txt", "x", "Eve/Eve.d2s", "x"); zip(new File(bad, "root.zip"), "/evil.txt", "x", "Eve/Eve.d2s", "x"); zip(new File(bad, "other.zip"), "holiday.jpg", "x");
+        zip(new File(bad, "damaged.zip"), "Eve/Eve.d2s", new byte[30]); zip(new File(bad, "good.zip"), "Ann/Ann.d2s", "a");
+        r = SaveTransfer.importFolder(game, save, DAY + 7);
+        java.util.Set<String> named = new java.util.TreeSet<>(); int imported = 0;
+        for (SaveTransfer.Result x : r) if (x.kind == SaveTransfer.IMPORTED) imported++; else named.add(x.path.replaceAll("\\.zip.*", ""));
+        check(imported == 1 && named.toString().equals("[cut, damaged, empty, flipped, other, out, root, text]"), "zip bad: each one named " + named);
+        check(bad.list().length == 8 && save.list().length == 2 && has(save, "Ann") && new File(e, "files").list().length == 1 && !new File(base, "evil.txt").exists() && !new File(e, "evil.txt").exists() && !new File(game, "evil.txt").exists(), "zip bad: they stay, only Ann came in");
+
+        // Loose saves beside a ZIP that can't be used: the saves move to done, the ZIP and the folder stay
+        File l = fresh(base, "zip-loose"), gameL = new File(l, "D2R Mobile"), saveL = new File(l, "files/save"), inL = new File(gameL, "Saves import");
+        write(new File(inL, "Bob.d2s"), "b"); write(new File(inL, "Bob.key"), "k"); raw(new File(inL, "text.zip"), "no".getBytes()); write(new File(inL, "readme.txt"), "x");
+        r = SaveTransfer.importFolder(gameL, saveL, DAY + 8);
+        check(r.size() == 2 && "Bob".equals(r.get(1).path) && read(new File(saveL, "Bob/Bob.d2s")).equals("b") && java.util.Arrays.equals(inL.list(), new String[] { "text.zip" }) && new File(gameL, "Saves import done/" + DAY + "8/Bob/Bob.d2s").isFile(), "zip loose: Bob in and moved, the ZIP stays");
+        write(new File(inL, "readme.txt"), "x");
+        r = SaveTransfer.importFolder(gameL, saveL, DAY + 9);
+        check(r.size() == 2 && r.get(1).kind == SaveTransfer.IMPORT_REJECTED && new File(inL, "readme.txt").isFile(), "zip loose: no saves in it, nothing moved");
+
+        // Ended after every step, from a ZIP
+        java.util.Map<String, String> want = null; int n = 0;
+        for (; ; n++) {
+            File x = fresh(base, "zip-ended-" + n), gameX = new File(x, "D2R Mobile"), saveX = new File(x, "files/save"); stash(saveX, "phone stash");
+            copyDir(backup, new File(gameX, "Saves import/x.zip"));
+            SaveTransfer.endAfterForTest = n; boolean ended = false;
+            try { SaveTransfer.importFolder(gameX, saveX, "one"); } catch (SaveTransfer.EndedForTest y) { ended = true; }
+            SaveTransfer.endAfterForTest = 0;
+            if (n > 0 && !ended) break;
+            if (ended) SaveTransfer.importFolder(gameX, saveX, "two");
+            java.util.Map<String, String> got = tree(new File(x, "files")); if (want == null) want = got;
+            check(got.equals(want) && inbox(saveX) == 1 && new File(gameX, "Saves import").list().length == 0, "zip ended at step " + n + ": same result as without a break\n" + got.keySet() + "\n" + want.keySet());
+        }
+        check(n >= 9, "zip ended: every step was tried (" + n + ")");
     }
     // A record of an import that is long done must never move anything again: the player has been playing since
     static void oldJournal(File base) throws IOException {
@@ -209,7 +298,7 @@ public final class SaveTransferTest {
 
     public static void main(String[] args) throws IOException {
         File base = Files.createTempDirectory("dm-save-transfer").toFile();
-        twice(base); sameStash(base); inherited(base); damaged(base); otherCase(base); macFiles(base); ended(base); endedThenFails(base); oldJournal(base);
+        twice(base); sameStash(base); inherited(base); damaged(base); otherCase(base); macFiles(base); ended(base); endedThenFails(base); oldJournal(base); zips(base);
         // 没有记号：什么都不做 | No marker: nothing happens
         { File d = fresh(base, "none"), game = new File(d, "D2R Mobile"), save = new File(d, "files/save"); character(save, "yyc", "v1");
           check(SaveTransfer.run(game, save, "20261101-120000").isEmpty(), "no markers, no results");

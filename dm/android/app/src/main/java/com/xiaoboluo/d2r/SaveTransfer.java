@@ -16,6 +16,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -23,6 +24,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.zip.CRC32;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipException;
+import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
 
 // 存档导出 / 导入（#140、#174、#193）：存档在 App 的内部目录 files/save，没 root 拿不出来，卸载就没了。不加菜单，按 #140 的提法用游戏文件夹
 // Download/S2X/D2R Mobile/ 里的记号：
@@ -72,6 +78,9 @@ import java.util.UUID;
 //   in between, the next start finishes the import. Only what the same run moved is ever taken back, so nothing the player has used since.
 // - files/save-transfer-ledger remembers every shared stash and Chronicle that came in, copied or merged, by its contents. The same one is never
 //   added a second time. An export carries the ledger along, because the stash in it already contains those.
+// - Of several backups of one phone, only the newest brings its shared stash. The ledger keeps "source <phone> <time of its stash>".
+// The launch screens use two folders the app creates in the player's game folder: exportZip writes "Saves export/D2R saves <date time>.zip",
+// importFolder takes in every ZIP and every loose save in "Saves import" and moves what it took to "Saves import done/<date time>/".
 // - Names are compared without regard to case, and files whose names start with a dot (a Mac's "._" files) are ignored.
 final class SaveTransfer {
     private SaveTransfer() {}
@@ -79,6 +88,9 @@ final class SaveTransfer {
     static final int EXPORTED = 1, EXPORT_EMPTY = 2, IMPORTED = 3, IMPORT_REJECTED = 4, FAILED = 5, IMPORT_PARTIAL = 6;
     static final String EXPORT_MARKER = "export", EXPORT_DIR = "save-export", IMPORT_DIR = "save-import", INBOX = "_cloudinbox";
     static final String SOURCE_FILE = "export-source.txt", ID_FILE = "save-transfer-id", ELYSIUM = "sw_elysium.txt";
+    static final String ZIP_EXPORT_DIR = "Saves export", ZIP_IMPORT_DIR = "Saves import", ZIP_DONE_DIR = "Saves import done", ZIP_NAME = "D2R saves ";
+    static final String UNPACKED = "save-unpacked.part";
+    static final int MAX_FILES = 4096; static final long MAX_UNPACKED = 256L << 20;
     static final String LEDGER = "save-transfer-ledger", LEDGER_COPY = "import-ledger.txt", JOURNAL = "save-transfer-journal";
     static final int MERGE_NONE = 0, MERGE_QUEUED = 1, MERGE_ALREADY = 2, MERGE_SAME_PHONE = 3;
 
@@ -100,11 +112,7 @@ final class SaveTransfer {
     // game = Download/S2X/D2R Mobile/, save = files/save, stamp = date-time (e.g. 20261101-153000); returns an empty list without markers
     static List<Result> run(File game, File save, String stamp) {
         List<Result> out = new ArrayList<>();
-        try {
-            Result r = resume(save);
-            if (r != null) out.add(r);
-            if (r != null && r.kind == IMPORT_PARTIAL) return out;
-        } catch (IOException e) { out.add(new Result(FAILED, reason(e))); return out; }
+        if (!finishLast(save, out)) return out;
         File marker = new File(game, EXPORT_MARKER);
         if (marker.exists()) {
             try {
@@ -122,10 +130,128 @@ final class SaveTransfer {
                     File rejected = unused(new File(game, IMPORT_DIR + ".rejected-" + stamp));
                     moveDir(in, rejected);
                     out.add(new Result(IMPORT_REJECTED, rejected.getName()));
-                } else out.add(importFrom(game, root, in, save, stamp));
+                } else out.add(importFrom(root, in, unused(new File(game, IMPORT_DIR + ".done-" + stamp)), save));
             } catch (IOException e) { out.add(new Result(FAILED, reason(e))); }
         }
         return out;
+    }
+
+    // An import that was ended halfway comes first. false = it failed, so leave everything else alone for now
+    private static boolean finishLast(File save, List<Result> out) {
+        try {
+            Result r = resume(save);
+            if (r != null) out.add(r);
+            return r == null || r.kind != IMPORT_PARTIAL;
+        } catch (IOException e) { out.add(new Result(FAILED, reason(e))); return false; }
+    }
+
+    // folder = the player's game folder, stamp = 2026-12-30 14-05-09 (no colons: SD cards refuse them)
+    static List<Result> exportZip(File folder, File save, String stamp) {
+        List<Result> out = new ArrayList<>();
+        if (!finishLast(save, out)) return out;
+        try {
+            if (!hasFiles(save)) { out.add(new Result(EXPORT_EMPTY, null)); return out; }
+            File dir = new File(folder, ZIP_EXPORT_DIR);
+            mkdirs(dir);
+            for (File f : visible(dir)) if (f.getName().startsWith(ZIP_NAME) && f.getName().endsWith(".zip.part")) deleteTree(f);   // from an export that was ended
+            File zip = new File(dir, ZIP_NAME + stamp + ".zip");
+            for (int i = 2; zip.exists(); i++) zip = new File(dir, ZIP_NAME + stamp + "-" + i + ".zip");
+            File part = new File(zip.getPath() + ".part");
+            try {
+                writeZip(save, part);
+                unzip(part, null);   // read it back: a bad SD card shows here, not when the backup is needed
+                moveDir(part, zip);
+            } catch (IOException e) { try { deleteTree(part); } catch (IOException ignored) { } throw e; }
+            out.add(new Result(EXPORTED, ZIP_EXPORT_DIR + "/" + zip.getName()));
+        } catch (IOException e) { out.add(new Result(FAILED, reason(e))); }
+        return out;
+    }
+
+    // One result per ZIP, and one for the loose saves. What can't be used stays in the folder. Empty = there was nothing to import
+    static List<Result> importFolder(File folder, File save, String stamp) {
+        List<Result> out = new ArrayList<>();
+        if (!finishLast(save, out)) return out;
+        File in = new File(folder, ZIP_IMPORT_DIR), done = new File(folder, ZIP_DONE_DIR + "/" + stamp);
+        List<File> zips = new ArrayList<>(); boolean loose = false; Map<File, Long> time = new java.util.HashMap<>();
+        for (File f : visible(in)) if (isZip(f)) { zips.add(f); time.put(f, newest(f)); } else loose = true;
+        zips.sort((a, b) -> Long.compare(time.get(b), time.get(a)));   // the newest backup first: its characters win, and its stash
+        for (File zip : zips) {
+            File unpacked = beside(save, UNPACKED);
+            try {
+                deleteTree(unpacked);
+                unzip(zip, unpacked);
+                arrangePcLayout(unpacked);
+                File root = savesRoot(unpacked);
+                if (root == null) out.add(new Result(IMPORT_REJECTED, zip.getName()));
+                else out.add(importFrom(root, zip, unused(new File(done, zip.getName())), save));
+            } catch (IOException e) { out.add(new Result(FAILED, zip.getName() + ": " + reason(e))); }
+            try { deleteTree(unpacked); } catch (IOException ignored) { }
+        }
+        if (loose) try {
+            arrangePcLayout(in);
+            File root = savesRoot(in);
+            out.add(root == null ? new Result(IMPORT_REJECTED, ZIP_IMPORT_DIR) : importFrom(root, in, done, save));
+        } catch (IOException e) { out.add(new Result(FAILED, reason(e))); }
+        return out;
+    }
+
+    private static boolean isZip(File f) { return f.isFile() && f.getName().toLowerCase(Locale.ROOT).endsWith(".zip"); }
+
+    private static long newest(File zip) {
+        long t = 0;
+        try (ZipFile z = new ZipFile(zip)) { for (Enumeration<? extends ZipEntry> e = z.entries(); e.hasMoreElements(); ) t = Math.max(t, e.nextElement().getTime()); }
+        catch (IOException | RuntimeException e) { return 0; }   // unzip() reports it
+        return t;
+    }
+
+    private static void writeZip(File save, File zip) throws IOException {
+        List<File> files = new ArrayList<>(); List<String> rels = new ArrayList<>();
+        collect(save, "", files, rels);
+        try (FileOutputStream f = new FileOutputStream(zip); ZipOutputStream out = new ZipOutputStream(f)) {
+            byte[] buffer = new byte[1 << 16];
+            for (int i = 0; i < files.size(); i++) {
+                ZipEntry e = new ZipEntry(rels.get(i).substring(1));
+                e.setTime(files.get(i).lastModified());
+                out.putNextEntry(e);
+                try (InputStream in = new FileInputStream(files.get(i))) { for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n); }
+                out.closeEntry();
+            }
+            long last = newestFile(save);   // these two must not make an old backup look new
+            put(out, SOURCE_FILE, installId(save), last);
+            List<String> ledger = readList(beside(save, LEDGER));
+            if (!ledger.isEmpty()) put(out, LEDGER_COPY, String.join("\n", ledger), last);
+            out.finish(); f.getFD().sync();
+        }
+    }
+    private static void put(ZipOutputStream out, String name, String text, long time) throws IOException {
+        ZipEntry e = new ZipEntry(name); e.setTime(time);
+        out.putNextEntry(e); out.write((text + "\n").getBytes(StandardCharsets.UTF_8)); out.closeEntry();
+    }
+
+    // to = null only checks. Refuses paths that lead out of the folder, and more than a save folder can hold. Hidden files stay out
+    static void unzip(File zip, File to) throws IOException {
+        byte[] buffer = new byte[1 << 16]; int files = 0; long total = 0;
+        try (ZipFile z = new ZipFile(zip)) {
+            for (Enumeration<? extends ZipEntry> list = z.entries(); list.hasMoreElements(); ) {
+                ZipEntry e = list.nextElement();
+                String name = e.getName().replace('\\', '/');   // some Windows programs write backslashes
+                if (name.startsWith("/") || ("/" + name + "/").contains("/../")) throw new IOException("path " + name);
+                if (name.endsWith("/") || ("/" + name).contains("/.") || name.startsWith("__MACOSX/")) continue;
+                if (++files > MAX_FILES) throw new IOException("more than " + MAX_FILES + " files");
+                File f = to == null ? null : new File(to, name);
+                if (f != null) { mkdirs(f.getParentFile()); if (f.exists()) throw new IOException("twice in the ZIP: " + name); }
+                CRC32 crc = new CRC32(); long size = 0;
+                try (InputStream in = z.getInputStream(e); OutputStream out = f == null ? OutputStream.nullOutputStream() : new FileOutputStream(f)) {
+                    for (int n; (n = in.read(buffer)) > 0; ) {
+                        size += n; total += n;
+                        if (total > MAX_UNPACKED) throw new IOException("larger than " + (MAX_UNPACKED >> 20) + " MB");
+                        crc.update(buffer, 0, n); out.write(buffer, 0, n);
+                    }
+                }
+                if (size != e.getSize() || crc.getValue() != e.getCrc()) throw new IOException("damaged file " + name);
+                if (f != null && e.getTime() > 0) f.setLastModified(e.getTime());
+            }
+        } catch (ZipException | IllegalArgumentException | java.io.EOFException e) { throw new IOException("damaged ZIP"); }
     }
 
     private static String exportTo(File game, File save, String stamp) throws IOException {
@@ -137,7 +263,8 @@ final class SaveTransfer {
     // Adds item by item: character folders, shared stash folders, Settings, the Chronicle stash side file. What the phone already has is skipped, except
     // that a shared stash or Chronicle with other contents goes to the merge inbox. Other files (notes, small files the system makes) are not imported.
     // When it fails, the saves are as before the import, save-import keeps its name, and the next start tries again.
-    private static Result importFrom(File game, File root, File in, File save, String stamp) throws IOException {
+    // root = where the saves are; in = what is moved to done afterwards: a folder, a ZIP, or the contents of "Saves import"
+    private static Result importFrom(File root, File in, File done, File save) throws IOException {
         if (root.listFiles() == null) throw new IOException("list " + root.getName());
         mkdirs(save);
         File part = beside(save, save.getName() + ".import.part");
@@ -148,7 +275,9 @@ final class SaveTransfer {
         List<String> stashKeys = new ArrayList<>(), ledger = readList(beside(save, LEDGER)), elysium = readList(new File(root, ELYSIUM));
         Set<String> taken = new HashSet<>();
         for (File f : visible(save)) taken.add(f.getName().toLowerCase(Locale.ROOT));
-        boolean already = false, characterSkipped = false;
+        boolean already = false, characterSkipped = false, samePhone = fromThisPhone(root, save);
+        String source = readSource(root); long stashTime = 0, had = -1;
+        for (String l : ledger) if (source != null && l.startsWith("source " + source + " ")) had = Math.max(had, Long.parseLong(l.substring(l.lastIndexOf(' ') + 1)));
         byte[] buffer = new byte[1 << 16];
         try {
             for (File c : visible(root)) {
@@ -166,7 +295,10 @@ final class SaveTransfer {
                     if (ledger.contains(key)) { already = true; continue; }
                     // Still the same as on the phone: there is nothing to merge, but its gold would be added again
                     if (digest(have).equals(digest(c))) { already |= stash; j.ledger.add(new String[] { "", key }); continue; }
+                    // An older backup of a phone whose newer stash is in already
+                    if (!samePhone && had >= newestFile(c)) { already = true; continue; }
                 }
+                if (key != null) stashTime = Math.max(stashTime, newestFile(c));
                 check(c, vault, character, stash);
                 if (onPhone) { (vault ? vaults : stashes).add(c); stashKeys.add(key); continue; }
                 stage(c, new File(part, name), buffer);
@@ -176,7 +308,7 @@ final class SaveTransfer {
             }
             int merge = already ? MERGE_ALREADY : MERGE_NONE;
             boolean different = !stashes.isEmpty() || !vaults.isEmpty();
-            if ((different || already) && fromThisPhone(root, save)) merge = MERGE_SAME_PHONE;
+            if ((different || already) && samePhone) merge = MERGE_SAME_PHONE;
             else if (different) {
                 String entry = queueMerge(save, part, stashes, vaults);
                 merge = entry == null ? MERGE_ALREADY : MERGE_QUEUED;
@@ -186,8 +318,9 @@ final class SaveTransfer {
             // The backup's stash already contains what its phone had imported. Not when a character stays behind: it may hold some of those items
             boolean stashCame = false;
             for (String[] l : j.ledger) stashCame |= !l[0].isEmpty();
+            if (stashCame && source != null && stashTime > had) j.ledger.add(new String[] { "", "source " + source + " " + stashTime });
             if (stashCame && !characterSkipped) for (String l : readList(new File(root, LEDGER_COPY))) j.ledger.add(new String[] { "", l });
-            j.in = in.getAbsolutePath(); j.done = unused(new File(game, IMPORT_DIR + ".done-" + stamp)).getAbsolutePath();
+            j.in = in.getAbsolutePath(); j.done = done.getAbsolutePath();
             j.result = new Result(IMPORTED, added.length() == 0 ? null : added.toString(), skipped.length() == 0 ? null : skipped.toString(), merge);
             mkdirs(part);
             step();
@@ -234,11 +367,11 @@ final class SaveTransfer {
     private static Result resume(File save) throws IOException {
         File journal = beside(save, JOURNAL);
         if (!journal.isFile()) {   // ended while still copying: nothing was moved, and save-import is still there
-            if (beside(save, save.getName() + ".import.part").exists()) cleanUp(save);
+            if (beside(save, save.getName() + ".import.part").exists() || beside(save, UNPACKED).exists()) cleanUp(save);
             return null;
         }
-        // The copies are gone, so that import was finished and only its journal stayed behind
-        if (!beside(save, save.getName() + ".import.part").isDirectory()) { deleteTree(journal); return null; }
+        // The copies are gone, so that import was finished and only its journal and the unpacked ZIP stayed behind
+        if (!beside(save, save.getName() + ".import.part").isDirectory()) { cleanUp(save); return null; }
         Journal j;
         try { j = Journal.read(journal); } catch (IOException e) { cleanUp(save); throw e; }
         return apply(save, j);
@@ -280,14 +413,18 @@ final class SaveTransfer {
         }
         // Failing to rename save-import is not a failure: the next start imports again, and everything already there is skipped
         File in = new File(j.in), done = new File(j.done);
-        if (in.isDirectory() && !done.exists()) { try { moveDir(in, done); } catch (IOException ignored) { } }
+        try {
+            if (in.getName().equals(ZIP_IMPORT_DIR)) {   // this folder stays, and so do ZIPs in it that couldn't be used
+                for (File f : visible(in)) if (!isZip(f) && !new File(done, f.getName()).exists()) { mkdirs(done); moveDir(f, new File(done, f.getName())); }
+            } else if (in.exists() && !done.exists()) { mkdirs(done.getParentFile()); moveDir(in, done); }
+        } catch (IOException ignored) { }
         step();
         cleanUp(save);
         return j.result;
     }
 
     private static void cleanUp(File save) {
-        for (String n : new String[] { save.getName() + ".import.part", JOURNAL }) { try { deleteTree(beside(save, n)); } catch (IOException ignored) { } step(); }
+        for (String n : new String[] { save.getName() + ".import.part", JOURNAL, UNPACKED }) { try { deleteTree(beside(save, n)); } catch (IOException ignored) { } step(); }
     }
 
     // For the unit test only: ends the import after this many steps, as Android would (0 = never)
@@ -449,10 +586,18 @@ final class SaveTransfer {
     // The backup was exported by this phone: the backup's export-source.txt equals this phone's id. No id (another phone, an older export, saves
     // copied by hand) counts as another phone
     private static boolean fromThisPhone(File root, File save) throws IOException {
-        File src = new File(root, SOURCE_FILE), id = idFile(save);
-        if (!src.isFile() || !id.isFile()) return false;
-        String a = new String(Files.readAllBytes(src.toPath()), StandardCharsets.US_ASCII).trim(), b = new String(Files.readAllBytes(id.toPath()), StandardCharsets.US_ASCII).trim();
-        return !a.isEmpty() && a.equals(b);
+        List<String> id = readList(idFile(save));
+        return !id.isEmpty() && id.get(0).trim().equals(readSource(root));
+    }
+    // The phone a backup comes from; null for older exports and saves copied by hand
+    private static String readSource(File root) throws IOException {
+        List<String> l = readList(new File(root, SOURCE_FILE));
+        return l.size() == 1 && l.get(0).trim().matches("[0-9A-Za-z-]{8,64}") ? l.get(0).trim() : null;
+    }
+    private static long newestFile(File c) throws IOException {
+        List<File> files = new ArrayList<>(); collect(c, "", files, new ArrayList<>());
+        long t = 0; for (File f : files) t = Math.max(t, f.lastModified());
+        return t;
     }
 
     private static void collect(File f, String rel, List<File> files, List<String> rels) throws IOException {
