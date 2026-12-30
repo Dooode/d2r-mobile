@@ -11,11 +11,11 @@ Written 2026-12-30. Update the state column in the same commit as the work.
 | 0 | [Save when the app is left, sound after coming back](plans/save-and-sound.md) | Yes. Faults in today's app | no | built 2026-12-30 on branch `android/save-and-sound`, all tests pass, not on a device yet |
 | 1 | [Orange trees](plans/orange-trees.md): fault or autumn? | Unknown until compared with a PC | no | needs a device |
 | 2 | [Second screen companion](plans/companion.md) | Yes. The map is the hard part | for icons and the switch | [draft](drafts/companion-v2.html) approved 2026-12-30, not started |
-| 3 | [Launch screens, folder, SD card, saves](plans/launch-screens.md) | Yes | no, but the game's art on them comes with one | [draft](drafts/launcher-v2.html) approved 2026-12-30, not started |
+| 3 | [Launch screens, folder, SD card, saves](plans/launch-screens.md) | Yes | no, but the game's art on them comes with one | [draft](drafts/launcher-v2.html) approved 2026-12-30. Started: safe save import is done on branch `android/launch-screens`, not on a device yet |
 | 4 | [Custom graphics drivers](plans/drivers.md) | Yes, most of it from Rakanishu. Correct picture unproven | for the row in the Custom tab | planned |
 | 5 | [Cutscenes, then intro](plans/intro-and-cutscenes.md) | Yes, without the server check | for menu texts and the intro | planned |
 | 6 | [Vibration strength](plans/vibration.md) | Yes, weaker than today | for the row | planned |
-| 7 | [Building game files on the device](plans/on-device-build.md) | Yes, ported from Rakanishu. Identical result unproven | no | screens approved 2026-12-30; phases 0 and 1 can start any time |
+| 7 | [Building game files on the device](plans/on-device-build.md) | Yes, ported from Rakanishu. Identical result unproven | no | screens approved 2026-12-30; phase 0 is meant for a session of its own, branch `android/on-device-build` |
 | 8 | [GitHub page](github-page/README.md) and first release | – | – | text drafted |
 
 **Start new work from `android/pr-349`.** It has the finished Custom tab and the framerate cap from upstream pull request 349, and is being tested on the Thor (2026-12-30). The change log is [CHANGES.md](CHANGES.md), speed work has its own [plan](SPEED-PLAN.md), measurements are in [perf/](perf/). What we reuse from D2R-Rakanishu, and why its engine isn't faster than ours: [RAKANISHU.md](RAKANISHU.md).
@@ -30,6 +30,18 @@ A pack takes about 5 minutes to build and has to be copied to each device, about
 - the texts that `MOVIE_FFMPEG=1` restores
 
 The app must hide a row until its feature works. That has to be in place before the pack is built. Never run two pack builds from one checkout at the same time: both write `dm/ios/Gen`, and one deletes the other's pictures.
+
+## Working in parallel
+
+One clone on the internal disk, one branch, one `DM_ROOT` and one set of files per session. Only one session uses the devices.
+
+| Session | Branch | Files |
+|---|---|---|
+| Custom tab, frame rate, everything on the devices | `android/pr-349` | engine, Custom tab, `scripts/bench.sh` |
+| Launch screens | `android/launch-screens`, after `android/save-and-sound` | `SaveTransfer.java`, `DmActivity.java`, `jni_android.c`, new launcher classes |
+| Building on the device, phase 0 | `android/on-device-build` | `dm/tools/d2rm_android.py`, new scripts beside it |
+
+Good for a further session: steps 1 and 2 of [drivers.md](plans/drivers.md), once `android/pr-349` no longer changes the engine. Not in parallel: anything that changes the Custom tab or its texts, because it all goes into one pack.
 
 ## How each update is done
 

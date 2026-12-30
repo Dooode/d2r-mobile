@@ -104,17 +104,17 @@ Android's window can't select a storage's top level or `Download` itself, only f
 - **Export:** `Saves export/D2R saves 2026-12-30 14-05-09.zip`, all characters, shared stash and settings. No colons, SD cards refuse them. Written under a temporary name first, so a half-written file never looks finished.
 - **Import:** every ZIP or save in `Saves import`, through the code that exists (`SaveTransfer.importFrom`). It only adds: a character that already exists stays as it is, the shared stash is merged, and a failed import is undone. Imported files move to `Saves import done/<date>`.
 - The old `export` and `save-import` triggers keep working.
-- **The import has gaps today,** and an easy ZIP import makes them more likely. Found by reading, not tried. Fix them with the ZIP import, after the model of [Rakanishu's](../RAKANISHU.md) `SaveTransfer.java`, without replacing ours (its copy-instead-of-rename, PC folder layout and name repair stay):
-  - A backup from another device, imported twice, can add its gold a second time and bring back items that were taken out of the stash. The first import copies the stash without a record, so the second one doesn't recognize it. Fix: one record per stash and vault, also for copied ones.
-  - An import that Android ends halfway isn't completed or undone at the next start. Fix: a journal.
-  - Damaged files are noticed only in the game. Fix: check all files before the first change.
-  - "Zanna" and "zanna" count as two characters. Fix: compare without regard to case.
+- **The import itself is safe since 2026-12-30** (branch `android/launch-screens`, tests only, not on a device yet):
+  - Every stash and Chronicle that came in is remembered by its contents (`files/save-transfer-ledger`), so the same backup never adds gold or items twice. An export carries that record along.
+  - A journal (`files/save-transfer-journal`) lets the next start finish an import that Android ended.
+  - Files are checked before the first change. "Zanna" and "zanna" are one character. A Mac's `._` files are ignored.
+- **Still open:** a backup can contain stash items that its phone had not handed out yet (`_cloudinbox`). They are not imported, today as before, and nobody is told. Rakanishu takes them over (`takeOverInbox`, about 80 lines).
 
 ## Steps
 
 1. **Try the unknowns on both devices** with an empty launcher: which display is the second one, touch there while the controller moves the focus above, where Android's folder window opens, and whether `logoloop.webm` plays without a gap.
 2. **Folder search and check** as one tested Java class, for both kinds of folder. Clean up `link_romfs` first: after a change of folder, links to the old archives stay behind and could mix two game versions. It would also link macOS `._*.data` files from an SD card.
-3. **Saves** as ZIP, both folders, and the import gaps named above. Today an empty import folder is renamed to `.rejected`; an empty one must simply stay.
+3. **Saves** as ZIP and both folders. The import gaps are closed (2026-12-30). Today an empty import folder is renamed to `.rejected`; an empty one must simply stay.
 4. **Start, Game Files (pre-built only) and Customize** in the drawn look, one screen, touch and controller.
 5. **Two screens.**
 6. **Game art:** `android/launcher/` in the pack, then the animated logo.
