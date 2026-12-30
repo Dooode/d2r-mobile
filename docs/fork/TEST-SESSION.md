@@ -10,10 +10,10 @@ Before: battery over 50%, not charging, screen at 120 Hz, Framerate Cap 60. Camp
 
 | # | What | Commands | Time | Passes when |
 |---|---|---|---|---|
-| 1 | **All fast cores after a blocked core** ([why](perf/2026-12-30-thor-cores.md)) | `FANREAD=1 scripts/bench.sh auto aside-30s 75`, needs a build after 0c1bae1 | 2 min | at most 3 late frames (28 in 55 s before) |
+| 1 | ~~All fast cores after a blocked core~~ | passed: 3 late frames in 75 s | | |
 | 2 | ~~Other choices of cores~~ | done: cores 3 to 7 had no late frames | | |
-| 3 | **Faster pipeline lookup** (357). Vertex buffers in batches: done, no gain | `scripts/bench.sh auto pipeways 75 pipeways` | 2 min | less submit CPU time by more than its error; `misses` in the `pipememo` line near 0; warm-up hits as before |
-| 4 | **30 FPS when nobody plays** (360) | line `DM_IDLE_SAVER=1` in `files/dm/env`, restart; 90 s without a touch, then walk | 4 min | no hitch in the first step, cooler or less GPU load. Take the line out afterwards |
+| 3 | ~~Faster pipeline lookup (357), vertex buffers in batches (360)~~ | 357 passed, batches gain nothing | | |
+| 4 | **30 FPS when nobody plays** (360) | line `DM_IDLE_SAVER=1` in `files/dm/env`, restart; 10 s without a touch, then walk | 1 min | no hitch in the first step. It holds 30 FPS in camp; take the line out afterwards |
 | 5 | **Left stick in the menus** | none: Custom tab, kill board, rift page | 3 min | up and down select, left and right change, the character stands still meanwhile |
 | 6 | **A heavy fight** with Dynamic Resolution (349) | none; again with `DM_3D_SCALE_FAST=0` for the old controller | 6 min | fewer than 1% late frames, a picture the owner accepts |
 

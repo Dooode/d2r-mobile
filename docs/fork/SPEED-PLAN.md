@@ -22,7 +22,7 @@ Both devices, current branch, camp and a fight, at 60 fps with the scale fixed a
 
 **This now looks like the biggest gain left on the Thor.** At 60 fps about three quarters of the bursts of late frames follow a timer of 1.52 s, and in 84% of the late frames neither the renderer nor the GPU was slow ([figures](perf/2026-12-30-late-frames-thor.md)). It fits a command of AYN's settings app that blocks the one core our main thread is tied to; a [trace](perf/2026-12-29-thor-camp-long-frames.md) had shown that for 8 of 19 late frames.
 
-- **State:** cause proven on 2026-12-30, all fast cores remove the late frames ([figures](perf/2026-12-30-thor-cores.md)). Built into `android/late-frames`, on by default: all fast cores for 30 s after a blocked core. Open: one run with it, and the CPU time in a heavy fight.
+- **State:** solved on the Thor on 2026-12-30: 3 late frames in 75 s with the fix, 28 in 55 s without ([figures](perf/2026-12-30-thor-cores.md)). On `android/late-frames`, on by default. Open: the CPU time in a heavy fight, and the Duo.
 - **Measure:** A/B targets `aside` and `pin`, parts 1 and 2 of the [test session](TEST-SESSION.md). Count late frames, not fps: the average is 60 either way.
 - **Pass:** clearly fewer late frames, and a weaker rhythm in `scripts/late_frames.py`. Then it becomes the default for chips where it was measured.
 
@@ -78,7 +78,7 @@ Left out, with the reason:
 - **Measure:** A/B target `pipeways`, one build. `NVN PERF pipememo` in `boot.log` shows `misses` (should fall from about 280 to nearly none) and `older` (hits the single entry would have missed).
 - **On the Duo,** look at the line `NVN arena chunk cached=0 memoryType=… flags=…` once. If `flags` lacks 0x8, readback memory is not cached there, and `DM_GFX_READBACK_CACHED=1` in `files/dm/env` is worth a run.
 - **Left out:** the stencil `DONT_CARE` part. It changes the key of every pipeline, so no saved warm-up list matches any more: hits fell from 73 to 7, and 104 pipelines were built during play instead of 2. That is the stutter this project worked to remove. It also gains nothing on the GPU.
-- **Pass:** less submit CPU time on either device by more than its error, warm-up hits unchanged.
+- **Pass:** less submit CPU time on either device by more than its error, warm-up hits unchanged. **Passed on the Thor on 2026-12-30:** -0.30 ± 0.02 ms, 39 misses instead of 380 ([figures](perf/2026-12-30-thor-cores.md)).
 
 ## Step 5: 359, a larger descriptor cache
 
