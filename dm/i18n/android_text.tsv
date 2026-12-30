@@ -108,3 +108,18 @@ dmLaunchRunningText	请先关闭游戏，再导出或导入存档。	Close the g
 dmLaunchFolderNo	无法读取这个文件夹	This Folder Can't Be Read	No se puede leer esta carpeta		Não é possível ler esta pasta	Эту папку нельзя прочитать	이 폴더를 읽을 수 없습니다	dialog title
 dmLaunchFolderNoText	请选择本机或 SD 卡上的文件夹。	Choose a folder on this device or on the SD card.	Elige una carpeta de este dispositivo o de la tarjeta SD.		Escolha uma pasta neste dispositivo ou no cartão SD.	Выберите папку на устройстве или SD-карте.	이 기기나 SD 카드에 있는 폴더를 선택하세요.	dialog
 dmLaunchWindowNo	这台设备没有文件夹选择窗口。请把文件夹“Diablo 2 Mobile”复制到 Download，App 会自动找到。	This device has no folder window. Copy the folder “Diablo 2 Mobile” to Download. The app finds it there by itself.	Este dispositivo no tiene ventana de carpetas. Copia la carpeta “Diablo 2 Mobile” a Download. La app la encuentra sola.		Este dispositivo não tem janela de pastas. Copie a pasta “Diablo 2 Mobile” para Download. O app a encontra sozinho.	На этом устройстве нет окна выбора папок. Скопируйте папку “Diablo 2 Mobile” в Download, и приложение найдёт её само.	이 기기에는 폴더 선택 창이 없습니다. “Diablo 2 Mobile” 폴더를 Download에 복사하면 앱이 자동으로 찾습니다.	dialog
+dmCompanionIdle	进入游戏后，这里会显示地图和腰带。	Your map and belt appear here when you enter a game.	Tu mapa y tu cinturón aparecen aquí cuando entras en una partida.		Seu mapa e seu cinto aparecem aqui quando você entra em um jogo.		게임에 들어가면 여기에 지도와 벨트가 표시됩니다.	second screen, outside a game
+dmCompanionArrows	箭矢	Arrows	Flechas		Flechas		화살	second screen, under the ammunition; the game's own word
+dmCompanionNoArrows	没有箭矢	No Arrows	Sin flechas		Sem flechas		화살 없음	the same, none left
+dmCompanionBolts	弩矢	Bolts	Saetas		Setas		쇠뇌용 화살	second screen, under the ammunition; the game's own word
+dmCompanionNoBolts	没有弩矢	No Bolts	Sin saetas		Sem setas		쇠뇌용 화살 없음	the same, none left
+dmCompanionJavelins	标枪	Javelins	Jabalinas		Dardos		재벌린	second screen, under the ammunition; the game's own word
+dmCompanionNoJavelins	没有标枪	No Javelins	Sin jabalinas		Sem dardos		재벌린 없음	the same, none left
+dmCompanionKnives	投掷小刀	Knives	Cuchillos		Facas		스로잉 나이프	second screen, throwing knives
+dmCompanionNoKnives	没有投掷小刀	No Knives	Sin cuchillos		Sem facas		스로잉 나이프 없음	the same, none left
+dmCompanionAxes	投掷斧	Axes	Hachas		Machados		스로잉 액스	second screen, throwing axes
+dmCompanionNoAxes	没有投掷斧	No Axes	Sin hachas		Sem machados		스로잉 액스 없음	the same, none left
+dmCompanionPotions	投掷药水	Potions	Pociones		Poções		물약	second screen, gas and fire potions to throw
+dmCompanionNoPotions	没有投掷药水	No Potions	Sin pociones		Sem poções		물약 없음	the same, none left
+dmCompanionPortal	城镇传送门	Town Portal	Portal		Portal da Cidade		마을 차원문	second screen, under the portal button; the game's own word
+dmCompanionNoScrolls	没有卷轴	No Scrolls	Sin pergaminos		Sem pergaminhos		두루마리 없음	the same, neither tome nor scroll

@@ -43,6 +43,7 @@ SRC=\
 	dm_bright.c \
 	dm_cam.c \
 	dm_cloudsync.c \
+	dm_companion.c \
 	dm_cursor.c \
 	dm_cursor_item.c \
 	dm_custom.c \

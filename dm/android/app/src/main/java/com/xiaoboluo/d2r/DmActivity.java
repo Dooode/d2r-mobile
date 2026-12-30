@@ -102,6 +102,9 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     private CamSensor camSensor;
     private CamButtons camButtons;
     private CamThreats camThreats;
+    private CompanionPresentation companion;   // the second screen
+    private static volatile boolean secondScreen;   // "Second Screen" in the Custom tab. The engine tells it once it has read the settings
+    private boolean visible;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -398,7 +401,24 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
             camButtons = new CamButtons(this); gameFrame.addView(camButtons, new FrameLayout.LayoutParams(-1, -1)); }
         if (camButtons != null) camButtons.start();
         if (camThreats != null) camThreats.start();
+        updateCompanion();
         nativeFocus(3);
+    }
+
+    // The map on the device's second screen, only while the game is visible
+    private void updateCompanion() {
+        android.view.Display there = started && visible ? CompanionPresentation.find(displays, view.getDisplay()) : null, d = secondScreen ? there : null;
+        if (started && visible) CompanionPresentation.nativeScreen(there != null);
+        if (companion != null && (d == null || !companion.isShowing() || companion.getDisplay().getDisplayId() != d.getDisplayId())) { companion.dismiss(); companion = null; }
+        if (companion != null || d == null) return;
+        companion = new CompanionPresentation(this, d);
+        try { companion.show(); } catch (WindowManager.InvalidDisplayException e) { android.util.Log.w("dm", "companion: " + e); companion = null; }
+    }
+
+    // Called by the native worker thread (text_input_jni.c): at startup, and when the player changes the row
+    private static void secondScreen(boolean on) {
+        secondScreen = on; DmActivity activity = current.get();
+        if (activity != null) activity.runOnUiThread(() -> { if (!activity.isDestroyed()) activity.updateCompanion(); });
     }
 
     // Back leaves the game running, as it did when this was the app's first screen. From an error page it leads to the launch screens
@@ -688,14 +708,14 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     private void updateRefresh() {
         if (libraryLoaded) nativeRefresh(view.getDisplay() == null ? 0 : view.getDisplay().getRefreshRate());
     }
-    @Override public void onDisplayAdded(int id) { updateRefresh(); }
-    @Override public void onDisplayRemoved(int id) { updateRefresh(); }
-    @Override public void onDisplayChanged(int id) { updateRefresh(); }
-    @Override protected void onResume() { super.onResume(); resumed = true; immersive(); startHost(); updateRefresh(); if (started) { nativeFocus(3); if (touchOverlay != null && bootFailure == 0) applyPadMode(PadInput.isPadMode()); if (camSensor != null) camSensor.start(nativeCamSensor()); if (camButtons != null) camButtons.start(); if (camThreats != null) camThreats.start(); } }
+    @Override public void onDisplayAdded(int id) { updateRefresh(); updateCompanion(); }
+    @Override public void onDisplayRemoved(int id) { updateRefresh(); updateCompanion(); }
+    @Override public void onDisplayChanged(int id) { updateRefresh(); updateCompanion(); }
+    @Override protected void onResume() { super.onResume(); resumed = true; immersive(); startHost(); updateRefresh(); if (started) { nativeFocus(3); if (touchOverlay != null && bootFailure == 0) applyPadMode(PadInput.isPadMode()); if (camSensor != null) camSensor.start(nativeCamSensor()); if (camButtons != null) camButtons.start(); if (camThreats != null) camThreats.start(); updateCompanion(); } }
     @Override protected void onPause() { resumed = false; stopRumble(); if (camSensor != null) camSensor.stop(); if (camButtons != null) camButtons.stop(); if (camThreats != null) camThreats.stop(); if (inputDialog != null) inputDialog.dismiss(); releaseTouches(); PadInput.reset(); if (touchOverlay != null) touchOverlay.setInputEnabled(false); if (started) nativeFocus(0); super.onPause(); }
-    @Override protected void onStart() { super.onStart(); if (started) nativeFocus(2); }
-    @Override protected void onStop() { if (started) nativeFocus(1); com.xiaoboluo.d2r.widget.HeroWidgetProvider.requestUpdate(this); super.onStop(); }
-    @Override protected void onDestroy() { if (displays != null) displays.unregisterDisplayListener(this); if (inputDialog != null) inputDialog.dismiss(); if (current.get() == this) current.clear(); super.onDestroy();
+    @Override protected void onStart() { super.onStart(); visible = true; if (started) nativeFocus(2); updateCompanion(); }
+    @Override protected void onStop() { visible = false; updateCompanion(); if (started) nativeFocus(1); com.xiaoboluo.d2r.widget.HeroWidgetProvider.requestUpdate(this); super.onStop(); }
+    @Override protected void onDestroy() { visible = false; updateCompanion(); if (displays != null) displays.unregisterDisplayListener(this); if (inputDialog != null) inputDialog.dismiss(); if (current.get() == this) current.clear(); super.onDestroy();
         if (failed && isFinishing()) android.os.Process.killProcess(android.os.Process.myPid()); }   // the next Play starts afresh
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) immersive(); else releaseTouches(); }
 

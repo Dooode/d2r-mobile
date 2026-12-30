@@ -12,6 +12,7 @@
 #include "dm_i18n.h"
 #include "dm_fps_options.h"
 #include "dm_has_character.h"
+#include "dm_companion.h"
 #include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -28,7 +29,8 @@
 // One line per setting. n = number of values of a ◄ ► row, 0 = on/off. The order only matters for K_LANG / K_VOICE; the page has its own order (touch_layout.py _CUSTOM_PAGE).
 enum { F_PRESET = 1,     // an extra, switched by Gameplay Preset: off by default
        F_RESTART = 2,    // takes effect at the next start
-       F_INVERT = 4 };   // the page shows it the other way round than it is stored, so that old settings files keep their meaning
+       F_INVERT = 4,     // the page shows it the other way round than it is stored, so that old settings files keep their meaning
+       F_LATER = 8 };    // the import pack has the row already, so that the feature needs no new pack when it comes. Until then the row is not shown and not saved
 static const struct { const char *key; uint8_t def, n, flags; } k_row[] = {
     { "lang", 0, 5, F_RESTART },          // k_lang; see dm_custom_lang_explicit: the default is the language the game runs in
 #if VOICE_ROW
@@ -55,6 +57,9 @@ static const struct { const char *key; uint8_t def, n, flags; } k_row[] = {
     { "endgame", 0, 0, F_PRESET },        // Greater Rift (dm_rift.c), Boss Rush (dm_bossrush.c), Elysium characters (dm_cursor.c), Kill Board (dm_kills.c)
     { "quick_restart", 0, 0, F_PRESET },  // the pause menu's button: dm_extras_ui_pump below, dm_cursor.c
     { "runeword", 0, 0, F_PRESET },       // the list of runewords an item can become (dm_runeword.c)
+    { "second_screen", 1, 0, 0 },         // map, belt and portal on a second screen (dm_companion.c). On: it shows what the game shows
+    { "rumble", 3, 4, F_LATER },          // vibration strength: 0 off, 1 light, 2 medium, 3 strong as today (docs/fork/plans/vibration.md)
+    { "driver", 0, 2, F_RESTART | F_LATER },   // 0 the device's graphics driver, 1 the player's own (docs/fork/plans/drivers.md)
 };
 // The languages in the order of the page, as stored: 0 Chinese, 1 English, 2 Spanish, 4 Korean, 5 Portuguese (touch_layout.py _LANG_VALUES). 3 was Russian, which this fork no longer has:
 // a saved 3 is read as English, and the others keep their numbers because players' files have them
@@ -119,6 +124,7 @@ static void apply_value(int i, int v) {
     if (!strcmp(k, "cam")) dm_cam_set_mode(v);
     else if (!strcmp(k, "q3d")) dm_3d_quality_mode_set(v);
     else if (!strcmp(k, "scale3d")) dm_3d_scale_level_set(v);
+    else if (!strcmp(k, "second_screen")) dm_companion_want(v);
 }
 static void save(void);
 static void load_once(void) {
@@ -156,6 +162,7 @@ static void save(void) {
     snprintf(t, sizeof t, "%s.tmp", p); FILE *f = fopen(t, "w"); int ok = f != NULL;
     if (ok && atomic_load(&g_classic)) ok = fprintf(f, "classic=1\n") > 0;
     for (int i = 0; ok && i < NK; i++) {
+        if (k_row[i].flags & F_LATER) continue;
         if (i == K_LANG && (atomic_load(&g_lang_explicit) < 0 || g_lang_test)) continue;
         if (i == K_VOICE && (atomic_load(&g_voice_explicit) < 0 || g_voice_test)) continue;
         int v = atomic_load(&g_val[i]); ok = fprintf(f, "%s=%d\n", k_row[i].key, is_fps(i) ? dm_fps_from_index(v) : v) > 0; }
@@ -251,12 +258,18 @@ static void collect(uint64_t rows) {
             else continue;
             break; } }
 }
+// Rows that would do nothing here
+static int left_out(int i) {
+    if (k_row[i].flags & F_LATER) return 1;
+    if (!strcmp(k_row[i].key, "second_screen")) return !dm_companion_has_screen();
+    if (!strcmp(k_row[i].key, "item_notes")) { int g = dm_lang_group(); return g != DM_LG_ZH && g != DM_LG_ES && g != DM_LG_MX; }   // the notes exist only in these languages (annot_strings.py)
+    return 0; }
 // Take a row out of the open page and move what is below it up. Once per page: the row is then off screen and collect() skips it
-static void drop_row(uint64_t rows, const char *key) {
-    int i = key_index(key); if (!g_here[i]) return; int y = g_rw.y[i];
+static void drop_row(uint64_t rows, int i) {
+    if (!g_here[i]) return; int y = g_rw.y[i];
     uint64_t ch = *(uint64_t *)(rows + 0x58), n = *(uint64_t *)(rows + 0x60); if (!ch || n > 256) return;
     for (uint64_t j = 0; j < n; j++) { uint64_t w = *(uint64_t *)(ch + 8 * j); int32_t *r = w ? RECT(w) : NULL; if (!r || r[1] < y) continue; if (r[1] < y + 180) move_to(w, OFFSCREEN, y); else move_to(w, r[0], r[1] - 180); }
-    RECT(rows)[3] -= 180; relayout(rows); LOG("custom: row %s left out in this language", key); collect(rows);
+    RECT(rows)[3] -= 180; relayout(rows); LOG("custom: row %s left out", k_row[i].key); collect(rows);
 }
 static void paint(uint64_t sp, int fresh) {
     static int said[NK + 1]; if (g_rw.ui_gen != dm_ui_gen()) return;
@@ -321,7 +334,7 @@ void dm_custom_ui_pump(unsigned long long root) {   // game main thread, every f
     if (!values_ready()) return;
     g_opening = 0; int fresh = dm_wref_get(&page) != rows; if (fresh) dm_wref_set(&page, rows);
     collect(rows); if (!g_n) return;
-    if (fresh) { int g = dm_lang_group(); if (g != DM_LG_ZH && g != DM_LG_ES && g != DM_LG_MX) drop_row(rows, "item_notes"); }   // the notes exist only in these languages (annot_strings.py)
+    if (fresh) for (int i = 0; i < NK; i++) if (left_out(i)) drop_row(rows, i);
     if (atomic_exchange(&g_repaint, 0) || fresh) { fresh = 1; remember_mix(); }
     else for (int j = 0; j < g_n; j++) { int i = g_order[j]; uint64_t w = g_rw.ctl[i]; if (!w || !*(uint8_t *)(w + 0x50)) continue;   // the player touched a control: it changed by itself
         int v = i != PRESET && !k_row[i].n ? box_get(w) : car_get(w); if (v != shown(i)) { change(i, v); break; } }   // one per frame: a preset changes other rows, whose controls are only drawn again below

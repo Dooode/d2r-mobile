@@ -26,7 +26,7 @@ The port removed the original's hover descriptions because touch has no hover an
 5. "(restart required)" as the game writes it. After a change the line turns orange: "Takes effect after you restart the game."
 6. The whole row is the touch target. Each carousel half is a target.
 7. Controller, D-pad and left stick alike: up/down moves, left/right changes a value, A ticks or steps, holding repeats. The glow sits on the control, as on the other tabs.
-8. A row that can do nothing is not shown: Skill Set Switch on a controller, Item Notes outside Chinese and Spanish.
+8. A row that can do nothing is not shown: Skill Set Switch on a controller, Item Notes outside Chinese and Spanish, Second Screen on a device with one screen. Vibration Strength and Graphics Driver are in the pack and stay hidden until the app has them.
 9. Gameplay Preset switches every row of the first three sections plus Automap Markers and Enemy Health Percentage. Changing one row makes it Custom; the player's own mix is kept while they look at the other presets. It follows the game's Graphic Presets.
 10. New players start with the original game, every extra off; before 2026-12-30 it was the other way round. Players who already have the app keep what they had ([plan](../plans/classic-by-default.md)).
 

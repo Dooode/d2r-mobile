@@ -38,6 +38,8 @@ void front_android_share_log(const char *log_path);
 void front_android_drop_haptic(int tier);
 /* The game's own rumble (host/dm_rumble.c): strength 1..255 starts the motor, 0 stops it. Only queues. */
 void front_android_rumble(int level);
+/* "Second Screen" in the Custom tab, at startup and when the player changes it (host/dm_companion.c). Only queues. */
+void front_android_second_screen(int on);
 #ifdef __cplusplus
 }
 #endif
