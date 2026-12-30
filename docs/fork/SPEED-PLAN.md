@@ -22,7 +22,7 @@ Both devices, current branch, camp and a fight, at 60 fps with the scale fixed a
 
 **This now looks like the biggest gain left on the Thor.** At 60 fps about three quarters of the bursts of late frames follow a timer of 1.52 s, and in 84% of the late frames neither the renderer nor the GPU was slow ([figures](perf/2026-12-30-late-frames-thor.md)). It fits a command of AYN's settings app that blocks the one core our main thread is tied to; a [trace](perf/2026-12-29-thor-camp-long-frames.md) had shown that for 8 of 19 late frames.
 
-- **State:** built on 2026-12-30 on `android/late-frames`, which contains steps 2 to 5: the thread can step aside to the other fast cores (off, `DM_PIN_ASIDE=1`), and every late frame is logged with its cause.
+- **State:** cause proven on 2026-12-30, all fast cores remove the late frames ([figures](perf/2026-12-30-thor-cores.md)). Built into `android/late-frames`, on by default: all fast cores for 30 s after a blocked core. Open: one run with it, and the CPU time in a heavy fight.
 - **Measure:** A/B targets `aside` and `pin`, parts 1 and 2 of the [test session](TEST-SESSION.md). Count late frames, not fps: the average is 60 either way.
 - **Pass:** clearly fewer late frames, and a weaker rhythm in `scripts/late_frames.py`. Then it becomes the default for chips where it was measured.
 
@@ -66,7 +66,7 @@ Left out, with the reason:
 - **State:** built on 2026-12-30 on `android/pr-360`, which starts from `android/pr-349`. The idle part is written anew, because the pull request also dropped to 30 fps while walking with the stick held still ([what differs](PR-TRIAGE.md)). Same import pack.
 - **It becomes a setting if it passes,** because standing still while watching a fight counts as idle too. The row in the Custom tab needs a new import pack, so it waits for the result.
 - **Measure idle:** camp, 90 s without touching anything, once with the line `DM_IDLE_SAVER=1` in `files/dm/env` and a restart, once without. Compare the GPU's share, the temperatures in the report, and the feel of the first step after a pause. `boot.log` says `idle: nobody plays` and `idle: input`. It starts to count after the first input.
-- **Measure batching apart from it:** A/B target `vbbatch`, one build, idle switched off. It can only save submit CPU time.
+- **Measure batching apart from it:** A/B target `vbbatch`, one build, idle switched off. It can only save submit CPU time. **Measured on the Thor on 2026-12-30: no gain** (0.00 ± 0.02 ms, [figures](perf/2026-12-30-thor-cores.md)). Stays off.
 - **Pass:** idle: no visible hitch on waking, and a cooler device in camp. Batching: less submit CPU time by more than its error. Otherwise it goes out again.
 
 ## Step 4: 357, less CPU work per frame

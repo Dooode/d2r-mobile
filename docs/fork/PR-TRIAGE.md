@@ -34,7 +34,7 @@ Vibration in combat (issue 328, asked for on a Pocket Duo) had no pull request. 
 
 ## Next: speed
 
-352, 349, 360, 357 and 359, in that order, one at a time. 349 is built and holds 40 and 60 FPS on the Thor; a heavy fight and the Duo are still open. 360 is built on `android/pr-360`, 357 on `android/pr-357` and what is left of 359 on `android/pr-359`, which contains all of them. None is on a device yet. The reasons, what to leave out and the pass mark for each are in [SPEED-PLAN.md](SPEED-PLAN.md).
+352, 349, 360, 357 and 359, in that order, one at a time. 349 is built and holds 40 and 60 FPS on the Thor; a heavy fight and the Duo are still open. 360's batches of vertex buffers gain nothing on the Thor and stay off. 360 is built on `android/pr-360`, 357 on `android/pr-357` and what is left of 359 on `android/pr-359`, which contains all of them. None is on a device yet. The reasons, what to leave out and the pass mark for each are in [SPEED-PLAN.md](SPEED-PLAN.md).
 
 **352, partly taken on branch `android/pr-352`, not merged.** Only the skipped loads. No gain on the Thor Max, waits for a measurement on the Duo.
 

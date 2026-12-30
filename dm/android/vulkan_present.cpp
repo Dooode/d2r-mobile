@@ -160,9 +160,9 @@ unsigned fastest_cores(){
         unsigned v=0;if(fscanf(f,"%u",&v)==1 && v){core_khz[c]=v;present|=1u<<c;if(v>best){best=v;mask=0;}if(v==best)mask|=1u<<c;}fclose(f);}
     return mask==present?0:mask;   // one core class: nothing to pick
 }
-// Stepping aside to the other fast cores while something else holds the pinned one (pin_policy.h). Off until it is measured:
-// DM_PIN_ASIDE=1 in files/dm/env or marker gfx-pin-aside = 1 turns it on, A/B target aside compares it with the plain pin.
-bool aside_on=false;int aside_ab=0;unsigned aside_mask=0,aside_reported=0;pin_aside aside{};uint64_t aside_waited=0;
+// All fast cores for a while after something else held the pinned one (pin_policy.h). DM_PIN_ASIDE=0 in files/dm/env or marker
+// gfx-pin-aside = 0 turns it off, A/B target aside compares it with the plain pin.
+bool aside_on=true;int aside_ab=0;unsigned aside_mask=0,aside_reported=0;pin_aside aside{};uint64_t aside_waited=0;
 bool aside_step(){
     if(!aside_mask || (!aside_on && aside_ab<=0))return false;
     uint64_t total,runs;if(!dm_sched_wait(&total,&runs))return false;
@@ -507,7 +507,7 @@ extern "C" int dm_android_vk_initialize(const char *path,char *error,size_t byte
      if(FILE *t=open_marker("/gfx-ab-target")){char target[16]={0};if(fscanf(t,"%15s",target)==1 && !strcmp(target,"pin"))if(FILE *a=open_marker("/gfx-ab-toggle")){if(fscanf(a,"%d",&pin_ab)!=1)pin_ab=0;fclose(a);}fclose(t);}
      vlog("NVN pin mask=%x ab=%d (markers gfx-no-pin, gfx-pin-cpu, gfx-ab-target=pin)",pin_mask,pin_ab);
      aside_ab=0;aside=pin_aside{};aside_waited=0;aside_reported=0;aside_mask=pin_mask?pin_aside_mask(core_khz,32,pin_mask):0;
-     {const char *e=getenv("DM_PIN_ASIDE");aside_on=e && atoi(e)!=0;if(FILE *m=open_marker("/gfx-pin-aside")){aside_on=fgetc(m)!='0';fclose(m);}}
+     {const char *e=getenv("DM_PIN_ASIDE");aside_on=!e || atoi(e)!=0;if(FILE *m=open_marker("/gfx-pin-aside")){aside_on=fgetc(m)!='0';fclose(m);}}
      if(FILE *t=open_marker("/gfx-ab-target")){char target[16]={0};if(fscanf(t,"%15s",target)==1 && !strcmp(target,"aside"))if(FILE *a=open_marker("/gfx-ab-toggle")){if(fscanf(a,"%d",&aside_ab)!=1)aside_ab=0;fclose(a);}fclose(t);}
      vlog("NVN pin steps aside=%d ab=%d to mask=%x (DM_PIN_ASIDE, marker gfx-pin-aside, gfx-ab-target=aside)",int(aside_on),aside_ab,aside_mask);
      if(FILE *b=open_marker("/gfx-membench")){fclose(b);membench();}}

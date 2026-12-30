@@ -6,24 +6,18 @@ The assistant runs the commands, the owner walks the character and plays. `bench
 
 ## AYN Thor Max, about 30 minutes
 
-Before: battery over 50%, not charging, Pulse off, screen at 120 Hz, Framerate Cap 60. Camp, near the fire, standing still.
+Before: battery over 50%, not charging, screen at 120 Hz, Framerate Cap 60. Camp, near the fire, standing still.
 
 | # | What | Commands | Time | Passes when |
 |---|---|---|---|---|
-| 1 | **Stepping aside from a busy core** ([why](perf/2026-12-30-late-frames-thor.md)) | `scripts/bench.sh start aside`, then `record aside 120` | 4 min | clearly fewer late frames while it is on, and the 1.52 s rhythm is weaker |
-| 2 | **Other choices of cores** | `start pin` and `record pin 120`, then `PIN=f8 scripts/bench.sh start pin` and `record pin-f8 120` | 8 min | the fewest late frames of 1 and 2 becomes the default for this chip |
-| 3 | **Faster pipeline lookup** (357), **vertex buffers in batches** (360) | `start pipeways` and `record pipeways 90`, `start vbbatch` and `record vbbatch 90` | 7 min | less submit CPU time by more than its error; `misses` in the `pipememo` line near 0; warm-up hits as before |
+| 1 | **All fast cores after a blocked core** ([why](perf/2026-12-30-thor-cores.md)) | `FANREAD=1 scripts/bench.sh auto aside-30s 75`, needs a build after 0c1bae1 | 2 min | at most 3 late frames (28 in 55 s before) |
+| 2 | ~~Other choices of cores~~ | done: cores 3 to 7 had no late frames | | |
+| 3 | **Faster pipeline lookup** (357). Vertex buffers in batches: done, no gain | `scripts/bench.sh auto pipeways 75 pipeways` | 2 min | less submit CPU time by more than its error; `misses` in the `pipememo` line near 0; warm-up hits as before |
 | 4 | **30 FPS when nobody plays** (360) | line `DM_IDLE_SAVER=1` in `files/dm/env`, restart; 90 s without a touch, then walk | 4 min | no hitch in the first step, cooler or less GPU load. Take the line out afterwards |
 | 5 | **Left stick in the menus** | none: Custom tab, kill board, rift page | 3 min | up and down select, left and right change, the character stands still meanwhile |
 | 6 | **A heavy fight** with Dynamic Resolution (349) | none; again with `DM_3D_SCALE_FAST=0` for the old controller | 6 min | fewer than 1% late frames, a picture the owner accepts |
 
-While part 1 records, look once at what AYN's command reads (it only lists processes):
-
-```bash
-adb shell 'for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do ps -A -o USER,ARGS | grep -E "^root +cat "; sleep 0.1; done'
-```
-
-**The guard can hide the effect.** From 60 °C on it takes the fan out of the Smart mode. If the rhythm is gone in every run, compare one run below 60 °C in Smart mode with one in Sport mode. If only Smart has the rhythm, the cure is a fan setting and not our code.
+**Heat first.** With Pulse off, loading a level pushes one core over the 80 °C limit for about a second ([figures](perf/2026-12-30-thor-cores.md)). Limit the clock with Pulse, or ask the owner whether such peaks are fine, before anything here runs again.
 
 ## Retroid Pocket Duo, about 25 minutes
 
