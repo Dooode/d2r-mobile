@@ -75,8 +75,9 @@ static void lifecycle_graphics(int on) {
 // The player leaves the app: have the game save and wait for it, like iOS (front_ios.m background_wait_save). Android may end the app at any moment
 // from here on, and the game itself only saves every 5 minutes. Runs before anything is suspended, because the save needs running game ticks.
 static int lifecycle_save(void) {
-    int dm_ingame_now(void); int dm_save_wait(double max_s, uint64_t *commits, int *froze, double *ms);
-    if (!dm_ingame_now()) return 0;   // menus and loading screens have nothing to save
+    uint64_t dm_diag_srv_game(void); int dm_save_wait(double max_s, uint64_t *commits, int *froze, double *ms);
+    // No running game, nothing to save. Not dm_ingame_now(): in the main menu it still has the values of the last game, and leaving there took 5 seconds.
+    if (!dm_diag_srv_game()) return 0;
     uint64_t commits = 0; int froze = 0; double ms = 0;
     dm_android_vk_drop_without_window(1);
     int asked = dm_save_wait(2.5, &commits, &froze, &ms);
