@@ -14,7 +14,7 @@ Written 2026-12-30. Update the state column in the same commit as the work.
 | 3 | [Launch screens, folder, SD card, saves](plans/launch-screens.md) | Yes | no, but the game's art on them comes with one | [draft](drafts/launcher-v2.html) approved 2026-12-30. First version built on branch `android/launch-screens`: folder search, launch screens in a drawn look, saves as ZIP. New title and look on 2026-12-30. Starts the game on the Thor, [rest of the device test](plans/launch-screens.md#state-2026-12-30) open |
 | 4 | [Custom graphics drivers](plans/drivers.md) | Yes, most of it from Rakanishu. Correct picture unproven | no, its row is in the built pack | planned |
 | 5 | [Cutscenes, then intro](plans/intro-and-cutscenes.md) | Yes, without the server check | for menu texts and the intro | planned |
-| 6 | [Vibration strength](plans/vibration.md) | Yes, weaker than today | no, its row is in the built pack | planned |
+| 6 | [Vibration strength](plans/vibration.md) | Yes, weaker than today | no, its row is in the built pack | built 2026-12-30 on branch `android/companion` (2a1d1c0), checked on a Mac and in the emulator, [feel on both devices open](plans/vibration.md#state-2026-12-30) |
 | 7 | [Building game files on the device](plans/on-device-build.md) | Yes, ported from Rakanishu. Identical result unproven | no | screens approved 2026-12-30; phase 0 is meant for a session of its own, branch `android/on-device-build` |
 | 8 | [GitHub page](github-page/README.md) and first release | – | – | text drafted, classic game first since 2026-12-30 |
 | 9 | [Classic by default, extras by choice](plans/classic-by-default.md) | Yes. The storage extras can't be switched off | for three switches and the order of the preset | built 2026-12-30 on branch `android/classic`, checked in the running game on a Mac, [device test open](plans/classic-by-default.md#state-2026-12-30) |
@@ -29,7 +29,8 @@ A pack takes about 5 minutes to build and has to be copied to each device, about
 In it:
 
 - the row Second Screen
-- the rows Vibration Strength and Graphics Driver. The app hides them until it has the features: the flag `F_LATER` in `dm/host/dm_custom.c`. Take the flag away when the feature works, and no new pack is needed
+- the row Vibration Strength, in use since 2a1d1c0
+- the row Graphics Driver. The app hides it until it has the feature: the flag `F_LATER` in `dm/host/dm_custom.c`. Take the flag away when the feature works, and no new pack is needed
 - the game's own pictures of potions, scrolls, tome, quivers and throwing weapons
 - from `android/classic`: three rows for [classic by default](plans/classic-by-default.md) and [no Russian](plans/remove-russian.md)
 
