@@ -6,6 +6,29 @@
 
 Draft, approved 2026-12-30: [companion-v2.html](../drafts/companion-v2.html). The first one is kept as [companion-v1.html](../drafts/companion-v1.html). Reference for the approach: [Peanuts Native](https://github.com/igawa6/peanuts-native) and its Diablo III companion. Both are GPL-3.0 and we are MIT, so no code or art comes from there.
 
+## State, 2026-12-30
+
+**The live map is built,** on branch `android/companion` (from `android/classic`), directly in its final version. Not on a device yet. It is off unless the file `files/dm/companion` exists; the switch in the Custom tab comes with the next pack.
+
+| Part | State |
+|---|---|
+| Map in a picture of its own, sharp at the second screen's size | works in a running game on a Mac, with the Android graphics engine and two different drivers. Vulkan's checks report nothing new |
+| Main screen free of the map, map key or touch map button shows it there too | works on the Mac: the map key in the touch and the controller layout, and the function behind the touch button |
+| Map stays while the inventory is open, and after leaving and entering a game | works on the Mac |
+| Window on the second screen: controller still works after a touch, Home and back five times, screen lost and back, title outside a game | works in the Android emulator, with test pictures instead of the game |
+| Game 1.0.35 | the places were compared instruction by instruction; not run |
+| Speed, heat, and the real second screens of the Thor and the Duo | open |
+| Belt, ammunition, town portal, tap to fill, heading arrow of the over-the-shoulder camera | not started |
+
+**Device test** (when the Thor is free, with `scripts/cool.sh` running):
+
+1. Install the test build as D2R Dev, then `adb shell run-as com.xiaoboluo.d2r.dev touch files/dm/companion`, and start the game.
+2. Lower screen: title in the main menu, the map after entering a game. Walk, open the inventory, use a waypoint, change the act, watch a cutscene.
+3. Press the map key twice: the map comes to the main screen and leaves it again.
+4. Touch the lower screen, then use the controller. Home and back five times. Screen off and on.
+5. `boot.log`: lines with `companion`, no line with `【红】`.
+6. Measure with `perf-bench`, with and without the file. Pass: see Tests below.
+
 ## How it behaves
 
 - **Map:** takes most of the screen. One tap fills the screen and hides everything else, the next tap brings it back.
@@ -18,12 +41,14 @@ Draft, approved 2026-12-30: [companion-v2.html](../drafts/companion-v2.html). Th
 
 ## The map
 
-The game's map can't be separated from other interface drawing today: the engine only recognizes "an interface quad" (`xbg_game.cpp:3688`). The game also has a single map mode, so small and full map never exist at the same time.
+**Solved on 2026-12-30.** Among the engine's draw calls the map looks like any other part of the interface. In the game's own drawing list it doesn't: everything its map panel adds is the map. We wrap that one function and put an invisible mark before and after (`dm/host/dm_companion.c`). The engine draws what is between the marks again, into a picture of its own (`dm/gfx/vulkan/engine/xbg_companion.h`). So the first version in the table below was skipped.
+
+The game has a single map mode, so small and full map never exist at the same time. With a second screen it is always the full one.
 
 | Way | Result | Decision |
 |---|---|---|
-| Copy the small map's rectangle out of the game's interface picture | The game's own map, cheap. About 640×360 pixels, soft when enlarged, covered when a panel is open. The map must stay open on the main screen | **First version** |
-| Send the map's draw calls to a picture of its own | Sharp at any size, and the map can leave the main screen | **Final version**, once captures show how to recognize the calls |
+| Copy the small map's rectangle out of the game's interface picture | The game's own map, cheap. About 640×360 pixels, soft when enlarged, covered when a panel is open. The map must stay open on the main screen | Skipped |
+| Send the map's draw calls to a picture of its own | Sharp at any size, and the map can leave the main screen | **Built** |
 | Rebuild the map from game memory | Not the game's own map, and it breaks with each game version | No |
 
 While a panel covers the map, the companion keeps the last good picture. The heading arrow of the over-the-shoulder camera is drawn by our Java code, so the companion has to draw it too.
@@ -40,13 +65,13 @@ While a panel covers the map, the companion keeps the last good picture. The hea
 
 ## Steps
 
-1. **Capture one frame** (`xbg_game_capture_frame` exists, but nothing on Android calls it yet) each with small map, full map, a panel open and controller mode. This settles both the copy and the final version. Nothing else starts before it.
-2. **Empty companion** behind a debug marker: focus, Home and back, screen off, controller. Thor first.
+1. ~~Find how to recognize the map.~~ Done.
+2. ~~Window on the second screen, behind a debug marker, and the final map in it.~~ Built, device test open.
 3. **Belt, ammunition, portal** with drawn icons.
-4. **Map copy** and tap to fill.
+4. **Tap to fill.**
 5. **One pack change:** icons, the Custom tab row, texts.
 6. **Measure** with `perf-bench`, companion on and off.
-7. **Final map**, then the Duo.
+7. **The Duo.**
 
 Custom tab row, User Interface: "Second Screen", "Shows the map, belt, and town portal on the second screen." Hidden on devices with one screen. **It forces a new pack.**
 

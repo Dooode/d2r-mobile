@@ -10,7 +10,7 @@ Written 2026-12-30. Update the state column in the same commit as the work.
 |---|---|---|---|---|
 | 0 | [Save when the app is left, sound after coming back](plans/save-and-sound.md) | Yes. Faults in today's app | no | built 2026-12-30 on branch `android/save-and-sound`, all tests pass. Saving on leave works on the Thor, the sound part is open |
 | 1 | [Orange trees](plans/orange-trees.md): fault or autumn? | Unknown until compared with a PC | no | needs a device |
-| 2 | [Second screen companion](plans/companion.md) | Yes. The map is the hard part | for icons and the switch | [draft](drafts/companion-v2.html) approved 2026-12-30, not started |
+| 2 | [Second screen companion](plans/companion.md) | Yes. The map is the hard part | for icons and the switch | [draft](drafts/companion-v2.html) approved 2026-12-30. The live map is built on branch `android/companion`, off by default, [device test open](plans/companion.md#state-2026-12-30). Belt, ammunition and portal are next |
 | 3 | [Launch screens, folder, SD card, saves](plans/launch-screens.md) | Yes | no, but the game's art on them comes with one | [draft](drafts/launcher-v2.html) approved 2026-12-30. First version built on branch `android/launch-screens`: folder search, launch screens in a drawn look, saves as ZIP. New title and look on 2026-12-30. Starts the game on the Thor, [rest of the device test](plans/launch-screens.md#state-2026-12-30) open |
 | 4 | [Custom graphics drivers](plans/drivers.md) | Yes, most of it from Rakanishu. Correct picture unproven | for the row in the Custom tab | planned |
 | 5 | [Cutscenes, then intro](plans/intro-and-cutscenes.md) | Yes, without the server check | for menu texts and the intro | planned |
@@ -103,7 +103,7 @@ About 20 minutes per device. Keep `boot.log` and the screenshots.
 
 ## Decided by default, say so if you want it differently
 
-- The first companion needs the small map open on the main screen too. The final one doesn't.
+- With the second screen on, the map leaves the main screen. The map key shows it there too.
 - The town portal button follows the "Free Town Portal" switch: on, it is free; off, it uses a scroll.
 - Reading `.nsp` files with keys stays out of the app.
 - A bow on the second weapon set keeps the ammunition slot, so the potions don't move at a weapon switch.
