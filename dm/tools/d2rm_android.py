@@ -191,7 +191,7 @@ def native_shaders(parts, main, packs, out, stage):
     jobs = os.path.join(stage, 'jobs.bin'); results = os.path.join(stage, 'results'); os.makedirs(results); env = {'MAIN': main, 'WORK': stage}
     run(vk + ['--write-jobs', packs, jobs], env=env, what='preparing the shaders')
     say(run([exe, lib, jobs, results, str(threads)], log=os.path.join(stage, 'shaders.log'), what='translating the shaders').splitlines()[-1])
-    n = min(threads, 4)
+    n = max(1, min(threads // 2, 4))   # half: four of these at once took the Thor from 55 to 82 C within a second
     with concurrent.futures.ThreadPoolExecutor(n) as pool:
         for f in [pool.submit(run, vk + ['--finish', jobs, results, out, '%d/%d' % (i, n)], env=env, what='packing the shaders') for i in range(n)]: f.result()
     for q in queries: shutil.copyfile(q, os.path.join(out, os.path.basename(q)))

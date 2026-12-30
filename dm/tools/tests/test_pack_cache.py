@@ -115,7 +115,7 @@ class PackCacheTest(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as e: self.build('old', '--native', str(parts))
         self.assertIn('not a complete output folder', str(e.exception))
         (parts / 'queries/q3.xgs').write_text('query')
-        with mock.patch.dict(os.environ, J='3'): made = self.build('old', '--native', str(parts))
+        with mock.patch.dict(os.environ, J='6'): made = self.build('old', '--native', str(parts))
         self.assertEqual({f for f in made if f.startswith('shaders')}, {'shaders/%s.xgs' % n for n in ('0', '1', '2', 'q0', 'q1', 'q2', 'q3')})
         self.assertEqual(self.started, ['program main', 'program sdk', 'shaders', 'dmsh_run'])
         self.assertEqual((self.t / 'out/android/shaders/2.xgs').read_text(), 'native of 3')

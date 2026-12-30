@@ -130,6 +130,34 @@ class RunTest(unittest.TestCase):
         self.assertIn("made", r.stdout)
         self.assertIn("hottest 50 C", r.stdout)
 
+    def test_guard_pauses_everything_until_it_is_cool(self):
+        count = self.dir / "count"
+        count.write_text("")
+        seen = []
+        def later():
+            for heat in (68000, 63000, 62000):
+                self.zone(1, heat)
+                time.sleep(0.3)   # the guard looks every 0.1 s
+                seen.append(len(count.read_text()))
+                time.sleep(0.4)
+                seen.append(len(count.read_text()))
+        r, _ = self.guarded("(for i in $(seq 60); do printf x >> '%s'; sleep 0.05; done) & wait" % count, later)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertGreater(seen[0], 0)
+        self.assertEqual(seen[0], seen[3], "it went on while it was hot")
+        self.assertGreater(seen[5], seen[3])
+        self.assertEqual(len(count.read_text()), 60)
+        self.assertIn("1 pauses", r.stdout)
+
+    def test_guard_ends_a_paused_program(self):
+        def later():
+            self.zone(1, 72000)
+            time.sleep(0.5)
+            self.zone(1, 80000)
+        r, t = self.guarded("sleep 20", later)
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertLess(t, 3)
+
     def test_guard_ends_everything_when_it_gets_hot(self):
         mark = self.dir / "still_running"
         mark.unlink(missing_ok=True)

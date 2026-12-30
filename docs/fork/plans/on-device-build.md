@@ -62,8 +62,8 @@ The time left comes from the device's own speed so far, not from a fixed table. 
 | Phase | Gate |
 |---|---|
 | 0. Pin every tool version, write a list of all 7,074 files with SHA-256, and fix the cache fault below | Two clean builds on a computer match. **Passed 2026-12-30**, see below |
-| 1. Only the shaders, on the Thor, started by adb, no app. Uses Rakanishu's translator build with our sources. **[Built, and identical on the Mac](on-device-build-phase-1.md) since 2026-12-30.** The run on the Thor is open | 6,927 of 6,927 identical. Time and peak memory written down |
-| 2. Python part on the device | Files match. Pictures may differ only as files, not in pixels, and with a known cause. **[Built, and all 7,074 files identical on the Mac](on-device-build-phase-2.md) since 2026-12-30.** The run on the Thor is open and covers phase 1 too |
+| 1. Only the shaders, on the Thor, started by adb, no app. Uses Rakanishu's translator build with our sources. **[Passed on the Thor](on-device-build-phase-1.md) 2026-12-30** | 6,927 of 6,927 identical. Time and peak memory written down |
+| 2. Python part on the device | Files match. Pictures may differ only as files, not in pixels, and with a known cause. **[Passed on the Thor](on-device-build-phase-2.md) 2026-12-30: all 7,074 files identical, 7:13.** The Duo is open |
 | 3. In the app: the screens above, resume, heat, free space | Survives leaving the screen, screen off, a kill and a full disk on both devices, and checks itself against the list |
 
 Phase 1 is cheap and settles the largest risk: shaders are 87% of the output.
@@ -108,8 +108,8 @@ The pictures are now made in the work folder instead of `dm/ios/Gen`. The rule n
 
 - **Pictures.** PNG bytes depend on the Pillow and zlib version, text labels on FreeType. The versions are pinned since phase 0. Two computers of different kinds, a Mac and a Windows PC for example, haven't been compared yet.
 - **Android rules.** Programs may only start from the app's library folder, at most 32 child processes exist device-wide, long work needs a foreground service with a notification, limited to 6 hours a day.
-- **Heat.** Pause at Android's "severe" level.
-- **The Duo** is slower. No estimate until phase 1 has run there. For the Thor we expect 4 to 7 minutes. Rakanishu's author reports 4:39 on a Snapdragon 8 Elite and about 5:30 on an 8 Gen 2 phone, the Thor's chip, but that build has other steps than ours.
+- **Heat.** The largest open point. On the Thor the build must pause for a quarter of the time even with the fan at full speed ([measured](on-device-build-phase-2.md#the-thor-builds-the-same-pack)).
+- **The Duo** is slower. No estimate until the build has run there. The Thor takes 7:13. Rakanishu's author reports 4:39 on a Snapdragon 8 Elite and about 5:30 on an 8 Gen 2 phone, the Thor's chip, but that build has other steps than ours.
 - About 1.1 GB free space in addition to the game files. The app grows too: Python and the translator are inside it, about 80 MB unpacked by Rakanishu's own allowance.
 
 ## Acceptance

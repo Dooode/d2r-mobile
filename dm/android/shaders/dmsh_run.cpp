@@ -1,7 +1,8 @@
 // Test program for the shader part of the on-device build: runs a file of jobs through dmsh_shaders.cpp and says how long it took and how much
 // memory it needed. Used over adb and on a Mac, never part of the app. Plan: docs/fork/plans/on-device-build-phase-1.md.
 //   dmsh_run <translator library> <jobs file> <output folder> <threads>
-//   dmsh_run --guard <program> [arguments]     only the heat stop: runs another program and ends it, with everything it has started
+//   dmsh_run --guard <program> [arguments]     only the heat guard: runs another program, lets it and everything it has started pause from 68 C until
+//                                              62 C, and ends all of it at the limit
 // The jobs come from `dmsh_vk.py --write-jobs`, and `dmsh_vk.py --finish` makes shader bundles of the results (<key>.spv and <key>.res.json).
 // Jobs file: "DMSHJOB1", count; per job stage, JSON length, code length, 16 characters key, JSON, code. Numbers are 32 bits, little endian.
 // Owner's limit for tests on a handheld: never over 80 C. scripts/cool.sh drives the fan, but it can only stop an app, so this program ends itself.
@@ -10,6 +11,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -29,6 +31,7 @@
 
 namespace {
 constexpr int STOP_AT = 77, LIMIT = 80;   // the hottest sensor can jump several degrees in a second
+constexpr int PAUSE_AT = 68, GO_ON_AT = 62;   // four busy cores took the Thor from 56 to 80 C in a minute and a half, with the fan at full speed
 using Clock = std::chrono::steady_clock;
 
 double since(Clock::time_point t) { return std::chrono::duration<double>(Clock::now() - t).count(); }
@@ -42,30 +45,44 @@ std::vector<std::string> sensors() {
   return r;
 }
 
-int hottest(const std::vector<std::string> &zones) {
+int hottest(const std::vector<std::string> &zones, size_t *which = nullptr) {
   int top = 0;
-  for (auto &z : zones) { int v = 0; if (std::ifstream(z) >> v && v > top && v < 150000) top = v; }
+  for (size_t i = 0; i < zones.size(); i++) {
+    int v = 0;
+    if (std::ifstream(zones[i]) >> v && v > top && v < 150000) { top = v; if (which) *which = i; }
+  }
   return top / 1000;
 }
 
 // Watches the sensors. check() says why the work has to stop, or nothing
 struct Watch {
   std::vector<std::string> zones = sensors();
-  Clock::time_point start = Clock::now();
-  int count = 0, last = 0, top = 0;
+  Clock::time_point start = Clock::now(), shown = start;
+  int last = 0, top = 0, most = 0;
+  std::deque<std::string> history;   // what led to a stop: the last readings with the name of the hottest sensor
 
   bool usable() const { return !zones.empty() && hottest(zones) > 0; }
   std::string check() {
-    const int h = hottest(zones);
+    size_t which = 0;
+    const int h = hottest(zones, &which);
     const bool stop = h == 0 || h >= LIMIT || (h >= STOP_AT && last >= STOP_AT);
+    const bool first = top == 0;
     last = h;
     top = h > top ? h : top;
+    most = h > most ? h : most;
     char line[120];
+    std::string kind;
+    std::ifstream(zones[which].substr(0, zones[which].rfind('/')) + "/type") >> kind;
+    std::snprintf(line, sizeof line, " %.1f s %d C %s", since(start), h, kind.c_str());
+    history.push_back(line);
+    if (history.size() > 15) history.pop_front();
     if (stop) {
       std::snprintf(line, sizeof line, "STOP: %s%d C after %.0f s, this run doesn't count", h ? "" : "no temperature reading, ", h, since(start));
-      return line;
+      std::string all = line;
+      for (auto &x : history) all += "\n " + x;
+      return all;
     }
-    if (count++ % 20 == 0) { std::printf("%.0f s: %d C\n", since(start), h); std::fflush(stdout); }
+    if (first || since(shown) >= 5) { shown = Clock::now(); std::printf("%.0f s: %d C, at most %d C\n", since(start), h, most); std::fflush(stdout); most = 0; }
     return "";
   }
 };
@@ -97,13 +114,22 @@ int run_guarded(char **command, Watch w, bool watch) {
   }
   setpgid(child, child);   // here too, so that it is done whichever of the two runs first
   for (int s : {SIGINT, SIGTERM, SIGHUP}) std::signal(s, end_child);
-  for (int status = 0;; std::this_thread::sleep_for(std::chrono::milliseconds(250))) {
+  double paused = 0;
+  int pauses = 0;
+  bool resting = false;
+  Clock::time_point rest;
+  for (int status = 0;; std::this_thread::sleep_for(std::chrono::milliseconds(100))) {
     if (waitpid(child, &status, WNOHANG) == child) {
-      if (watch) std::printf("ended after %.0f s, hottest %d C\n", since(w.start), w.top);
+      if (watch) std::printf("ended after %.0f s, hottest %d C, %d pauses, together %.0f s\n", since(w.start), w.top, pauses, paused);
       return WIFEXITED(status) ? WEXITSTATUS(status) : 1;
     }
-    const std::string why = watch ? w.check() : "";
-    if (why.empty()) continue;
+    if (!watch) continue;
+    const std::string why = w.check();
+    if (why.empty()) {
+      if (!resting && w.last >= PAUSE_AT) { kill(-child, SIGSTOP); resting = true; rest = Clock::now(); pauses++; }
+      else if (resting && w.last <= GO_ON_AT) { kill(-child, SIGCONT); resting = false; paused += since(rest); }
+      continue;
+    }
     kill(-child, SIGKILL);
     waitpid(child, &status, 0);
     std::printf("%s\n", why.c_str());

@@ -4,7 +4,7 @@ Part of [on-device-build.md](on-device-build.md). Paths under `dm/`, "Rakanishu"
 
 **Question:** does the handheld make the same 6,927 shader files as the computer, how long does it take, and how much memory?
 
-**State on 2026-12-30:** everything is built, and on the Mac the new code makes **6,927 of 6,927 identical files**. Nothing has run on a handheld yet.
+**State on 2026-12-30:** everything is built, and the new code makes **6,927 of 6,927 identical files on the Mac and on the Thor**. The Thor's result comes from the whole build in [phase 2](on-device-build-phase-2.md#the-thor-builds-the-same-pack): 3:33 with 4 threads and pauses, 263 MB.
 
 ## What there is
 
@@ -40,11 +40,9 @@ All shaders of 1.0.34, which are the same as those of 1.0.35, on an M1 Pro with 
 
 The four query shaders in a pack aren't part of this. The project wrote them itself, and they are compiled with another tool.
 
-## Still to do: the handheld
+## The shaders alone on a handheld
 
-**[Phase 2](on-device-build-phase-2.md) has a single run that answers this too.** The commands here are for the shaders alone.
-
-**Gate: 6,927 the same on the Thor.** Write down time, memory and heat for 4 and 6 threads. Then the Duo, with the same commands.
+**The gate is passed: 6,927 the same on the Thor,** in the whole build of [phase 2](on-device-build-phase-2.md). The commands here are for comparing thread counts. **Without `--guard` in front there are no pauses,** and on the Thor four threads reach 80 °C in about 70 s, so put it in front. The Duo is open.
 
 Ask before using a handheld: another session or the owner may be on it. The test starts no app and touches neither the game folder nor any saves. It needs about 0.8 GB in `/data/local/tmp`. A whole build takes 5:30 on a phone with the Thor's chip, according to Rakanishu, so plan 5 minutes per run and 20 minutes in total, with the Thor idle and charged.
 
@@ -57,10 +55,10 @@ MAIN=<game>/ExeFS/main python3 dm/gfx/tools/dmsh_vk.py --write-jobs "$DM_ROOT/bu
 adb shell "getprop ro.product.model; df -h /data/local/tmp; dumpsys battery | grep -E 'level|temperature'; dumpsys thermalservice | grep -m1 Status"
 adb shell mkdir -p $D
 adb push "$T/bin/libdmsh_xlate.so" "$T/bin/dmsh_run" "$T/jobs.bin" $D/
-AWAKE=$(adb shell settings get global stay_on_while_plugged_in); adb shell svc power stayon usb
-for n in 4 6; do
-  APP=dmsh_run scripts/cool.sh 15 > "$T/cool-$n.log" &
-  adb shell "cd $D && rm -rf out && mkdir out && chmod 755 dmsh_run && ./dmsh_run ./libdmsh_xlate.so jobs.bin out $n" | tee "$T/run-$n.log"
+AWAKE=$(adb shell settings get global stay_on_while_plugged_in); adb shell svc power stayon true
+for n in 3 4; do
+  APP=dmsh_run FAN_AT=40 scripts/cool.sh 15 > "$T/cool-$n.log" &
+  adb shell "cd $D && rm -rf out && mkdir out && chmod 755 dmsh_run && ./dmsh_run --guard ./dmsh_run ./libdmsh_xlate.so jobs.bin out $n" | tee "$T/run-$n.log"
   scripts/cool.sh stop; grep -E "STOP|hottest" "$T/cool-$n.log"   # with a STOP in either log the run doesn't count
   rm -rf "$T/out-$n" && adb pull $D/out "$T/out-$n"
   python3 dm/gfx/tools/dmsh_vk.py --finish "$T/jobs.bin" "$T/out-$n" "$T/xgs-$n"
