@@ -1,10 +1,10 @@
 # Test sessions: everything built and not yet measured
 
-**Two sessions, in this order.** [The new app](#the-new-app-about-45-minutes) is one install from `android/next`, which has everything built until 2026-12-30: launch screens, building the game files, classic rules, second screen, vibration, and the speed work below. It needs a new import pack. The speed parts after it need nothing more.
+**Two sessions, in this order.** [The new app](#the-new-app-about-50-minutes) is one install from `android/next`, which has everything built until 2026-12-30: launch screens, building the game files, classic rules, second screen, vibration, cutscenes, and the speed work below. It needs a new import pack. The speed parts after it need nothing more.
 
 The assistant runs the commands, the owner walks the character and plays. `bench.sh` starts the temperature guard by itself (fan from 60 °C, the game is paused when it stays at 77 to 80 °C). Before parts 4 to 6, start `scripts/cool.sh` by hand.
 
-## The new app, about 45 minutes
+## The new app, about 50 minutes
 
 On the Thor first, then the same on the Duo. Stop anywhere.
 
@@ -19,8 +19,9 @@ Before: battery over 50%. Use D2R Dev. **Export the saves there first:** Customi
 | 5 | **Classic rules** | a new character with everything as it is: no button, gate or helper that the original lacks. Then Custom, preset ENHANCED: they are there | 5 min | nothing extra is in the way, and existing characters load |
 | 6 | **Saves** | get an item, Home at once, end the app, start again. Bluetooth sound off and on during play | 4 min | the item is there once, the sound comes back |
 | 7 | **The table for graphics drivers** ([plan](plans/drivers.md)) | two apps, with and without it, same camp: `record table 90`, `record no-table 90` | 8 min | submit CPU time within its error. Only then custom drivers go on |
+| 8 | **Cutscenes** ([plan](plans/intro-and-cutscenes.md), with the two lines that start one) | the Act 2 film from the camp: listen, watch the lips and subtitles, tap, Home and back, then hold the screen; again with A held | 4 min | sound and picture stay together to the end, no stutter, both ways skip, the character hasn't moved |
 
-Not in the app yet: cutscenes, choosing a driver. Part 1 can be left out with a pack from the computer; its code has to begin with `e635d4bf`.
+Not in the app yet: choosing a driver. Part 1 can be left out with a pack from the computer; its code has to begin with `e635d4bf`.
 
 ## AYN Thor Max, about 30 minutes
 
