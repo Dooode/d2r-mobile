@@ -29,7 +29,7 @@ def generate(output):
     rows += launch
     # 葡语用 values-pt（系统 pt-BR / pt-PT 都会落到这一份；项目把 pt 统一映射到原版 ptBR）
     # Portuguese goes to values-pt (both pt-BR and pt-PT systems fall back to it; the project maps every pt to the original ptBR)
-    for folder, column in (("values", 2), ("values-zh", 1), ("values-pt", 5), ("values-es", 3), ("values-b+es+419", 4), ("values-ru", 6), ("values-ko", 7)):
+    for folder, column in (("values", 2), ("values-zh", 1), ("values-pt", 5), ("values-es", 3), ("values-b+es+419", 4), ("values-ko", 6)):
         lines = ['<?xml version="1.0" encoding="utf-8"?>', '<resources>']
         for row in rows:
             value = escape(row[column]).replace("\\", "\\\\").replace("'", "\\'").replace('"', '\\"').replace("\n", "\\n")

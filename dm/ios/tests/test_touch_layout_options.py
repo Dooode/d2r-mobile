@@ -57,7 +57,7 @@ def check(name, gone, pad=False, voice=False, **env):
         for k in ks:
             if k not in shown: assert not [n for n in nodes if n.startswith('TouchCustom_%s' % k) and n[len('TouchCustom_' + k):] in ('', '_Text', '_Desc', '_Prev', '_Next')], (name, k); continue
             ctl, text, desc = nodes['TouchCustom_' + k], nodes['TouchCustom_%s_Text' % k], nodes['TouchCustom_%s_Desc' % k]
-            n = 3 if k == 'preset' else host[k][1]; r = ctl['fields']['rect']; tk = mod._custom_key(k)
+            n = 3 if k == 'preset' else host[k][1]; vals = mod._LANG_VALUES if k == 'lang' else range(n); assert len(vals) == n; r = ctl['fields']['rect']; tk = mod._custom_key(k)
             assert text['fields']['text'] == '@' + tk and tk in table, (name, k)
             for t in (text, desc):
                 q = t['fields']['rect']; assert y <= q['y'] and q['y'] + q['height'] <= y + 180, (name, k, q)
@@ -65,8 +65,8 @@ def check(name, gone, pad=False, voice=False, **env):
             assert text['fields']['rect']['y'] + text['fields']['rect']['height'] <= desc['fields']['rect']['y'], (name, k)
             assert y < r['y'] and r['y'] + r['height'] < y + 180, (name, k, r)
             if n:   # ◄ value ►: the two halves of the row are its buttons
-                assert ctl['type'] == 'CarouselWidget' and ctl['fields']['states'] == ['%sV%d' % (tk, j) for j in range(n)], (name, k)
-                want = ['%sV%d' % (tk, j) for j in range(n)] + ([tk + 'Desc'] if k in ('lang', 'voice') else ['%sD%d' % (tk, j) for j in range(n)])
+                assert ctl['type'] == 'CarouselWidget' and ctl['fields']['states'] == ['%sV%d' % (tk, j) for j in vals], (name, k)
+                want = ['%sV%d' % (tk, j) for j in vals] + ([tk + 'Desc'] if k in ('lang', 'voice') else ['%sD%d' % (tk, j) for j in range(n)])
                 assert not [t for t in want if t not in table], (name, k)
                 p, q = nodes['TouchCustom_%s_Prev' % k]['fields'], nodes['TouchCustom_%s_Next' % k]['fields']
                 assert p['onClickMessage'].endswith(':Left:TouchCustom_' + k) and q['onClickMessage'].endswith(':Right:TouchCustom_' + k), (name, k)

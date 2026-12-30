@@ -33,6 +33,7 @@ no_private_files() {
   local bad; bad=$(git ls-files -co --exclude-standard | grep -iE '(^|/)(prod|title|console)\.keys$|\.(nsp|xci|nca|nso|d2s|d2i|apk|aab|keystore|jks|p12|xgs|data)$')
   [ -z "$bad" ] || { echo "must not be in the repository:"; echo "$bad"; return 1; }
 }
+apk() { bash $A/tools/shell_apk.sh -PdmAppId=com.xiaoboluo.d2r.dev && python3 scripts/no_russian.py --apk "$DM_ROOT/build/android_shell/D2RMobile-android.apk"; }
 shell_syntax() { local f; for f in scripts/*.sh $A/tools/*.sh; do bash -n "$f" || return 1; done; }
 
 run private_files no_private_files
@@ -42,6 +43,7 @@ run perf_report python3 scripts/perf_report.py --selftest
 run late_frames python3 scripts/late_frames.py --selftest
 run i18n_literals python3 dm/i18n/scan_literals.py
 run i18n_table python3 dm/ios/tools/dm_i18n.py --check
+run no_russian python3 scripts/no_russian.py
 run launch_title python3 dm/android/tools/gen_title.py --check
 run mode_scan python3 dm/host/tests/mode_scan.py dm
 run native_write_scan python3 dm/host/tests/native_write_scan.py dm/host
@@ -79,7 +81,7 @@ else skip "Java tests" "no JDK 17 (JAVA_HOME)"; fi
 if [ -f "$GAME" ]; then run host host; run touch_shared touch_shared
 else skip "host, touch_shared" "no game files at $DM_ROOT/data/switch/3.3.94012/Update"; fi
 if [ $APK = 1 ]; then
-  if dm_env_missing > "$O/env.txt"; then run apk bash $A/tools/shell_apk.sh -PdmAppId=com.xiaoboluo.d2r.dev; else skip "apk" "$(tr '\n' ';' < "$O/env.txt")"; fi
+  if dm_env_missing > "$O/env.txt"; then run apk apk; else skip "apk" "$(tr '\n' ';' < "$O/env.txt")"; fi
 fi
 
 bad=0
@@ -88,6 +90,6 @@ for i in "${!pids[@]}"; do
   else bad=$((bad + 1)); echo "FAIL ${names[$i]}  (log: $O/${names[$i]}.log)"; tail -15 "$O/${names[$i]}.log" | sed 's/^/     /'; fi
 done
 for s in ${skips[@]+"${skips[@]}"}; do echo "SKIP $s"; done
-[ $APK = 1 ] && [ -f "$O/apk.log" ] && tail -1 "$O/apk.log"
+[ $APK = 1 ] && [ -f "$O/apk.log" ] && tail -3 "$O/apk.log"
 echo "check: ${#pids[@]} ran, $bad failed, ${#skips[@]} skipped"
 [ $bad = 0 ] && { [ $STRICT = 0 ] || [ ${#skips[@]} = 0 ]; }

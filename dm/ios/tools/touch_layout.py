@@ -1205,7 +1205,8 @@ _CUSTOM_PAGE = (
     ('SecGfx', ('cam', 'bright', 'scale3d', 'q3d', 'fps_cap')),
     ('SecLang', ('lang', 'voice')),
 )
-_CUSTOM_CHOICES = {'preset': 3, 'touch_swap_above': 2, 'cam': 3, 'bright': 3, 'scale3d': 3, 'fps_cap': 4, 'lang': 6, 'voice': 2}   # number of values; every other row is on/off
+_CUSTOM_CHOICES = {'preset': 3, 'touch_swap_above': 2, 'cam': 3, 'bright': 3, 'scale3d': 3, 'fps_cap': 4, 'lang': 5, 'voice': 2}   # number of values; every other row is on/off
+_LANG_VALUES = (0, 1, 2, 4, 5)   # as stored, in the order of dm_custom.c k_lang. 3 was Russian (docs/fork/plans/remove-russian.md); the numbers are in players' files and stay
 # Rows that would do nothing are left out: iCloud exists only on iOS / Mac, original stamina only on Android (elsewhere the game program is signed and cannot be changed at load,
 # loader.c stamina_apply), the Mac host ignores the 3D scale, voices need the movie decoder, and the skill set switch is a touch button.
 def _custom_hidden(pad):
@@ -1237,7 +1238,7 @@ def _custom_row(key, y):
     out += ('        { "type": "CarouselWidget", "name": "TouchCustom_%s", "fields": { "rect": { "x": 1052, "y": %d, "width": 596, "height": 72 },\n'
             '            "states": [ %s ], "wrapAround": true, "style": %s,\n'
             '            "enabledColor": "$CarouselEnabledColor", "disabledColor": "$CarouselDisabledColor" } },\n'
-            % (key, y + 54, ', '.join('"%sV%d"' % (t, i) for i in range(n)),
+            % (key, y + 54, ', '.join('"%sV%d"' % (t, i) for i in (_LANG_VALUES if key == 'lang' else range(n))),
                '{ "fontFace": "BlizzardGlobal", "pointSize": "$MediumFontSize", "alignment": { "h": "center", "v": "center" } }' if key in ('lang', 'voice') else '"$StyleSettingsCarousel"'))
     for side, act, x in (('Prev', 'Left', 992), ('Next', 'Right', 1350)):
         out += ('        { "type": "ButtonWidget", "name": "TouchCustom_%s_%s", "fields": { "rect": { "x": %d, "y": %d, "width": 358, "height": %d }, "sound": "cursor_menu_select_hd", "onClickMessage": "CarouselWidgetMessage:%s:TouchCustom_%s" } },\n'

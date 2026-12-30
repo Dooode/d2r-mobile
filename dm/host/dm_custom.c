@@ -27,7 +27,7 @@ enum { F_PRESET = 1,     // switched by Gameplay Preset
        F_RESTART = 2,    // takes effect at the next start
        F_INVERT = 4 };   // the page shows it the other way round than it is stored, so that old settings files keep their meaning
 static const struct { const char *key; uint8_t def, n, flags; } k_row[] = {
-    { "lang", 0, 6, F_RESTART },          // see dm_custom_lang_explicit: the default is the language the game runs in
+    { "lang", 0, 5, F_RESTART },          // k_lang; see dm_custom_lang_explicit: the default is the language the game runs in
 #if VOICE_ROW
     { "voice", 1, 2, F_RESTART },
 #endif
@@ -50,6 +50,9 @@ static const struct { const char *key; uint8_t def, n, flags; } k_row[] = {
     { "shop_refresh", 1, 0, F_PRESET },   // dm_shoprefresh.c
     { "stash_sort", 1, 0, F_PRESET },     // dm_pouch.c
 };
+// The languages in the order of the page, as stored: 0 Chinese, 1 English, 2 Spanish, 4 Korean, 5 Portuguese (touch_layout.py _LANG_VALUES). 3 was Russian, which this fork no longer has:
+// a saved 3 is read as English, and the others keep their numbers because players' files have them
+static const uint8_t k_lang[] = { 0, 1, 2, 4, 5 };
 #define NK (int)(sizeof k_row / sizeof *k_row)
 #define K_LANG 0
 #define K_VOICE (VOICE_ROW ? 1 : -1)
@@ -83,10 +86,11 @@ static _Atomic int g_lang_explicit = -1, g_voice_explicit = -1, g_merc_explicit 
 static int g_lang_test, g_voice_test;   // set by DM_TEST_LANG / DM_TEST_VOICE: not written back to the file
 
 static int key_index(const char *k) { if (k) for (int i = 0; i < NK; i++) if (!strcmp(k, k_row[i].key)) return i; return -1; }
-static int lang_running(void) { int g = dm_lang_group(); return g == DM_LG_ZH ? 0 : g == DM_LG_ES || g == DM_LG_MX ? 2 : g == DM_LG_RU ? 3 : g == DM_LG_KO ? 4 : g == DM_LG_PT ? 5 : 1; }
+static int lang_running(void) { int g = dm_lang_group(); return g == DM_LG_ZH ? 0 : g == DM_LG_ES || g == DM_LG_MX ? 2 : g == DM_LG_KO ? 4 : g == DM_LG_PT ? 5 : 1; }
 static int voice_running(void) { return lang_running() != 0; }
 static int is_fps(int i) { return i != PRESET && !strcmp(k_row[i].key, "fps_cap"); }
-static int valid(int i, int v) { return v >= 0 && v < (k_row[i].n ? k_row[i].n : 2); }
+static int lang_at(int stored) { for (int j = 0; j < (int)sizeof k_lang; j++) if (k_lang[j] == stored) return j; return -1; }
+static int valid(int i, int v) { return i == K_LANG ? lang_at(v) >= 0 : v >= 0 && v < (k_row[i].n ? k_row[i].n : 2); }
 
 static char g_dir[1024];   // given at startup by the shell: some settings are needed before the save is mounted
 void dm_custom_init(const char *dir) { if (dir) strlcpy(g_dir, dir, sizeof g_dir); }
@@ -109,7 +113,7 @@ static void load_once(void) {
     FILE *f = fopen(p, "r"); char ln[128];
     while (f && fgets(ln, sizeof ln, f)) { char *eq = strchr(ln, '='); if (!eq) continue; *eq = 0; int x = atoi(eq + 1), i = key_index(ln);
         if (!strcmp(ln, "merc_pot_v2")) merc = x != 0; else if (!strcmp(ln, "eco_fps")) eco = x != 0;
-        if (i < 0) continue; if (is_fps(i)) x = dm_fps_index_parse(eq + 1); else if (!k_row[i].n) x = x != 0; if (!valid(i, x)) continue;
+        if (i < 0) continue; if (is_fps(i)) x = dm_fps_index_parse(eq + 1); else if (!k_row[i].n) x = x != 0; else if (i == K_LANG && x == 3) x = 1; if (!valid(i, x)) continue;
         v[i] = x; if (is_fps(i)) cap = 1; if (i == K_LANG) lang = x; else if (i == K_VOICE) voice = x; }
     if (f) fclose(f);
     { const char *t = getenv("DM_TEST_LANG"); if (t && *t >= '0' && valid(K_LANG, *t - '0')) { lang = v[K_LANG] = *t - '0'; g_lang_test = 1; LOG("custom: DM_TEST_LANG=%d, not saved", lang); } }
@@ -144,7 +148,8 @@ static void save(void) {
 }
 
 // ---- The page's values. "Shown" is what the control displays: 0 / 1, or the index of the value between the arrows
-static int flip(int i, int v) { return k_row[i].flags & F_INVERT ? 1 - v : v; }
+static int to_shown(int i, int v) { return i == K_LANG ? lang_at(v) : k_row[i].flags & F_INVERT ? 1 - v : v; }
+static int to_stored(int i, int s) { return i == K_LANG ? k_lang[s] : k_row[i].flags & F_INVERT ? 1 - s : s; }
 static int now(int i) { int p = atomic_load(&g_pend[i]); return p >= 0 ? p : atomic_load(&g_val[i]); }
 static int g_here[NK + 1];               // rows the page has
 static int g_mix[NK], g_mix_ok;          // the player's own mix of preset rows, kept while they look at the other presets
@@ -152,14 +157,14 @@ static int preset_of(void) {             // rows the page does not have do not c
     int on = 0, off = 0; for (int i = 0; i < NK; i++) if (g_here[i] && k_row[i].flags & F_PRESET) { if (now(i)) on++; else off++; }
     return !off ? PS_ALL : !on ? PS_NONE : PS_MIX; }
 static void remember_mix(void) { if (preset_of() == PS_MIX) { for (int i = 0; i < NK; i++) g_mix[i] = now(i); g_mix_ok = 1; } }
-static int shown(int i) { return i == PRESET ? preset_of() : is_fps(i) ? fps_now(now(i)) : flip(i, now(i)); }
+static int shown(int i) { return i == PRESET ? preset_of() : is_fps(i) ? fps_now(now(i)) : to_shown(i, now(i)); }
 static int count_of(int i) { return i == PRESET ? PS_N : k_row[i].n; }
 static int offered(int i, int v) { return i == PRESET ? v != PS_MIX || g_mix_ok : !is_fps(i) || fps_ok(v); }   // the arrows skip the others. "Custom" is offered once the player has a mix
 static int step_to(int i, int d) { int n = count_of(i), v = shown(i); do v = (v + d + n) % n; while (!offered(i, v)); return v; }
 static void change(int i, int to) {      // the player set row i to the shown value `to`
     if (i == PRESET) for (int k = 0; k < NK; k++) { if (k_row[k].flags & F_PRESET) atomic_store(&g_pend[k], to == PS_MIX ? g_mix[k] : to == PS_ALL); }
-    else { atomic_store(&g_pend[i], flip(i, to)); if (k_row[i].flags & F_PRESET) remember_mix(); }
-    LOG("custom: %s -> %d (not applied yet)", i == PRESET ? "preset" : k_row[i].key, i == PRESET ? to : flip(i, to));
+    else { atomic_store(&g_pend[i], to_stored(i, to)); if (k_row[i].flags & F_PRESET) remember_mix(); }
+    LOG("custom: %s -> %d (not applied yet)", i == PRESET ? "preset" : k_row[i].key, i == PRESET ? to : to_stored(i, to));
 }
 static int waits_restart(int i) {
     if (i == PRESET || !(k_row[i].flags & F_RESTART)) return 0;
@@ -244,7 +249,7 @@ static void paint(uint64_t sp, int fresh) {
         for (int up = 1; *s; s++) { if (*s == '_') up = 1; else { *o++ = up && *s >= 'a' && *s <= 'z' ? *s - 32 : *s; up = 0; } }
         if (i == PRESET || (k_row[i].n && !(k_row[i].flags & F_RESTART))) snprintf(o, k + sizeof k - o, "D%d", v); else snprintf(o, k + sizeof k - o, "Desc");
         uint64_t hint = i == K_LANG ? find_w(sp, "TouchCustomLangHint", 0) : 0;
-        if (hint) { char h[32]; snprintf(h, sizeof h, "dmCustomLangHint%d", v); text_set(hint, rs ? dm_str(main_base(), h) : "", 1); text_set(desc, rs ? "" : dm_str(main_base(), k), 0); }   // said in the language just chosen
+        if (hint) { char h[32]; snprintf(h, sizeof h, "dmCustomLangHint%d", now(i)); text_set(hint, rs ? dm_str(main_base(), h) : "", 1); text_set(desc, rs ? "" : dm_str(main_base(), k), 0); }   // said in the language just chosen
         else text_set(desc, dm_str(main_base(), rs ? "dmCustomRestart" : k), rs); }
 }
 static void click_sound(void) { uint8_t *b = main_base(); ((void (*)(int, uint64_t, int, int, int))(b + DA(0x35f120)))(((int (*)(const char *))(b + DA(0x34e280)))("cursor_menu_select_hd"), 0, 0, 0, 0); }

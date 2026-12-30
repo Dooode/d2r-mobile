@@ -161,13 +161,11 @@ dmCustomLangDesc	更改所有游戏文本（需要重启）。	Changes all game 
 dmCustomLangV0	中文	中文	中文		中文	中文	中文	Custom page, value between the arrows (each language is written in itself)
 dmCustomLangV1	English	English	English		English	English	English	Custom page, value between the arrows
 dmCustomLangV2	Español	Español	Español		Español	Español	Español	Custom page, value between the arrows
-dmCustomLangV3	Русский	Русский	Русский		Русский	Русский	Русский	Custom page, value between the arrows
 dmCustomLangV4	한국어	한국어	한국어		한국어	한국어	한국어	Custom page, value between the arrows
 dmCustomLangV5	Português	Português	Português		Português	Português	Português	Custom page, value between the arrows
 dmCustomLangHint0	重启游戏后生效。	重启游戏后生效。	重启游戏后生效。		重启游戏后生效。	重启游戏后生效。	重启游戏后生效。	Custom page, line under the row name (orange; written in the language just chosen)
 dmCustomLangHint1	Takes effect after you restart the game.	Takes effect after you restart the game.	Takes effect after you restart the game.		Takes effect after you restart the game.	Takes effect after you restart the game.	Takes effect after you restart the game.	Custom page, line under the row name
 dmCustomLangHint2	Se aplicará cuando reinicies el juego.	Se aplicará cuando reinicies el juego.	Se aplicará cuando reinicies el juego.		Se aplicará cuando reinicies el juego.	Se aplicará cuando reinicies el juego.	Se aplicará cuando reinicies el juego.	Custom page, line under the row name
-dmCustomLangHint3	Вступит в силу после перезапуска игры.	Вступит в силу после перезапуска игры.	Вступит в силу после перезапуска игры.		Вступит в силу после перезапуска игры.	Вступит в силу после перезапуска игры.	Вступит в силу после перезапуска игры.	Custom page, line under the row name
 dmCustomLangHint4	게임을 다시 시작하면 적용됩니다.	게임을 다시 시작하면 적용됩니다.	게임을 다시 시작하면 적용됩니다.		게임을 다시 시작하면 적용됩니다.	게임을 다시 시작하면 적용됩니다.	게임을 다시 시작하면 적용됩니다.	Custom page, line under the row name
 dmCustomLangHint5	Terá efeito após reiniciar o jogo.	Terá efeito após reiniciar o jogo.	Terá efeito após reiniciar o jogo.		Terá efeito após reiniciar o jogo.	Terá efeito após reiniciar o jogo.	Terá efeito após reiniciar o jogo.	Custom page, line under the row name
 dmCustomVoice	语音语言	Voice Language	Idioma de las voces	Idioma de la voz	Idioma da voz	Язык озвучивания	음성 언어	Custom page, row name (MOVIE_FFMPEG=1 only)

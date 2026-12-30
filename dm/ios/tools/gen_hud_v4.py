@@ -160,7 +160,7 @@ _vt={r[0]:r[1:] for r in dm_i18n.rows()}; _vc='生命法力:/ 0123456789'
 _vc+=''.join(sorted({c for k in ('dmHudLife','dmHudMana') for c in dm_i18n.FMT.sub('',''.join(_vt[k]))}-set(_vc)))
 ui['vital']['glyphs']=glyphs('v',(235,235,235,255),font_v,_vc)
 # 等级行各语言不一样（en「Lv」/ es・pt「Nv.」/ ru「Ур.」/ ko「레벨」）：字形集合同样从表里取；字体缺的字形会空着
-# The level line differs per language (en "Lv" / es・pt "Nv." / ru "Ур." / ko "레벨"): take the glyph set from the table too; glyphs missing from the font are left empty
+# The level line differs per language (en "Lv" / es・pt "Nv." / ko "레벨"): take the glyph set from the table too; glyphs missing from the font are left empty
 _vlt={r[0]:r[1:] for r in dm_i18n.rows()}; _lvc='0123456789Lv·% .'
 _lvc+=''.join(sorted({c for k in ('dmAndroidHudLevel',) for c in dm_i18n.FMT.sub('',''.join(_vlt[k]))}-set(_lvc)))
 ui['lv']['glyphs']=glyphs('lv',(205,185,140,255),font,_lvc)

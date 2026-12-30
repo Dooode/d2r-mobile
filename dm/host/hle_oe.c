@@ -438,7 +438,7 @@ HLE_FORCE("_ZN2nn2oe44SetPerformanceModeChangedNotificationEnabledEb", "性能�
 // nn::settings::LanguageCode = struct { char string[8]; }，8 字节按值返回在 x0
 // nn::settings::LanguageCode = struct { char string[8]; }, 8 bytes returned by value in x0
 HLE_FORCE("_ZN2nn2oe18GetDesiredLanguageEv", "系统语言查询；按 DM_LANG 给值", uint64_t, h_oe_GetLang, void) {
-    const char *e = getenv("DM_LANG");
+    const char *e = getenv("DM_LANG"); if (e && !strncmp(e, "ru", 2)) e = "en-US";   // no Russian in this fork (dm_i18n.c)
     char code[8] = {0};
     strncpy(code, e ? e : "zh-Hans", sizeof code - 1);
     uint64_t v; memcpy(&v, code, 8);

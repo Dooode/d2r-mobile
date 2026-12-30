@@ -34,7 +34,7 @@ The port removed the original's hover descriptions because touch has no hover an
 
 - **Page:** `_CUSTOM_PAGE` in `dm/ios/tools/touch_layout.py` holds the sections and rows, `_CUSTOM_CHOICES` the number of values. Touch and controller have separate layouts, so each leaves out rows it can't use. Carousels are the game's own `CarouselWidget`. Never run its layout call again after it was built: it leaves ghost text.
 - **Host:** `dm/host/dm_custom.c`. Old keys keep their names in the settings file. `q3d` is shown inverted as Dynamic Resolution. The old `eco_fps=1` is read as `fps_cap=30`. The preset is worked out from the rows and not saved.
-- **Texts:** `dm/i18n/ui_text.tsv`, all six languages, measured with the game's font at 30 points: every one fits its line. That table is the source now, not the draft.
+- **Texts:** `dm/i18n/ui_text.tsv`, all five languages, measured with the game's font at 30 points: every one fits its line. That table is the source now, not the draft.
 - **Framerate Cap** has the four values of upstream pull request 349, see step 2 of [the speed plan](../SPEED-PLAN.md).
 
 ## What the new switches do when off
@@ -52,7 +52,7 @@ The port removed the original's hover descriptions because touch has no hover an
 
 First start on the Thor (game 1.0.35, over the build of the day before): the pack was imported, the character was there, and both warm-up lists were kept (410 pipelines, 13 compute). No Vulkan errors in the log.
 
-Done on the Mac: `scripts/check.sh`; every new switch on and off in a running game; the page in all six languages.
+Done on the Mac: `scripts/check.sh`; every new switch on and off in a running game; the page in all six languages of that time (Russian is gone since 2026-12-30).
 
 To do on the Thor and the Duo:
 

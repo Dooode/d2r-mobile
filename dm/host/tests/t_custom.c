@@ -87,11 +87,18 @@ int main(void) {
       *(int32_t *)(w_view + 0x7c) = 0; CHECK(page(0, 1) == 0 && !wheels); pad = 0; }   // height unknown: leave the page alone
 
     // Default: everything but the languages
-    group = DM_LG_EN; change(K_LANG, 3); press("ResetToDefaults"); CHECK(preset_of() == PS_ALL && shown(K("cam")) == 0 && shown(K_LANG) == 3);
-    CHECK(waits_restart(K_LANG) && !waits_restart(K("free_tp")) && !waits_restart(K("inf_stamina"))); press("AcceptChanges"); CHECK(has("lang=3") && dm_custom_lang_explicit() == 3);
+    group = DM_LG_EN; change(K_LANG, 3); press("ResetToDefaults"); CHECK(preset_of() == PS_ALL && shown(K("cam")) == 0 && shown(K_LANG) == 3 && now(K_LANG) == 4);   // fourth on the page, stored as 4
+    CHECK(waits_restart(K_LANG) && !waits_restart(K("free_tp")) && !waits_restart(K("inf_stamina"))); press("AcceptChanges"); CHECK(has("lang=4") && dm_custom_lang_explicit() == 4);
     change(K("inf_stamina"), 0); CHECK(waits_restart(K("inf_stamina"))); press("AcceptChanges"); CHECK(waits_restart(K("inf_stamina")) && has("inf_stamina=0"));   // still waiting after Apply
     change(K("inf_stamina"), 1); CHECK(!waits_restart(K("inf_stamina"))); press("CancelChanges");
     boot(); CHECK(!dm_custom_get("inf_stamina") && !waits_restart(K("inf_stamina")));   // restarted: in effect now
+
+    // Languages: 3 was Russian. A saved 3 is English, the numbers of the others stay, and the arrows go 中文, English, Español, 한국어, Português
+    { static const int kept[][2] = { { 0, 0 }, { 1, 1 }, { 2, 2 }, { 3, 1 }, { 4, 4 }, { 5, 5 } }; for (int k = 0; k < 6; k++) { char t[16]; snprintf(t, sizeof t, "lang=%d\n", kept[k][0]); put(t); boot(); CHECK(dm_custom_lang_explicit() == kept[k][1] && dm_custom_get("lang") == kept[k][1]); }
+      put("lang=6\n"); boot(); CHECK(dm_custom_lang_explicit() == -1);
+      static const int row[] = { 0, 1, 2, 4, 5, 0 }; put("lang=0\n"); boot(); for (int k = 0; k < 6; k++) { CHECK(now(K_LANG) == row[k]); change(K_LANG, step_to(K_LANG, 1)); } press("CancelChanges");
+      static const int g[][2] = { { DM_LG_ZH, 0 }, { DM_LG_EN, 1 }, { DM_LG_ES, 2 }, { DM_LG_MX, 2 }, { DM_LG_KO, 4 }, { DM_LG_PT, 5 } }; put("cam=0\n"); boot(); for (int k = 0; k < 6; k++) { group = g[k][0]; CHECK(lang_running() == g[k][1] && valid(K_LANG, lang_running())); } group = DM_LG_EN;
+      put("free_tp=1\n"); boot(); }
 
     // Turning the mercenary's potions off sticks from now on
     change(K("merc_pot"), 0); press("AcceptChanges"); CHECK(has("merc_pot_v2=0")); boot(); CHECK(!dm_custom_get("merc_pot"));
