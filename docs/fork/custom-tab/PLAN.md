@@ -50,7 +50,7 @@ The port removed the original's hover descriptions because touch has no hover an
 
 ## Checked, and still to check
 
-Done on the Mac: `scripts/check.sh`; every new switch on and off in a running game; the page in English, Russian, Spanish and Korean. Chinese and Portuguese were measured but not looked at.
+Done on the Mac: `scripts/check.sh`; every new switch on and off in a running game; the page in all six languages.
 
 To do on the Thor and the Duo:
 
