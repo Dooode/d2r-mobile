@@ -6,9 +6,9 @@
 
 **State, 2026-12-31:** step 1 of the [order](#order) is built on branch `android/round-2`, on top of 8c27643: the loading screen with the drawn gate, map motion, Lights out, and rows 1 to 4 and 6 to 8 of the ranked list. Same import pack. All checks pass; the real game ran with it in the Android emulator, on one and two screens, from the first copy to a tap on the map. What came out differently is [below](#what-was-built).
 
-Step 2 is built too: the sharp pictures, the game's own gate and the original intro, in one new pack (`ef00e725`, commit e5d0f07), and on top of the sharp pictures a new [item size with larger numbers](#item-size-and-numbers) (branch `android/item-size`, 8ad32f3), which needs no other pack. All of it comes together on the branch `android/combined`; that merge was under way when this was written.
+Step 2 is built too: the sharp pictures, the game's own gate and the original intro, in one new pack (`ef00e725`, commit e5d0f07), and on top of the sharp pictures a new [item size with larger numbers](#item-size-and-numbers) (branch `android/item-size`, 8ad32f3), which needs no other pack. All of it is together on the branch `android/combined`, 24c94c3.
 
-**Nothing of round 2 has been on a handheld yet.** The parts of the test are in `docs/fork/TEST-SESSION.md` of those branches.
+**On the Duo everything of round 2 works** ([test of 2026-12-31](../perf/2026-12-31-duo.md)). The second screen costs 0.49 ms of GPU time there, more than the 0.3 ms allowed below; one run, to be repeated. **Not on the Thor yet.** The parts of the test are in `docs/fork/TEST-SESSION.md` of those branches.
 
 Drafts: [loading-v1.html](../drafts/loading-v1.html), [companion-v3.html](../drafts/companion-v3.html) and, for item size and skills, [companion-v4.html](../drafts/companion-v4.html). The owner chose on 2026-12-31: B, Lights out, as the look outside a game; sharp pictures with larger numbers; no skills on the second screen. Before this: [companion.md](companion.md), [launch-screens.md](launch-screens.md).
 
@@ -183,7 +183,7 @@ New texts go into `dm/i18n/android_text.tsv`, which needs no new pack.
 - On the computer: the spring (time to open and close, turned round in the middle, late pictures), which potion glows, time left, network output equal on the Mac and in the emulator, byte for byte.
 - On the Thor, with `scripts/cool.sh`: tap 20 times while fighting, no black picture (film the lower screen); drag slowly; drink while the map moves; reach low life; first start, start without space, start with a slow SD card.
 - `perf-bench` with the map moving, the large map, and the second screen off. **Pass:** as in [companion.md](companion.md#tests): no more late frames, under 0.3 ms more GPU time, nothing when off.
-- The Duo: the size of its second screen is still unknown, and the drafts show only the Thor's.
+- The Duo's second screen has 1280×960. The layout fits there, although the drafts show only the Thor's.
 
 The drafts were tested in Chrome: opening reaches 98% after 0.37 to 0.38 seconds, closing after 0.31 to 0.33; turning round, dragging and drinking work; both drafts work without art. That says nothing about the Thor.
 

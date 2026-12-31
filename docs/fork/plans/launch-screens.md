@@ -26,7 +26,7 @@ Branch `android/launch-screens`. All tests pass, and every page was looked at in
 **First test on a device,** about 20 minutes. Use D2R Dev. The first step saves what is there.
 
 1. Open the app. Customize, Export. The row names the ZIP.
-2. Where are the controls? Done on the Thor, open on the Duo. If a two-screen device shows everything on one screen, `adb logcat -s dm-launch` names each display and why it wasn't used.
+2. Where are the controls? Done on the Thor and the Duo. If a two-screen device shows everything on one screen, `adb logcat -s dm-launch` names each display and why it wasn't used.
 3. Move with the direction pad, then the left stick. A selects, B goes back, + starts. Touch something: the frame disappears. Press a direction: it returns.
 4. Play. No white flash, the characters are there, the built files aren't copied again.
 5. Home, then the icon: the running game returns. The same from a widget.
@@ -71,7 +71,7 @@ Each check has its own line and says what to do when it fails. Building on a com
 
 - **One screen:** the controls lie over the logo.
 - **Two screens:** logo, and while building the opening gate, on the top screen. Everything to read or press is on the bottom screen.
-- Landscape only (`sensorLandscape`). The draft has the real sizes of the Thor. The Duo's second screen is assumed to be 1920×1080 until we read it.
+- Landscape only (`sensorLandscape`). The draft has the real sizes of the Thor. The Duo's second screen has 1280×960.
 - **A TV on HDMI is a second display too.** The controls must not move there, so only the handheld's own second screen counts. Android can draw only on displays with `FLAG_PRESENTATION`, and stock Android sets that flag for plugged-in displays, not for built-in ones. So a lower screen may call itself external. The app decides by shape first: the Thor's 1240×1080 is nearly square, no TV is. Read on 2026-12-30: display 4, "Screen-2", built-in, with `FLAG_PRESENTATION`, 60 and 120 Hz. **The Duo's, if it is 1920×1080 as we assume, has the shape of a TV** and counts only if Android calls it built-in. If it doesn't, the Duo shows one screen until we have read its values.
 - Text on the lower screens is larger than on the main screen: the Thor's has about 420 pixels per inch.
 

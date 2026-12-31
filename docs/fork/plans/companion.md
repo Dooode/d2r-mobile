@@ -21,7 +21,7 @@ Draft, approved 2026-12-30: [companion-v2.html](../drafts/companion-v2.html). Th
 | Game 1.0.35 | the places were compared instruction by instruction; not run |
 | Belt, ammunition, town portal | the numbers were checked in the running game on the Mac: drinking, a bow and javelins and throwing knives down to zero, the next quiver from the bag, weapon sets, tome and scroll. Taps, both layouts, 1920×1080 and all languages in the emulator |
 | Tap on the map to fill the screen | works in the emulator; the size change also in the running game on the Mac, over 20 times |
-| Speed, heat, and the real second screens of the Thor and the Duo | open |
+| Speed, heat, and the real second screen | measured on the Duo ([figures](../perf/2026-12-31-duo.md)): works, 0.49 ms more GPU time. Thor open |
 | The switch in the Custom tab | works in the running game on the Mac, texts seen in all five languages. In the emulator it opens and closes the window at once, also when switched quickly; the row is only there with a second screen |
 | The game's own pictures | in both packs, for all 27 items the belt can hold, the tome and six kinds of ammunition; seen in the emulator at the Thor's size |
 | Heading arrow of the over-the-shoulder camera | not started |
@@ -88,7 +88,7 @@ While a panel covers the map, the companion keeps the last good picture. The hea
 4. ~~Tap to fill.~~ Built, device test open.
 5. ~~One pack change: icons, the Custom tab row, texts.~~ Built for both game versions, device test open.
 6. **Measure** with `perf-bench`, companion on and off.
-7. **The Duo.**
+7. ~~The Duo.~~ Tested 2026-12-31.
 
 Custom tab row, User Interface: "Second Screen", "Shows the map, belt, and town portal on the second screen." Hidden on devices with one screen. On by default: it shows what the game shows.
 
@@ -97,7 +97,7 @@ Custom tab row, User Interface: "Second Screen", "Shows the map, belt, and town 
 - The second screen costs power and GPU time on a device we are trying to make faster. Off must cost nothing.
 - Peanuts Native saw black windows after coming back from Home until something was drawn again: send the last picture again.
 - Whether the interface picture is still intact at the moment of the copy.
-- The Duo's second screen (size, how Android lists it) has not been read yet: `adb shell dumpsys display`.
+- The Duo's second screen has 1280×960 and is found without extra work.
 
 ## Tests
 
