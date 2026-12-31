@@ -2,7 +2,9 @@
 
 **Wanted** (owner, 2026-12-31): a designed loading screen, sharp item pictures, a map that moves instead of jumping, a darker second screen outside a game, and a list of what else the second screen could do.
 
-**Verdict:** all of it is possible. Most needs no new import pack. The sharp pictures and the game's own gate do. Nothing here is built.
+**Verdict:** all of it is possible. Most needs no new import pack. The sharp pictures and the game's own gate do.
+
+**State, 2026-12-31:** step 1 of the [order](#order) is built on branch `android/round-2`, on top of 8c27643: the loading screen with the drawn gate, map motion, Lights out, and rows 1 to 4 and 6 to 8 of the ranked list. Same import pack. All checks pass; the real game ran with it in the Android emulator, on one and two screens, from the first copy to a tap on the map. **Not on a handheld yet:** parts 10 to 13 of the [test session](../TEST-SESSION.md) in that branch. What came out differently is [below](#what-was-built).
 
 Drafts: [loading-v1.html](../drafts/loading-v1.html) and [companion-v3.html](../drafts/companion-v3.html). The owner chose the look outside a game on 2026-12-31: B, Lights out. Before this: [companion.md](companion.md), [launch-screens.md](launch-screens.md).
 
@@ -130,6 +132,16 @@ Start from the newest state of the combined branch `android/next` (8c27643 on 20
 
 New texts go into `dm/i18n/android_text.tsv`, which needs no new pack.
 
+## What was built
+
+- **The game's first picture is known exactly,** no measuring of dark pixels. The game shows black with a small logo until its panel `MainMenuLoadingPanel` closes; the menu stands in the next picture. On the Mac the light came with the menu's first picture. A start took 11 s there, and about 3 to 11 s in old logs of the Thor.
+- **If that message never comes,** the loading screen leaves a minute after the first black picture.
+- **Copying counts files, too.** A pack has about 7,000 files, most of them tiny; by size alone the bar stood at 97% for a long time.
+- **The map's picture does change its size,** other than planned in section 3: a full-size picture all the time would cost the device power for nothing. The view keeps its size and Android moves and scales it, so nothing goes black, and a sharp picture follows. In the running game on a Mac it came after at most 56 ms.
+- **The map shows no area name** at the top right, so nothing is cut off on the Thor's narrower screen.
+- **The library is loaded only when the gate is on the screen.** Loading keeps the app busy, and the player saw about two seconds of black in the emulator before.
+- An error page after the game had already been on screen closed itself at once. Found in the emulator, fixed.
+
 ## Tests
 
 - On the computer: the spring (time to open and close, turned round in the middle, late pictures), which potion glows, time left, network output equal on the Mac and in the emulator, byte for byte.
@@ -145,6 +157,6 @@ Decided: **B, Lights out** (2026-12-31).
 
 | Question | Recommendation |
 |---|---|
-| Numbers on the whole-screen map? | yes |
+| Numbers on the whole-screen map? | yes, built that way |
 | Sharpen the pictures with the network? | yes |
 | Look at the inventory on the second screen? | yes, after the first test build |
