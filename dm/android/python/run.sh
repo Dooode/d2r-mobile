@@ -8,6 +8,7 @@ H=$(cd "$(dirname "$0")" && pwd) || exit 1
 W=${DM_APP_WORK:-$H/work}
 export DM_ROOT="$W" TMPDIR="$W/tmp" HOME="$W" DM_PY_HOME="$H/python" J="${3:-4}" OPENBLAS_NUM_THREADS=1
 for l in "$H"/python/libdeswizzle.*; do export DM_DESWIZZLE_LIB="$l"; done
+for l in "$H"/python/libsharpen.*; do export DM_SHARPEN_LIB="$l"; done
 rm -rf "${W:?}/tmp"; mkdir -p "$TMPDIR" || exit 1
 # Not on the fastest core: alone at full speed, it took the Thor from 56 to 77 C in 11 seconds. The others stay near 60 C
 C=/sys/devices/system/cpu; top=0 mask=0 n=0

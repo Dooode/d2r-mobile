@@ -31,7 +31,13 @@ Before: battery over 50%. Use D2R Dev. **Export the saves there first:** Customi
 | 12 | **Low life, death, level** | let monsters hit; drink; die once in the D2R Dev game; gain experience | 4 min | the right potion glows and stops after drinking, the slots go dark and come back, the line grows |
 | 13 | **Dark look and tick** | main menu, enter and leave a game, the Act 2 film; Vibration Strength Off, then Light | 3 min | nothing jumps, black during the film, one tick for each touch, none with Off. Are 54-pixel numbers large enough at arm's length? |
 
-Not in the app yet: choosing a driver. Part 1 can be left out with a pack from the computer; its code has to begin with `e635d4bf`.
+**In a third app, `android/sharp-pictures`.** It needs new game files, so do part 1 with it, or copy a pack from the computer whose code begins with `1c548fb2`:
+
+| # | What | How | Time | Passes when |
+|---|---|---|---|---|
+| 14 | **Sharp item pictures** | part 1 with this app; then look at belt, arrows and town portal in camp | 8 min | the build takes at most a minute longer than before and gets no hotter; the bottles have clean edges at arm's length |
+
+Not in the app yet: choosing a driver. For the apps of parts 1 to 13, part 1 can be left out with a pack from the computer; its code has to begin with `e635d4bf`.
 
 ## AYN Thor Max, about 30 minutes
 

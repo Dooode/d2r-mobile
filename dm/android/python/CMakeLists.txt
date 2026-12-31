@@ -68,6 +68,10 @@ add_library(deswizzle SHARED ${DM}/gfx/tex/nvn_deswizzle.c ${DM}/gfx/nvn/nvn_tex
 target_include_directories(deswizzle PRIVATE ${DM}/gfx/nvn ${DM}/gfx/tex)
 set_target_properties(deswizzle PROPERTIES C_VISIBILITY_PRESET default)
 
+# The network for the item pictures (DM_SHARPEN_LIB). Without fused multiply-add, or the handheld's pictures differ from a computer's
+add_library(sharpen SHARED ${DM}/android/tools/sharpen/sharpen.c)
+target_compile_options(sharpen PRIVATE -ffp-contract=off)
+
 if(NOT APPLE)
   add_executable(python3 launcher.c)
   target_include_directories(python3 PRIVATE ${PY_INCLUDE})

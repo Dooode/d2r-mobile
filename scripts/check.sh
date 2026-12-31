@@ -62,6 +62,7 @@ run log_trim c $A/tests/test_log_trim.c log_trim
 run audio_reopen c $A/tests/test_audio_reopen.c audio_reopen -w -I$A/tests/fake_aaudio -Idm/host -lpthread
 run pin_policy c $A/tests/pin_policy_test.c pin_policy
 run touch_assets python3 $A/tests/test_touch_assets.py
+if python3 -c 'import numpy, PIL' 2> /dev/null; then run sharpen python3 $A/tests/test_sharpen.py; else skip "sharpen" "no numpy or Pillow"; fi
 run touch_snapshot touch_snapshot
 run shader_runner python3 $A/tests/test_dmsh_run.py
 for t in cam writeback_skip adreno_policy memo_table; do run "$t" cpp "${t}_test"; done
