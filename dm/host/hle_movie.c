@@ -309,7 +309,9 @@ HLE_FORCE("_ZN5movie6Buffer18SetDataAndCapacityEPvm", "过场空播：Buffer 设
 #else
 /* VP8 -> NV12 through the original movie:: reader and vtables: on Android (movie_android.c), and optionally on macOS (FFmpeg).
    Based on main 3.3.94012: setup 0x8996d0, decode thread 0x899270,
-   frame fetch 0x89a4b0. Audio, subtitles, clock, skip, and loops stay in the guest. */
+   frame fetch 0x89a4b0. Audio, subtitles, clock, skip, and loops stay in the guest.
+   The game reads, decodes and seeks on its decode thread only. That happens outside movie_lock: its main thread asks for pictures every tick and
+   must not wait for the decoder. */
 #include "hle.h"
 #include "dm_movie_decode.h"
 #include <errno.h>
@@ -347,7 +349,8 @@ static void movie_show(mvreal *m, int on) {   /* with movie_lock held */
     if (on != m->showing) { m->showing = on; movie_films += on ? 1 : -1; }
 }
 /* A video is never a reason to end the game. One that can't be read or decoded is over at once, by the same way as at its real end:
-   the reader reports the end of the file. The game goes on after it, as it did when every video was skipped. */
+   the reader reports the end of the file. The end carries the time of the last picture, because the game shows that picture until the time of the
+   end has come. The game goes on after it, as it did when every video was skipped. */
 static void movie_give_up(mvreal *m, const char *what, int r) {
     if (!m->skip) LOG("Movie: %s (%d), the rest of this video is skipped", what, r);
     m->skip = 1;
@@ -364,17 +367,21 @@ static void movie_wake_input(mvreal *m) {
     if (m->started && !m->eos && movie_free_slot(m) >= 0) movie_signal(m->in);
 }
 static int movie_enqueue(void *opaque, const uint8_t *data, size_t count, int64_t pts) {
-    mvreal *m = opaque; int i = movie_free_slot(m);
-    if (i < 0) return -ENOBUFS;
-    mvframe *f = &m->frames[i];
+    mvreal *m = opaque; int r = 0;
+    pthread_mutex_lock(&movie_lock);
+    int i = movie_free_slot(m);
+    mvframe *f = i < 0 ? NULL : &m->frames[i];
+    if (!f) { pthread_mutex_unlock(&movie_lock); return count ? 0 : -ENOBUFS; }   /* two pictures at once after a late one: one is dropped */
     if (f->size < count) {
         uint8_t *p = realloc(f->data, count);
-        if (!p) return -ENOMEM;
-        f->data = p; f->size = count;
+        if (!p) r = -ENOMEM; else { f->data = p; f->size = count; }
     }
-    if (count) memcpy(f->data, data, count);
-    f->pts = pts; f->flags = count ? 0 : 4; f->order = m->sequence++; f->state = 1;
-    return 0;
+    if (!r) {
+        if (count) memcpy(f->data, data, count); else m->eos = 1;
+        f->pts = pts; f->flags = count ? 0 : 4; f->order = m->sequence++; f->state = 1;
+    }
+    pthread_mutex_unlock(&movie_lock);
+    return r;
 }
 static void movie_release(void *self) {
     mvreal *m = movie(self); if (!m) return;
@@ -411,8 +418,11 @@ static int movie_source(void *self, void **reader, const char *path) {
     void **vt = *(void ***)reader;
     char error[160] = "file not found";
     static int off = -1; if (off < 0) { const char *e = getenv("DM_MOVIE_SKIP"); off = e && e[0] == '1'; }   /* DM_MOVIE_SKIP=1: skip every video */
-    if (!off && ((uint32_t (*)(void *, const char *, void **))vt[2])(reader, path, &m->handle) & 1)
-        m->decode = dm_movie_decode_open(movie_read, m, &m->info, error, sizeof error);
+    if (!off) {
+        if (((uint32_t (*)(void *, const char *, void **))vt[2])(reader, path, &m->handle) & 1)
+            m->decode = dm_movie_decode_open(movie_read, m, &m->info, error, sizeof error);
+        else m->handle = NULL;   /* nothing to close */
+    }
     if (!m->decode) {
         LOG("Movie: %s is skipped: %s", path, off ? "DM_MOVIE_SKIP" : error);
         m->skip = 1; m->info = (dm_movie_info){1280, 720, 100000};
@@ -436,24 +446,21 @@ static int movie_track(void *self, int index, void **out) {
 static int movie_select(void *self, int index) { (void)self; return index ? ST_TRY_AGAIN : ST_OK; }
 static int movie_seek(void *self, int64_t pts) {
     mvreal *m = movie(self);
-    pthread_mutex_lock(&movie_lock);
     int r = m->skip ? 0 : dm_movie_decode_seek(m->decode, pts);
     if (r < 0) movie_give_up(m, "seek failed", r);
-    m->eos = 0; m->pts = pts;
-    movie_wake_input(m);
-    pthread_mutex_unlock(&movie_lock);
+    m->pts = pts;
+    pthread_mutex_lock(&movie_lock); m->eos = 0; movie_wake_input(m); pthread_mutex_unlock(&movie_lock);
     return ST_OK;
 }
 static int movie_read_packet(void *self, mvbuf *buf) {
     mvreal *m = movie(self); const uint8_t *data = NULL; int size = 0;
     if (m->skip) usleep(100000);   /* a repeating video starts again at once: not faster than this */
-    pthread_mutex_lock(&movie_lock);
     int r = m->skip ? 0 : dm_movie_decode_read(m->decode, &data, &size, &m->pts);
-    if (r < 0) { movie_give_up(m, "WebM read failed", r); r = 0; data = NULL; size = 0; }
-    if (!r) m->pts = m->info.duration_us;
+    if (r < 0) movie_give_up(m, "WebM read failed", r);
+    else if (!r && !m->skip && m->pts < m->info.duration_us - 2000000) movie_give_up(m, "the file ends too early, at second", (int)(m->pts / 1000000));
+    if (r <= 0) { data = NULL; size = 0; if (!m->skip) m->pts = m->info.duration_us; }
     buf->data = (void *)data; buf->cap = (uint64_t)size; buf->off = 0; buf->size = size;
-    pthread_mutex_unlock(&movie_lock);
-    return r ? ST_OK : ST_EOS;
+    return r > 0 ? ST_OK : ST_EOS;
 }
 static int movie_advance(void *self) { (void)self; return ST_OK; }
 static int movie_time(void *self, int64_t *pts) { *pts = movie(self)->pts; return ST_OK; }
@@ -487,15 +494,13 @@ static int movie_input(void *self, int index, mvbuf *buf) {
 static int movie_send(void *self, int index, int off, int size, int64_t pts, unsigned flags) {
     (void)index; (void)off; (void)pts;
     mvreal *m = movie(self);
-    pthread_mutex_lock(&movie_lock);
-    if (!m->started) { pthread_mutex_unlock(&movie_lock); return ST_TRY_AGAIN; }
+    pthread_mutex_lock(&movie_lock); int started = m->started; pthread_mutex_unlock(&movie_lock);
+    if (!started) return ST_TRY_AGAIN;
     /* Loop restart submits an empty EOS buffer without flag 4. */
     int r = !m->skip && (size || (flags & 4)) ? dm_movie_decode_send(m->decode, !!(flags & 4), movie_enqueue, m) : 0;
     if (r < 0) movie_give_up(m, "VP8 decode failed", r);
-    /* The game only sends while a frame is free, so the end always finds one, unless the decoder has just filled the last. */
-    if (flags & 4) { m->eos = 1; r = movie_enqueue(m, NULL, 0, m->info.duration_us); if (r < 0) die("Movie: no room for the end (%d)", r); }
-    movie_signal(m->out); movie_wake_input(m);
-    pthread_mutex_unlock(&movie_lock);
+    if (flags & 4) movie_enqueue(m, NULL, 0, m->pts);   /* no free slot: eos stays 0, and the next picture taken asks for the end again */
+    pthread_mutex_lock(&movie_lock); movie_signal(m->out); movie_wake_input(m); pthread_mutex_unlock(&movie_lock);
     return ST_OK;
 }
 static int movie_output_index(void *self, int *index, int64_t *pts, unsigned *flags, int *remaining) {

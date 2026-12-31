@@ -16,7 +16,7 @@ struct dm_movie_decode {
     dm_webm file;
     AMediaCodec *codec;
     struct plane { int64_t at, across, down; } plane[3];   // Y, U and V in the decoder's pictures: first byte, step to the next one, step to the next row
-    int known;
+    int known, late;                  // late: pictures in a row that didn't come in time
     uint8_t *nv12; size_t bytes;
 };
 
@@ -125,7 +125,7 @@ int dm_movie_decode_send(dm_movie_decode *d, int eos, dm_movie_frame deliver, vo
     if (AMediaCodec_queueInputBuffer(d->codec, (size_t)in, 0, d->file.size, (uint64_t)pts, 0) != AMEDIA_OK) return -3;
     for (;;) {
         AMediaCodecBufferInfo b; ssize_t i = AMediaCodec_dequeueOutputBuffer(d->codec, &b, wait);
-        if (i == AMEDIACODEC_INFO_TRY_AGAIN_LATER) return 0;
+        if (i == AMEDIACODEC_INFO_TRY_AGAIN_LATER) return wait && ++d->late > 3 ? -6 : 0;   // a busy device may be late once; after two seconds nothing comes any more
         if (i == AMEDIACODEC_INFO_OUTPUT_FORMAT_CHANGED) { layout(d); continue; }
         if (i == AMEDIACODEC_INFO_OUTPUT_BUFFERS_CHANGED) continue;
         if (i < 0) return -4;
@@ -136,7 +136,7 @@ int dm_movie_decode_send(dm_movie_decode *d, int eos, dm_movie_frame deliver, vo
         if (!ok) return -5;
         int r = deliver(opaque, d->nv12, d->bytes, b.presentationTimeUs);
         if (r < 0) return r;
-        if (b.presentationTimeUs >= pts) wait = 0;
+        if (b.presentationTimeUs >= pts) wait = d->late = 0;
     }
 }
 
