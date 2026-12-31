@@ -6,7 +6,7 @@ The assistant runs the commands, the owner walks the character and plays. `bench
 
 ## The new app, about 50 minutes
 
-On the Thor first, then the same on the Duo. Stop anywhere. **Thor, 2026-12-31:** parts 2, 4 and most of 8 passed ([figures](perf/2026-12-31-thor-play.md)). Open there: 1, 3, 5, 6, 7, and in 8 lips against voice.
+On the Thor first, then the same on the Duo. Stop anywhere. **Thor, 2026-12-31:** parts 2, 4 and 8 passed ([figures](perf/2026-12-31-thor-play.md)). Open there: 1, 3, 5, 6, 7, and a real change of act.
 
 Before: battery over 50%. Use D2R Dev. **Export the saves there first:** Customize, Export.
 

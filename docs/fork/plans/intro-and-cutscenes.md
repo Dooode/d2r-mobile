@@ -25,7 +25,7 @@ DM_DBG_FE_SEND=10:MoviePlayerMessage:Play:data/hd/global/video/act2/act02start.w
 
 Open:
 
-- **On a device:** a real change of act (does the camp's music stop?), and lips against voice. Sound, subtitles and skipping work on the Thor, and the sound doesn't drift ([figures](../perf/2026-12-31-thor-play.md)).
+- **On a device:** a real change of act (does the camp's music stop?). Sound, subtitles, lips and skipping are right on the Thor, and the sound doesn't drift ([figures](../perf/2026-12-31-thor-play.md)).
 - The Cinematics button in the main menu needs a pack built with `MOVIE_FFMPEG=1` (step 6). Until then the films only play where the story shows them. Before that: our code presses X every 0.8 s while the window is open over the main menu, because it takes the character list for closed.
 - The decoder's pictures are copied once on the processor. If a film stutters or heats, look there first.
 
