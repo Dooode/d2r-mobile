@@ -137,7 +137,9 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
     // A TV on HDMI is a second display too, and the controls must not move there. Android calls a lower screen by different names and types, so its shape
     // decides first: a handheld's lower screen is nearly square, a TV never is. Android draws only on displays with FLAG_PRESENTATION.
     // AYN devices also have a display without a panel, "HiddenDisplay", and one that copies the main screen's name (seen in Azahar's code)
-    private Display lowerDisplay() {
+    private Display lowerDisplay() { return lowerDisplay(displays); }
+    static Display lowerDisplay(DisplayManager displays) {
+        if (displays == null) return null;
         Display found = null; int best = 0; String own = displays.getDisplay(Display.DEFAULT_DISPLAY).getName();
         for (Display d : displays.getDisplays()) {
             if (d.getDisplayId() == Display.DEFAULT_DISPLAY) continue;
@@ -169,6 +171,7 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
     private void paint() {
         boolean two = lower != null; FrameLayout host = two ? lower.host : controls; float w = host.getWidth(), h = host.getHeight();
         logo.setAbove(!two); logo.setVisibility(page == START || two && page != BUILD ? View.VISIBLE : View.INVISIBLE);
+        if (page == BUILD) gate.setPictures(new File(getFilesDir(), "dm/" + LoadingScreen.ART));
         gate.setAbove(!two); gate.setVisibility(page == BUILD ? View.VISIBLE : View.INVISIBLE);
         if (PackService.active()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (two) { controls.removeAllViews(); controls.setBackground(null); }
@@ -257,7 +260,7 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
         if (!playable() || playing) return;
         openGame();
     }
-    private void openGame() { playing = true; startActivity(new Intent(this, DmActivity.class)); overridePendingTransition(0, 0); }
+    private void openGame() { playing = true; startActivity(new Intent(this, DmActivity.class)); overridePendingTransition(R.anim.launch_in, R.anim.launch_hold); }
     void guide() { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(GUIDE))); } catch (ActivityNotFoundException e) { tell(R.string.dmLaunchGuide, GUIDE); } }
 
     // ---- Choosing a folder ----

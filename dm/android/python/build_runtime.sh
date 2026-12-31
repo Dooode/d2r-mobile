@@ -1,8 +1,8 @@
 #!/bin/bash
 # Builds the Python runtime for the pack build on a handheld, on a Mac with an Apple chip:
 #   build_runtime.sh <android|mac> <output folder>
-# Result: python3 with its library and modules, Pillow, numpy, lz4, capstone and the texture library. Start the build with it like this:
-#   DM_DESWIZZLE_LIB=<folder>/libdeswizzle.so <folder>/python3 dm/tools/d2rm_android.py --native <folder of build_xlate.sh> <game> <output>
+# Result: python3 with its library and modules, Pillow, numpy, lz4, capstone, the texture library and the network for the item pictures. Start the build with it like this:
+#   DM_DESWIZZLE_LIB=<folder>/libdeswizzle.so DM_SHARPEN_LIB=<folder>/libsharpen.so <folder>/python3 dm/tools/d2rm_android.py --native <folder of build_xlate.sh> <game> <output>
 # "mac" makes the same packages from the same sources for the Python 3.14 of this Mac, to compare their files with a pack without a handheld.
 # Python itself comes ready from python.org and numpy from its authors. The rest is compiled here with the NDK. Downloads are pinned by SHA-256 and kept
 # in $DM_ROOT/build/cache/pyrt; nothing is installed. The idea and launcher.c are from D2R-Rakanishu 1.1.0 (MIT, N1v0k), whose script needs Linux.
@@ -58,7 +58,7 @@ T=$OUT.part; rm -rf "${OUT:?}.part"; mkdir -p "$T/licenses"; cp -R "$W/site-pack
 rsync -a --include '*/' --include '*.py' --exclude '*' "$S/pillow/src/PIL" "$S/lz4/lz4" "$S/capstone/capstone" "$Q/"
 for p in pillow lz4 capstone; do d=$Q/$p-$(sed -n 's/^Version: //p' "$S/$p/PKG-INFO" | head -1).dist-info; mkdir "$d"; cp "$S/$p/PKG-INFO" "$d/METADATA"; done
 rsync -a --exclude tests --exclude '*.pyi' --exclude '*_tests.*.so' --exclude /numpy/_core/include --exclude /numpy/_core/lib --exclude /numpy/f2py --exclude /bin "$S/numpy-$KIND/" "$Q/"
-cp "$W/libdeswizzle.$LIB" "$T/"
+cp "$W/libdeswizzle.$LIB" "$W/libsharpen.$LIB" "$T/"
 if [ "$KIND" = android ]; then
   mkdir "$T/lib"; cp "$P/lib/libpython3.14.so" "$W/python3" "$T/"
   # Without what the pack build doesn't use: tests, windows, installers, encryption, databases

@@ -63,6 +63,7 @@ run audio_reopen c $A/tests/test_audio_reopen.c audio_reopen -w -I$A/tests/fake_
 run pin_policy c $A/tests/pin_policy_test.c pin_policy
 run vk_driver c $A/tests/test_vk_driver.c vk_driver -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=all
 run touch_assets python3 $A/tests/test_touch_assets.py
+if python3 -c 'import numpy, PIL' 2> /dev/null; then run sharpen python3 $A/tests/test_sharpen.py; else skip "sharpen" "no numpy or Pillow"; fi
 run touch_snapshot touch_snapshot
 run shader_runner python3 $A/tests/test_dmsh_run.py
 for t in cam writeback_skip adreno_policy memo_table; do run "$t" cpp "${t}_test"; done
@@ -72,6 +73,7 @@ run pace c dm/gfx/tests/t_pace.c pace
 run adaptive_pace c dm/gfx/tests/t_adaptive_pace.c adaptive_pace
 run companion_mark c dm/gfx/tests/t_companion_mark.c companion_mark
 run companion_row c dm/host/tests/t_companion_row.c companion_row
+run front c dm/host/tests/t_front.c front
 run depth24_float c $T/depth24_float_test.c depth24 $V/xbg_depth.c -I"$V" -I dm/gfx/nvn/include
 run pool_flags_registry c $T/pool_flags_registry_test.c poolflags -I"$V" -I dm/gfx/nvn/include
 if [ -n "$VK" ]; then
@@ -92,6 +94,8 @@ if [ -x "${JAVA_HOME:-/nonexistent}/bin/javac" ]; then
   run java_drivers java_test DriversTest $J/Drivers.java $J/DriverZip.java $J/DriverElf.java $J/PackParts.java $A/tests/DriverZipTest.java $A/tests/DriverElfTest.java
   run java_game_lock java_test GameLockTest $J/GameLock.java
   run java_pad_nav java_test PadNavTest $J/PadNav.java $J/MenuFocus.java
+  run java_map_motion java_test MapMotionTest $J/MapMotion.java
+  run java_load_rules java_test LoadRulesTest $J/LoadRules.java
   run java_menu_focus java_test MenuFocusTest $J/MenuFocus.java $J/PadNav.java
   run java_share_log java_test ShareLogTest $J/ShareLog.java
   run java_save_summary java_test SaveSummaryReaderTest $J/widget/SaveSummaryReader.java

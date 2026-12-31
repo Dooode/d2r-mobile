@@ -78,6 +78,22 @@ int main(void) {
         memset(&m, 0, sizeof m); dm_row_step(&m, a, 2); dm_row_step(&m, a + 1, 1); CHECK(m.shown.ammo_n == 0);
         for (int k = 0; k < 100; k++) dm_row_step(&m, &sword, 1);
         CHECK(m.shown.ammo == DM_AMMO_JAVELINS && m.shown.ammo_n == 0); }
+
+    // Low life and mana: the column that helps
+    {   const dm_row_item i[] = { belt(MP5, 0), belt(RVL, 1), belt(HP5, 2), belt(HP4, 3) }; int life = 0, mana = 0;
+        dm_row_body b = { 1, 0, 100, 100, 50, 50, 42, 630 };
+#define BODY(h, m) (b.hp = (h), b.mp = (m), r = dm_row_read(i, 4), dm_row_add_body(&r, &b, &life, &mana))
+        BODY(100, 50); CHECK(!r.life && !r.mana && !r.dead && r.level == 42 && r.exp == 630);
+        BODY(35, 10); CHECK(!r.life && !r.mana);                    // exactly at the limit: not yet
+        BODY(34, 9); CHECK(r.life == 3 && r.mana == 1);             // the first healing potion, not the rejuvenation potion before it
+        BODY(44, 14); CHECK(r.life == 3 && r.mana == 1);            // a little better: stays, so that it doesn't flicker
+        BODY(45, 15); CHECK(!r.life && !r.mana); BODY(40, 12); CHECK(!r.life && !r.mana);
+        BODY(20, 0); CHECK(r.life == 3 && r.mana == 1);             // no mana at all
+        r = dm_row_read(i, 2); dm_row_add_body(&r, &b, &life, &mana); CHECK(r.life == 2);   // only a rejuvenation potion left
+        r = dm_row_read(i, 1); dm_row_add_body(&r, &b, &life, &mana); CHECK(!r.life && r.mana == 1);   // nothing that heals
+        b.dead = 1; BODY(0, 0); CHECK(!r.life && !r.mana && r.dead);
+        b.dead = 0; BODY(40, 12); CHECK(!r.life && !r.mana);        // alive again, and not low by the first limit
+        b.valid = 0; BODY(1, 1); CHECK(!r.life && !r.mana && !r.dead && !r.level); }
     printf(bad ? "companion row: %d failed\n" : "companion row: ok\n", bad);
     return bad != 0;
 }

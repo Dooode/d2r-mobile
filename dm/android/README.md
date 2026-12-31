@@ -18,6 +18,10 @@ player" below.
   machine; `text_input_jni.c` bridges synchronous guest prompts to Android dialogs.
 - `vulkan_present.*`: Android window ownership, swapchain, and presentation.
 - `companion_android.c`, `CompanionPresentation.java`: the live map on a second screen, switched by "Second Screen" in the Custom tab. `CompanionRow.java`: belt, ammunition and town portal under it.
+  `MapMotion.java`, `MapCover.java`: growing and shrinking the map, and the frame over it. `LightsOut.java`: the dark look outside a game.
+- `LoadingScreen.java`, `GateView.java`, `LoadRules.java`: the gate over the game's surface while files are copied and the game starts, and the pages for errors. The gate is the
+  game's own when the import pack has its pictures, else it is drawn. It leaves when
+  `../host/dm_front.h` says that the menu is there, at the latest a minute after the first black picture.
 - `../gfx/vulkan/`: NVN replay adapter and Vulkan engine.
 - `compat/`: Android implementations of the host's Apple platform interfaces.
 - `tools/`: source-list parsing, ELF assembly conversion, and localized resources.
@@ -110,7 +114,8 @@ it into the internal directories below.
 | App internal `files/dm/shaders/` | External `.xgs` bundles matching the game and Vulkan backend |
 | App internal `files/dm/overlay/` | Required CASC touch overlay, including `overlay.manifest`, generated from the matching source and the user's resources |
 | App internal `files/dm/overlay/touchart/`, `files/dm/overlay/hud_v4_ui/` | Skill atlases and their silver silhouettes, map icon, circle frame, bottom bar art, and the skill-button socket (the repository's `dm/ios/Sources/ControlArt/dm_mobile_socket.png`), staged by `stage_touch_assets.py`. The touch controls draw them the same way as iOS (`dm/ios/Sources/DmTouchControlArt.h`, `DmTouchOverlay.m`); the joystick is drawn in code |
-| App internal `files/dm/overlay/itemart/` | The game's own pictures of everything the belt holds, of ammunition and of the tome, one PNG for each item code, for the row on the second screen. Made by `tools/gen_item_pics.py` |
+| App internal `files/dm/overlay/itemart/` | The game's own pictures of everything the belt holds, of ammunition and of the tome, one PNG for each item code, four times as large as in the game (`tools/sharpen/`), for the row on the second screen. Made by `tools/gen_item_pics.py` |
+| App internal `files/dm/overlay/gateart/` | The ten pictures of the opening gate that the game shows while it loads an act, without their frame and twice as large, for the loading screen. Made by `tools/gen_gate_pics.py` |
 | App internal `files/dm/overlay_variants/` | Optional: a complete overlay per combination of the Custom switches that go through the overlay (now only "Item notes and old names"), each with its own `overlay.manifest`; at start the App layers the one matching the switches in front of `overlay/` |
 | Shared `Download/S2X/D2R Mobile/data/` | User's resource archives and `.build.config`; requires Android's all-files-access setting. When this directory does not exist but the earlier `Download/data/` does, the App keeps using `Download/data/` |
 | App internal `files/dm/derived.tsv`, `files/dm/pack_info.txt` | Data tables generated from game files (read at startup by the release APK without game content); the import pack's product code and creation time |
@@ -241,7 +246,8 @@ Copy only `dm_touch_native_art.c` into the existing `DM_GEN_DIR`. CMake requires
 
 ```
 python dm/android/tools/gen_item_pics.py <RomFS> <item-pictures>
-python dm/android/tools/stage_touch_assets.py --native-art <external-native-art>/TouchArt --hud <assets>/NativeHUD/v4/hud_v4_ui --items <item-pictures> --overlay <candidate-overlay>
+python dm/android/tools/gen_gate_pics.py <RomFS> <gate-pictures>
+python dm/android/tools/stage_touch_assets.py --native-art <external-native-art>/TouchArt --hud <assets>/NativeHUD/v4/hud_v4_ui --items <item-pictures> --gate <gate-pictures> --overlay <candidate-overlay>
 ```
 
 Import the complete finalized candidate overlay. Skill PNGs and HUD images stay in the external resource payload; do not add them to Git or APK assets. The renderer reads them from the validated imported `files/dm/overlay` directory. `DM_NATIVE_ART_DIR=<external-native-art>` lets the native-art capture test verify the external index and pixels. The five navigation buttons remain enabled until the complete replacement inventory flow passes device validation.

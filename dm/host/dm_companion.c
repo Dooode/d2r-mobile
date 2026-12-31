@@ -16,6 +16,7 @@
 #include "dm_companion.h"
 #include "dm_actions.h"
 #include "dm_custom.h"
+#include "dm_hud.h"
 #include "dm_uiscreen.h"
 #include "dm_companion_mark.h"
 #include "dm_port.h"
@@ -108,14 +109,20 @@ static void row_step(uint8_t *b, int log) {
     if (now < next) return;
     next = now + 100;
     const int n = dm_uiscreen_ingame() ? read_items(b, items, 256) : -1;
-    if (n < 0) memset(&m, 0, sizeof m); else dm_row_step(&m, items, n);
+    static int life_low, mana_low;
+    if (n < 0) { memset(&m, 0, sizeof m); life_low = mana_low = 0; }
+    else {
+        dm_hud_info h; dm_hud_get(&h);
+        const dm_row_body body = { h.valid, h.dead, h.hp, h.hp_max, h.mp, h.mp_max, h.level, h.exp_permille };
+        dm_row_step(&m, items, n); dm_row_add_body(&m.shown, &body, &life_low, &mana_low);
+    }
     if (pthread_mutex_trylock(&g_row_lock)) return;   // the game never waits for the front end; the next reading is 100 ms away
     const int free_tp = dm_custom_get("free_tp") != 0, changed = g_row_ok != (n >= 0) || g_row_free != free_tp || memcmp(&g_row, &m.shown, sizeof g_row);
     g_row = m.shown; g_row_ok = n >= 0; g_row_free = free_tp;
     pthread_mutex_unlock(&g_row_lock);
-    if (log && changed) { const dm_row *r = &m.shown; LOG("companion: row %s | belt %.4s x%d, %.4s x%d, %.4s x%d, %.4s x%d | ammunition %d: %d | portal %s%d%s", n >= 0 ? "on" : "off",
+    if (log && changed) { const dm_row *r = &m.shown; LOG("companion: row %s | belt %.4s x%d, %.4s x%d, %.4s x%d, %.4s x%d | ammunition %d: %d | portal %s%d%s | low: life %d, mana %d%s | level %d, %d/1000", n >= 0 ? "on" : "off",
         r->belt[0] ? (const char *)&r->belt[0] : "-", r->belt_n[0], r->belt[1] ? (const char *)&r->belt[1] : "-", r->belt_n[1], r->belt[2] ? (const char *)&r->belt[2] : "-", r->belt_n[2],
-        r->belt[3] ? (const char *)&r->belt[3] : "-", r->belt_n[3], r->ammo, r->ammo_n, r->tome ? "tome " : "", r->portals, free_tp ? ", free" : ""); }
+        r->belt[3] ? (const char *)&r->belt[3] : "-", r->belt_n[3], r->ammo, r->ammo_n, r->tome ? "tome " : "", r->portals, free_tp ? ", free" : "", r->life, r->mana, r->dead ? ", dead" : "", r->level, r->exp); }
 }
 int dm_companion_row(dm_row *out, int *free_tp) {
     pthread_mutex_lock(&g_row_lock); *out = g_row; *free_tp = g_row_free; const int ok = g_row_ok; pthread_mutex_unlock(&g_row_lock);

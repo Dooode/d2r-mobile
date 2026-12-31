@@ -12,12 +12,12 @@ import sys
 import zipfile
 
 PROGRAMS = {'shaders/dmsh_run': 'libdmsh_run.so', 'python/python3': 'libdmpython.so', 'python/libpython3.14.so': 'libpython3.14.so'}
-LICENSES = {'ryujinx': 'dm/third_party/ryujinx/LICENSE.txt', 'spirv-tools': 'dm/third_party/spirv-tools/LICENSE'}   # build_runtime.sh has added those of the Python part
+LICENSES = {'ryujinx': 'dm/third_party/ryujinx/LICENSE.txt', 'spirv-tools': 'dm/third_party/spirv-tools/LICENSE', 'real-esrgan': 'dm/android/tools/sharpen/LICENSE'}   # build_runtime.sh has added those of the Python part
 ROOT = Path(__file__).resolve().parents[3]
 
 
 def main(bundle, out):
-    missing = [p for p in (*PROGRAMS, 'run.sh', 'dm/PRODUCT', 'shaders/libdmsh_xlate.so', 'python/libdeswizzle.so') if not (bundle / p).is_file()]
+    missing = [p for p in (*PROGRAMS, 'run.sh', 'dm/PRODUCT', 'shaders/libdmsh_xlate.so', 'python/libdeswizzle.so', 'python/libsharpen.so') if not (bundle / p).is_file()]
     if missing: sys.exit('not a finished bundle for Android, it lacks ' + ', '.join(missing))
     files = {p.relative_to(bundle).as_posix(): p for p in bundle.rglob('*') if p.is_file() and p.relative_to(bundle).parts[0] in ('dm', 'python', 'shaders', 'run.sh')}
     files.update({'licenses/%s.txt' % n: ROOT / p for n, p in LICENSES.items()}, **{'licenses/dotnet.txt': bundle / 'shaders/LICENSE-dotnet.txt'})

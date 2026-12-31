@@ -1896,7 +1896,16 @@ static void *loadscreen_delayed_close(void *arg) {
 }
 static void (*g_sharelog_cb)(void);   // 外壳登记的「分享诊断日志」回调（iOS：dm/ios/Sources/dm_sharelog.m 打包日志、弹系统分享面板）；游戏主线程调 | The 「分享诊断日志」(Share Diagnostics) callback registered by the shell (iOS: dm/ios/Sources/dm_sharelog.m packs the logs and presents the system share sheet); called on the game main thread
 void dm_sharelog_init(void (*cb)(void)) { g_sharelog_cb = cb; }
+// The first real picture of the game (dm_front.h): some frames after the message, because the menu's character comes a little later than its background
+#include "dm_front.h"
+uint64_t dm_guest_frame(void);
+static _Atomic uint64_t g_front_at;
+int dm_front(void) {
+    int dm_movie_on(void); uint64_t now = dm_guest_frame(), at = atomic_load(&g_front_at);
+    return !now ? DM_FRONT_NOTHING : dm_movie_on() || (at && now >= at + 5) ? DM_FRONT_SHOWN : DM_FRONT_BLACK;
+}
 static void loadscreen_on_uimsg(const char *cat, const char *act, const char *arg) {
+    if (!atomic_load(&g_front_at) && dm_front_message(cat, act, arg)) atomic_store(&g_front_at, dm_guest_frame() + 1);
     // 建角起名面板开着没有（hle_swkbd.c / 前端输入框据此按游戏的角色名规则拦字符：游戏自己只收 2–15 个英文字母，见 hle_swkbd.c 头注）
     // 我们的底栏直接开任务面板、不经原版的任务提示按钮，提示字节没人清：任务面板一打开就清（= 已读）。本回调在客户端主线程，与游戏自己读写这个字节同线程
     // Whether the character creation naming panel is open (hle_swkbd.c / the front-end input box use it to block characters according to the game's character name rules: the game itself accepts only 2–15 English letters, see the header comment of hle_swkbd.c)
