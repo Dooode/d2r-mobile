@@ -3246,7 +3246,10 @@ static void fe_key(uint64_t mask) { atomic_store(&g_fe_key_mask, mask); atomic_s
 static void ui_auto_key(uint64_t mask) { fe_key(mask); }
 static void fe_send(const char *cat, const char *act, const char *arg) {
     module_t *m = main_module(); uint64_t root = 0; if (!m) return; memcpy(&root, m->base + DA(0x2f05458), 8); if (!root) return;
-    static char payload[64]; static uint64_t msg[8]; memset(payload, 0, sizeof payload); strlcpy(payload, arg, sizeof payload);
+    // MoviePlayerMessage:Play carries two names of 0x104 bytes each, the picture's and the sound's (main+0xc0fec8 fills them in). With the picture's name alone the film plays silently over the menu's music
+    static char payload[0x208]; static uint64_t msg[8]; memset(payload, 0, sizeof payload); strlcpy(payload, arg, 0x104);
+    if (!strcmp(cat, "MoviePlayerMessage")) { static const char vd[] = "data/hd/global/video/"; size_t n = strlen(arg), d = sizeof vd - 1;
+        if (n > d + 5 && !strncmp(arg, vd, d) && !strcmp(arg + n - 5, ".webm")) snprintf(payload + 0x104, 0x104, "data/hd/local/video/%.*s.opus", (int)(n - d - 5), arg + d); }
     memset(msg, 0, sizeof msg); msg[0] = ui_hash(cat); msg[1] = ui_hash(act); msg[2] = (uint64_t)payload; msg[3] = 1; msg[4] = 1;
     uint64_t vt = 0, fn = 0; memcpy(&vt, (void *)root, 8); memcpy(&fn, (void *)(vt + 0x28), 8);
     LOG("前端路径：发 %s:%s %s", cat, act, arg);
