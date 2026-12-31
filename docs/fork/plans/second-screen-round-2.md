@@ -6,7 +6,7 @@
 
 **State, 2026-12-31:** step 1 of the [order](#order) is built on branch `android/round-2`, on top of 8c27643: the loading screen with the drawn gate, map motion, Lights out, and rows 1 to 4 and 6 to 8 of the ranked list. Same import pack. All checks pass; the real game ran with it in the Android emulator, on one and two screens, from the first copy to a tap on the map. What came out differently is [below](#what-was-built).
 
-Step 2 is built too: the sharp pictures, the game's own gate and the original intro, in one new pack (`ef00e725`, commit e5d0f07), and on top of the sharp pictures a new [item size with larger numbers](#item-size-and-numbers) (branch `android/item-size`, 8ad32f3), which needs no other pack. All of it is together on the branch `android/combined`, 24c94c3.
+Step 2 is built too: the sharp pictures, the game's own gate and the original intro, in one new pack (`ef00e725`, commit e5d0f07), and on top of the sharp pictures a new [item size with larger numbers](#item-size-and-numbers) (branch `android/item-size`, 8ad32f3), which needs no other pack. All of it is together on the branch `android/combined`, 68bf35de.
 
 **On the Duo everything of round 2 works** ([test of 2026-12-31](../perf/2026-12-31-duo.md)). The second screen costs 0.49 ms of GPU time there, more than the 0.3 ms allowed below; one run, to be repeated. **Not on the Thor yet.** The parts of the test are in `docs/fork/TEST-SESSION.md` of those branches.
 
@@ -68,7 +68,7 @@ Drafts: [loading-v1.html](../drafts/loading-v1.html), [companion-v3.html](../dra
 
 For comparison: in the game's own bar on the upper screen a minor potion fills 61% of its cell. It is 2.6 mm high there and 5.9 mm here.
 
-**Changed by the owner the same day,** after a look at it: the items stand in the middle of their slots again, and the numbers are 54 pixels high again. Built on branch `android/row-centered` (18c9ce48, on top of `android/duo-fixes`), seen on the Duo, not merged yet. The size of the items stays.
+**Changed by the owner the same day,** after a look at it: the items stand in the middle of their slots again, and the numbers are 54 pixels high again. Built in 18c9ce48, seen on the Duo, merged into `android/combined`. The size of the items stays.
 
 **Built** in `CompanionRow.java`, the numbers are constants at its top:
 
