@@ -6,7 +6,7 @@ The assistant runs the commands, the owner walks the character and plays. `bench
 
 ## The new app, about 50 minutes
 
-On the Thor first, then the same on the Duo. Stop anywhere.
+On the Thor first, then the same on the Duo. Stop anywhere. **Thor, 2026-12-31:** parts 2, 4 and 8 passed ([figures](perf/2026-12-31-thor-play.md)). Open there: 1, 3, 5, 6, 7, and a real change of act.
 
 Before: battery over 50%. Use D2R Dev. **Export the saves there first:** Customize, Export.
 
@@ -33,7 +33,7 @@ Before: battery over 50%, not charging, screen at 120 Hz, Framerate Cap 60. Camp
 | 1 | ~~All fast cores after a blocked core~~ | passed: 3 late frames in 75 s | | |
 | 2 | ~~Other choices of cores~~ | done: cores 3 to 7 had no late frames | | |
 | 3 | ~~Faster pipeline lookup (357), vertex buffers in batches (360)~~ | 357 passed, batches gain nothing | | |
-| 4 | **30 FPS when nobody plays** (360) | line `DM_IDLE_SAVER=1` in `files/dm/env`, restart; 10 s without a touch, then walk | 1 min | no hitch in the first step. It holds 30 FPS in camp; take the line out afterwards |
+| 4 | **30 FPS when nobody plays** (360) | line `DM_IDLE_SAVER=1` in `files/dm/env`, restart; 10 s without a touch, then walk | 1 min | no hitch in the first step. On 2026-12-31 the owner played with it: fine. It holds 30 FPS in camp; take the line out afterwards |
 | 5 | **Left stick in the menus** | none: Custom tab, kill board, rift page | 3 min | up and down select, left and right change, the character stands still meanwhile |
 | 6 | **A heavy fight** with Dynamic Resolution (349) | none; again with `DM_3D_SCALE_FAST=0` for the old controller | 6 min | fewer than 1% late frames, a picture the owner accepts |
 

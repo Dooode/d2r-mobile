@@ -14,7 +14,7 @@ Steps 1 to 3 are built on `android/next` (2026-12-31), without a new pack and wi
 
 Seen in the Android emulator, from the game's Cinematics window and inside a game: picture and colours right, subtitles, a short tap does nothing, holding the screen or A skips, and after Home and back the film goes on where it was. A 10-second film ended by itself after 10.3 seconds, and the game went on.
 
-To start a film without finishing an act, put these two lines into `files/dm/env` of the debug app; it plays 10 seconds after entering a game:
+To start a film without finishing an act, put these two lines into `files/dm/env` of the debug app; it plays right after entering a game, with sound and subtitles. The camp's music goes on under it:
 
 ```
 DM_UI_TAPS_AT=UnloadPanel:LoadScreenPanel
@@ -25,9 +25,9 @@ DM_DBG_FE_SEND=10:MoviePlayerMessage:Play:data/hd/global/video/act2/act02start.w
 
 Open:
 
-- **On a device:** sound, sync, heat, and a real change of act. The emulator has no sound we can judge and is slow.
+- **On a device:** a real change of act (does the camp's music stop?). Sound, subtitles, lips and skipping are right on the Thor, and the sound doesn't drift ([figures](../perf/2026-12-31-thor-play.md)).
 - A player can [leave the films out](cutscenes-off.md) to save space. A film chosen under Cinematics then ends at once; the menu should say why.
-- The Cinematics button in the main menu needs a pack built with `MOVIE_FFMPEG=1` (step 6). Until then the films only play where the story shows them.
+- The Cinematics button in the main menu needs a pack built with `MOVIE_FFMPEG=1` (step 6). Until then the films only play where the story shows them. Before that: our code presses X every 0.8 s while the window is open over the main menu, because it takes the character list for closed.
 - The decoder's pictures are copied once on the processor. If a film stutters or heats, look there first.
 
 ## What happens today
