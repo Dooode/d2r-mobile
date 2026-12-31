@@ -23,13 +23,13 @@
 
 ## State
 
-Steps 1 to 3 were built on 2026-12-30 on branch `android/drivers`. Nothing changes for the device's own driver: same workarounds, same file names. **Step 3 costs nothing on the Thor** ([figures](../perf/2026-12-31-thor-driver-table.md)); the Duo is still to be measured. Step 4 was built on 2026-12-31 on branch `android/driver-loader`. **Next: try a real Turnip driver by hand, before step 5.**
+Steps 1 to 3 were built on 2026-12-30 on branch `android/drivers`. Nothing changes for the device's own driver: same workarounds, same file names. **Step 3 costs nothing on the Thor** ([figures](../perf/2026-12-31-thor-driver-table.md)); the Duo is still to be measured. Step 4 was built on 2026-12-31 on branch `android/driver-loader`. **A Turnip driver draws the camp correctly on the Thor and needs less time than the Thor's own** ([figures](../perf/2026-12-31-thor-turnip.md)). **Next: the owner looks at a fight and a dungeon with it; then step 5.**
 
 - The engine asks for the driver ID and writes it to the log: `NVN driver id=… name=… info=…`. With Turnip none of Qualcomm's workarounds is on by default; the marker files still work.
 - Turnip gets `vk-pipeline-cache-turnip.bin`, and crash lists named after its build, so an effect that crashes one version is tried again with the next. The warm-up list is shared.
 - `DM_GFX_DRIVER_ID=18` pretends Turnip, for tests. On the Thor's own driver that turns on the shader rewrites it can't take, so it will crash there.
 - **Step 3 is done differently from Rakanishu.** There each function looks itself up at its first call and then reads a few atomic counters at every call. Ours are jumps through a table that is filled once (`vk_table.h`, `gen_vk_table.py`). That is a load and a jump, the same as the linker's own stub for a function in another library, so it should cost nothing. The machine code shows it for all 117 functions the engine calls; the Thor confirms it. A library that lacks one of them is refused by name before anything uses it.
-- **Checked:** `adreno_policy_test.cpp` and `test_vk_table.py`; the menu and a fight in an Android emulator through the table. There, a pipeline that crashed the pretended Turnip twice was skipped with it and still drawn with the other driver. No Turnip driver has run yet.
+- **Checked:** `adreno_policy_test.cpp` and `test_vk_table.py`; the menu and a fight in an Android emulator through the table. There, a pipeline that crashed the pretended Turnip twice was skipped with it and still drawn with the other driver.
 
 ### The loader (step 4)
 
@@ -66,7 +66,13 @@ adb shell "run-as com.xiaoboluo.d2r.dev cp /data/local/tmp/new.zip files/drivers
 | A driver that needs a missing library; one without a device; a damaged ZIP | the system's driver in the same start; the damaged ZIP is refused and changes nothing | |
 | The game ended by hand while loading | counts as a failure | |
 
-Not tried: a Turnip driver, the Duo, a start that Android ended for memory (only the rule has a test), Android 14 and later.
+**Turnip versions tried:**
+
+| Version | Device | Result |
+|---|---|---|
+| 26.0.0 R8 (K11MCH1), Mesa 26.0.0-devel git-5ac41be677 | AYN Thor, Adreno 740 | camp: same picture as the own driver, GPU 7% and main thread 16% less per frame |
+
+Not tried: Turnip outside the camp, Turnip on the Duo, anything on the Duo, a start that Android ended for memory (only the rule has a test), Android 14 and later.
 
 ## Steps
 
@@ -80,8 +86,8 @@ Still in Rakanishu 1.1.0 for step 5 (paths under `dm/android/app/src/main/java/c
 
 ## Challenges
 
-- Whether Turnip draws this game correctly on 722 and 740 is unknown until it runs. Try it by hand after step 4, before building any interface. **If both look wrong or are slower, stop there and offer it as experimental.**
-- Turnip 27.0.0-R3 is reported broken on Adreno 7xx. Keep a list of versions we tested.
+- Whether Turnip draws this game correctly is known for the camp on 740 only. The 722 is open. **If a fight or a dungeon looks wrong, offer it as experimental.**
+- Turnip 27.0.0-R3 is reported broken on Adreno 7xx. Add every version we try to the list above.
 - Finding the private linker function depends on Android's internals. A future Android can break it; then the system driver is used.
 - A driver runs with all of the app's rights. The checks look at its form only, so the screen says to use drivers from a source you trust.
 - Whether the Duo needs the dispatch guard with Turnip is open. Today's rule compares Qualcomm's version numbers, so with Turnip it would be off. Compare the camp screen with it on and off.
