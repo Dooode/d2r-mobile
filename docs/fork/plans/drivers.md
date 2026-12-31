@@ -18,12 +18,12 @@
 
 - **Customize screen:** SYSTEM or CUSTOM, and with CUSTOM a ZIP file picked in Android's own file picker. It is checked (size, file count, names, `meta.json`) and unpacked to app storage, because Android refuses to load a driver from shared storage.
 - **Custom tab:** a row "Graphics Driver" opens a list of the ZIP files in `Diablo 2 Mobile/Drivers`. It takes effect at the next start. The page comes from the pack and can't list files itself. **This row forces a new pack.**
-- **A bad driver can't lock the player out.** Loading fails: the system driver starts at once. The game crashes: a marker written before loading is still there at the next start, so the system driver is used and the start screen says so. The marker goes away after 300 frames. One such start is enough: Rakanishu waits for two, and doesn't count a start that the player ended, so a frozen picture never blocks the driver there. Ours counts every start that ends before 300 frames, except when Android closed the app for memory. Loading also counts as failed when `vkCreateDevice` fails.
+- **A bad driver can't lock the player out.** Loading fails: the system driver starts at once. The game crashes: a note written before loading is still there at the next start, so the system driver is used and the start screen says so. The note goes away after 300 frames of the 3D scene. One such start is enough: Rakanishu waits for two, and doesn't count a start that the player ended, so a frozen picture never blocks the driver there. Ours counts every start that ends before 300 frames, except when Android closed the app for memory. Loading also counts as failed when `vkCreateDevice` fails.
 - **Separate caches per driver** for finished pipelines and for the lists of pipelines that crashed a driver (`gfx-pipe-skip`, `-suspect`, `-inflight`). Rakanishu shares them, so effects that crash one driver stay hidden on the other. The warm-up list is shared.
 
 ## State
 
-Steps 1 to 3 were built on 2026-12-30 on branch `android/drivers`. Nothing changes for the device's own driver: same workarounds, same file names. **Step 3 costs nothing on the Thor** ([figures](../perf/2026-12-31-thor-driver-table.md)). Next: the same on the Duo, then step 4.
+Steps 1 to 3 were built on 2026-12-30 on branch `android/drivers`. Nothing changes for the device's own driver: same workarounds, same file names. **Step 3 costs nothing on the Thor** ([figures](../perf/2026-12-31-thor-driver-table.md)); the Duo is still to be measured. Step 4 was built on 2026-12-31 on branch `android/driver-loader`. **Next: try a real Turnip driver by hand, before step 5.**
 
 - The engine asks for the driver ID and writes it to the log: `NVN driver id=… name=… info=…`. With Turnip none of Qualcomm's workarounds is on by default; the marker files still work.
 - Turnip gets `vk-pipeline-cache-turnip.bin`, and crash lists named after its build, so an effect that crashes one version is tried again with the next. The warm-up list is shared.
@@ -31,26 +31,52 @@ Steps 1 to 3 were built on 2026-12-30 on branch `android/drivers`. Nothing chang
 - **Step 3 is done differently from Rakanishu.** There each function looks itself up at its first call and then reads a few atomic counters at every call. Ours are jumps through a table that is filled once (`vk_table.h`, `gen_vk_table.py`). That is a load and a jump, the same as the linker's own stub for a function in another library, so it should cost nothing. The machine code shows it for all 117 functions the engine calls; the Thor confirms it. A library that lacks one of them is refused by name before anything uses it.
 - **Checked:** `adreno_policy_test.cpp` and `test_vk_table.py`; the menu and a fight in an Android emulator through the table. There, a pipeline that crashed the pretended Turnip twice was skipped with it and still drawn with the other driver. No Turnip driver has run yet.
 
+### The loader (step 4)
+
+| File | What it does |
+|---|---|
+| `Drivers.java` | keeps the drivers and the notes in `files/drivers`, and decides at each start whether the chosen driver may be loaded |
+| `DriverZip.java`, `DriverElf.java` | check a ZIP and its libraries before anything of them is used. From Rakanishu |
+| `vk_driver.c` | writes the note, loads the driver, points the table at it; goes back to the system's driver if anything of the start fails, up to the finished graphics start |
+| `driverload.c`, `third_party/adrenotools/` | libadrenotools, in three libraries of their own. Nothing of them is in the process without a chosen driver |
+
+- **Android's loader takes the system driver without a word** when it can't load the other one. So the app looks into its own memory map whether the chosen file is really there.
+- **Only frames with 300 or more draws count.** The logo while the game loads shows more than 300 frames by itself, with about 107 draws each. With them, a driver that crashes in the menu would have passed. The menu has over 900.
+- The note is one file, `trying`, with the process ID. `failed` keeps the reason. Choosing the driver again removes both.
+- **Rakanishu's copy of libadrenotools crashes on the Thor** before it loads anything; ours is fixed. It no longer took the branch protection off the page with the system function that it calls ([details](../../../dm/third_party/adrenotools/README.md)). Rakanishu's own loader should therefore fail on such devices.
+- Left out compared with Rakanishu: a second chance after the first crash, its own `TU_DEBUG` setting (a line in `files/dm/env` does it), the list of drivers and the picker, which come with step 5.
+
+**Try a driver by hand** (D2R Dev only). Put the ZIP on the device and start the app; it is checked, chosen and deleted from there:
+
+```bash
+adb push turnip.zip /data/local/tmp/new.zip
+adb shell "run-as com.xiaoboluo.d2r.dev mkdir -p files/drivers"
+adb shell "run-as com.xiaoboluo.d2r.dev cp /data/local/tmp/new.zip files/drivers/new.zip"
+```
+
+`boot.log` then has `vk driver: loading …`, `NVN driver id=18 …` for Turnip, and in the menu `vk driver: … works: 300 frames of the 3D scene`. Back to the system's driver: remove `files/drivers/chosen`.
+
+**Checked on 2026-12-31:**
+
+| What | Emulator (Android 13) | AYN Thor |
+|---|---|---|
+| Its own driver, renamed and loaded from a ZIP | menu, works | camp, 30 s: 60 fps, GPU 13.4 ms, submit 6.9 ms, the same as [without the loader](../perf/2026-12-31-thor-driver-table.md) |
+| A driver that crashes while loading | the next start uses the system's | the same |
+| Libraries left packed in the APK (a build without `-PdmBuilder`) | works | |
+| A driver that needs a missing library; one without a device; a damaged ZIP | the system's driver in the same start; the damaged ZIP is refused and changes nothing | |
+| The game ended by hand while loading | counts as a failure | |
+
+Not tried: a Turnip driver, the Duo, a start that Android ended for memory (only the rule has a test), Android 14 and later.
+
 ## Steps
 
 1. Give the driver ID to the policy, with test cases for Turnip on 722 and 740. Nothing changes for today's players.
 2. Caches per driver.
 3. The forwarders alone, with the system driver, and measure them with `perf-bench`. **Stop here if they cost frame time on either device.**
-4. Take the rest of the loader, the ZIP checks and the guard, with the changes above. The licence texts go to `res/raw`.
+4. ~~Take the rest of the loader, the ZIP checks and the guard, with the changes above. The licence texts go to `res/raw`.~~ Built.
 5. Rows on the Customize screen, then the Custom tab row with the next pack.
 
-What to take from Rakanishu 1.1.0 (paths under `dm/`):
-
-| Piece | Lines | How |
-|---|---|---|
-| `driverload.c`, `third_party/adrenotools/` | about 10, library 3,200 | copy. Its loader and forwarders are replaced by our table |
-| `android/vk_driver.c`, `.h` | 220 | copy, and pass the driver ID on to the policy |
-| `DriverZip`, `DriverElf`, `DriverGuard`, `DriverLibrary` `.java` | about 1,020 | copy, with our guard rules |
-| `DriverStore.java` | 608 | adapt: it needs classes we don't have |
-| Hooks in `vulkan_present.cpp`, `jni_android.c`, `DmActivity.java`, `CMakeLists.txt`, `build.gradle` | about 100 | write into our versions by hand |
-| `ExitLog.java`: why Android ended the app last time | 54 | copy, for the guard |
-| Its loader and driver tests, `tools/check_driver_libs.py` | about 1,200 | copy |
-| `DriverPage.java`, `driver.xml`, `xbg_adreno_policy.h` | | leave: its own design, and our policy file is newer |
+Still in Rakanishu 1.1.0 for step 5 (paths under `dm/android/app/src/main/java/com/xiaoboluo/d2r/`): `DriverLibrary.java`, the list of ZIP files in a folder, and `DriverStore.java`, the picker's side. `DriverPage.java` is its own design: leave it.
 
 ## Challenges
 

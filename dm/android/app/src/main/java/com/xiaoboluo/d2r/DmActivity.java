@@ -53,6 +53,7 @@ import java.util.Locale;
 import java.util.Set;
 
 public class DmActivity extends Activity implements SurfaceHolder.Callback, DisplayManager.DisplayListener {
+    static native void nativeDriver(String dir, String library, String hooks, String notes, String failed);
     static native int nativeStart(String filesDir, String extDir, String romfsSrc, String lang);
     static native void nativeSurface(Object surface, int w, int h);
     static native void nativeRefresh(float hz);
@@ -96,6 +97,7 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     private GameFolder folder;   // where the game files are
     private final Runnable retry = this::startHost;
     private boolean libraryLoaded;
+    private static boolean driverSettled;
     private boolean resumed;
     private boolean sharingLog;
     private DisplayManager displays;
@@ -325,6 +327,36 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
         }
     }
 
+    // Which graphics driver this start uses (Drivers). Once in each process: the note that this process writes must not be taken for the last one's
+    private void settleDriver() {
+        if (driverSettled) return;
+        driverSettled = true;
+        Drivers drivers = new Drivers(new File(getFilesDir(), "drivers"), android.os.Build.VERSION.SDK_INT);
+        try {
+            // Debug builds, until there is a menu for it: a ZIP put here with run-as is added and chosen. Removing "chosen" goes back to the device's own
+            File zip = new File(drivers.dir, "new.zip");
+            if (BuildConfig.DEBUG && zip.isFile()) {
+                try { drivers.choose(drivers.add(zip, Os.sysconf(android.system.OsConstants._SC_PAGESIZE))); }
+                finally { Files.deleteIfExists(zip.toPath()); }
+            }
+            Drivers.Driver d = drivers.chosen();
+            if (d == null) return;
+            String failed = drivers.failure(this::closedForMemory);
+            // The linker reads a library from the APK too, if Android hasn't unpacked it (build.gradle useLegacyPackaging)
+            android.content.pm.ApplicationInfo app = getApplicationInfo();
+            String hooks = new File(app.nativeLibraryDir, "libmain_hook.so").isFile() ? app.nativeLibraryDir : app.sourceDir + "!/lib/arm64-v8a";
+            nativeDriver(d.dir.getPath(), d.library, hooks, drivers.dir.getPath(), failed);
+        } catch (IOException e) { android.util.Log.w("dm", "graphics driver: " + e); }
+    }
+    private boolean closedForMemory(int pid) {
+        android.app.ActivityManager m = getSystemService(android.app.ActivityManager.class);
+        List<android.app.ApplicationExitInfo> last = m.getHistoricalProcessExitReasons(getPackageName(), pid, 1);
+        if (last.isEmpty()) return false;
+        int reason = last.get(0).getReason();
+        return reason == android.app.ApplicationExitInfo.REASON_LOW_MEMORY || !android.app.ActivityManager.isLowMemoryKillReportSupported()
+            && reason == android.app.ApplicationExitInfo.REASON_SIGNALED && last.get(0).getStatus() == android.system.OsConstants.SIGKILL;
+    }
+
     private void startHost() {
         if (bootFailure != 0) { showBootFailure(); return; }
         if (started || importing || !resumed || !ensureFileAccess()) return;
@@ -347,6 +379,7 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
             try { Os.setenv("DM_DERIVED", new File(runtime, "derived.tsv").getAbsolutePath(), true); } catch (ErrnoException e) { showStartError(getString(R.string.dmAndroidStorage)); return; }
             try { System.loadLibrary("dm"); libraryLoaded = true; }
             catch (UnsatisfiedLinkError error) { showStartError(getString(R.string.dmAndroidLibrary)); return; }
+            settleDriver();
         }
         if (touchOverlay == null) {
             int[] gameIds = {R.string.dmAndroidAttack, R.string.dmAndroidSkill1, R.string.dmAndroidSkill2, R.string.dmAndroidSkill3, R.string.dmAndroidSkill4,

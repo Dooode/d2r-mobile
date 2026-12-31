@@ -97,6 +97,7 @@ set(ANDROID_SRCS
   ${CMAKE_CURRENT_SOURCE_DIR}/front_android.c
   ${CMAKE_CURRENT_SOURCE_DIR}/touch_android.c
   ${CMAKE_CURRENT_SOURCE_DIR}/vulkan_present.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/vk_driver.c
   ${CMAKE_CURRENT_SOURCE_DIR}/movie_android.c
   ${CMAKE_CURRENT_SOURCE_DIR}/compat/clonefile.c
   ${CMAKE_CURRENT_SOURCE_DIR}/compat/digest.c
@@ -156,3 +157,16 @@ endif()
 add_custom_command(TARGET dm POST_BUILD
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_armv80.py ${DM_LLVM_OBJDUMP} $<TARGET_FILE:dm>
   VERBATIM)
+
+# The loader for a graphics driver that the player chose (vk_driver.h): libraries of their own, loaded only then
+add_subdirectory(../third_party/adrenotools ${CMAKE_CURRENT_BINARY_DIR}/adrenotools)
+add_library(dm_driverload SHARED ${CMAKE_CURRENT_SOURCE_DIR}/driverload.c)
+target_link_libraries(dm_driverload PRIVATE dm_adrenotools log)
+target_link_options(dm_driverload PRIVATE -Wl,--no-undefined -Wl,--exclude-libs,ALL)
+set_target_properties(dm_driverload PROPERTIES C_VISIBILITY_PRESET hidden)
+add_dependencies(dm_driverload hook_impl main_hook)
+foreach(library hook_impl main_hook dm_driverload)
+  add_custom_command(TARGET dm_driverload POST_BUILD
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_armv80.py ${DM_LLVM_OBJDUMP} $<TARGET_FILE:${library}>
+    VERBATIM)
+endforeach()

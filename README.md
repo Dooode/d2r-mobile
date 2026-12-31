@@ -437,6 +437,7 @@ This project stands on the open-source work below. Thank you to its authors and 
 - **nvn.h** (h1k421, MIT): the graphics API declarations in `dm/gfx/nvn/include/nvn.h`.
 - **libdeflate** (Eric Biggers, MIT): decompressing game data.
 - **bcdec** (iOrange, MIT or Unlicense): decoding BC textures on devices that do not support the BC formats.
+- **libadrenotools** (Billy Laws, BSD 2-Clause): loading a custom graphics driver on Android; its license is in `dm/android/app/src/main/res/raw/adrenotools_bsd.txt`.
 - **Alegreya Sans** (Juan Pablo del Peral, Huerta Tipográfica, SIL Open Font License 1.1): the text of the Android launch screens; its license is in `dm/android/app/src/main/res/raw/alegreya_sans_ofl.txt`.
 - **FLIP** (NVIDIA, BSD 3-Clause): the image difference metric used in image-quality checks.
 - **Offline fix patch** (LFS Mod Offline Fix): the 7 rewrites in `dm/tools/patch_nso.py` that let the game run offline come from this community patch. We have no reliable record of where it was first published or who wrote it; if you know, please open an Issue.

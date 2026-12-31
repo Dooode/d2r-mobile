@@ -4,6 +4,7 @@
 #include "vulkan_present.h"
 #include "front_android.h"
 #include "pin_policy.h"
+#include "vk_driver.h"
 #include "../host/dm_sched.h"
 #include "../gfx/vulkan/nvn_vk.h"
 #include "../gfx/xtrace.h"
@@ -424,6 +425,7 @@ int present(void*,void*,VkImage source,VkFormat source_format,uint32_t width,uin
     // 已成功呈现的帧不因尺寸瞬变报错；下帧再重建或等待可用尺寸。
     // Defer suboptimal recreation to the next frame, which can wait for a usable extent.
     if((rebuild||pr==VK_SUBOPTIMAL_KHR)&&surface_properties_changed())swap_dirty=true;
+    xbg_game_stats stats;xbg_game_get_stats(&stats);dm_vk_driver_frame(stats.draws);
     return 0;
     }
 }
@@ -431,7 +433,7 @@ int present(void*,void*,VkImage source,VkFormat source_format,uint32_t width,uin
 extern "C" void dm_android_vk_set_window(ANativeWindow *window){if(window)ANativeWindow_acquire(window);{std::lock_guard<std::mutex> l(window_mutex);if(desired)ANativeWindow_release(desired);desired=window;++generation;}window_cv.notify_all();}
 extern "C" void dm_android_vk_drop_without_window(int on){{std::lock_guard<std::mutex> l(window_mutex);drop_without_window=on!=0;}window_cv.notify_all();}
 extern "C" int dm_android_vk_has_window(){return has_window(nullptr);}
-extern "C" int dm_android_vk_initialize(const char *path,char *error,size_t bytes){
+static int initialize(const char *path,char *error,size_t bytes){
     if(path){std::string dir=path;size_t cut=dir.find_last_of('/');std::string base=cut==std::string::npos?dir:dir.substr(0,cut);
         if(FILE *m=fopen((base+"/gfx-present-native").c_str(),"rb")){present_native=fgetc(m)!='0';fclose(m);}
         if(FILE *m=fopen((base+"/gfx-present-timing").c_str(),"rb")){present_timing=true;fclose(m);}
@@ -452,6 +454,7 @@ extern "C" int dm_android_vk_initialize(const char *path,char *error,size_t byte
     const char *ext[]={VK_KHR_SURFACE_EXTENSION_NAME,VK_KHR_ANDROID_SURFACE_EXTENSION_NAME};VkInstanceCreateInfo ic{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};ic.pApplicationInfo=&ai;ic.enabledExtensionCount=2;ic.ppEnabledExtensionNames=ext;VkResult r=vkCreateInstance(&ic,nullptr,&instance);if(r)return fail("vkCreateInstance",r);
     uint32_t n=0;vkEnumeratePhysicalDevices(instance,&n,nullptr);std::vector<VkPhysicalDevice> devices(n);vkEnumeratePhysicalDevices(instance,&n,devices.data());if(!n)return fail("No Vulkan device",VK_ERROR_INITIALIZATION_FAILED);
     physical=devices[0];
+    if(const char *problem=dm_vk_driver_problem())return fail(problem,VK_ERROR_INITIALIZATION_FAILED);
     // 启动期间也可能旋转/切后台；等待新窗口，不把瞬时撤回误报为启动失败。
     // Rotation/backgrounding can race startup too; wait for a live window instead of failing boot.
     for(;;){wait_window();r=VkResult(create_surface());if(r==VK_NOT_READY)continue;if(r==VK_ERROR_SURFACE_LOST_KHR){uint64_t bad=active_generation;destroy_swap();wait_window_change(bad);continue;}if(r)return fail("Android surface",r);break;}
@@ -520,4 +523,9 @@ extern "C" int dm_android_vk_initialize(const char *path,char *error,size_t byte
     vlog("Present overlap=%d (marker gfx-present-overlap)",int(overlap));
     shader_path=path;dm_vk_config config{};config.size=sizeof(config);config.game.size=sizeof(config.game);config.game.physical=physical;config.game.device=device;config.game.queue=queue;config.game.queue_family=family;config.game.enabled_core=features.features;config.game.enabled_shader_draw_parameters=draw.shaderDrawParameters;config.game.fence_timeout_ns=10000000000ull;config.game.shader_directory=shader_path.c_str();config.game.present=present;config.game.log=log_message;config.game.fatal=fatal;config.sampler_mirror_clamp_to_edge=mirror;config.has_window=has_window;config.display_hz=0; // Query actual display refresh in frontend; do not guess 60 Hz.
     int status=dm_vk_initialize(&config,error,bytes);if(!status)ready=true;else cleanup_initialization();return status;
+}
+// With a driver that the player chose: if anything of the start fails with it, once more with the device's own
+extern "C" int dm_android_vk_initialize(const char *path,char *error,size_t bytes){
+    if(dm_vk_driver_open()){int status=initialize(path,error,bytes);if(!status)return 0;dm_vk_driver_give_up(error&&bytes?error:"start");}
+    return initialize(path,error,bytes);
 }

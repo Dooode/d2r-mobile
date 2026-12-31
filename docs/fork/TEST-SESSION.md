@@ -21,8 +21,9 @@ Before: battery over 50%. Use D2R Dev. **Export the saves there first:** Customi
 | 7 | **The table for graphics drivers** ([plan](plans/drivers.md)) | two apps, with and without it, `bench.sh auto` for 60 s each, in the order with, without, without, with. Needs nobody at the device | 7 min | submit CPU time within its error. Only then custom drivers go on |
 | 8 | **Cutscenes** ([plan](plans/intro-and-cutscenes.md), with the two lines that start one) | the Act 2 film from the camp: listen, watch the lips and subtitles, tap, Home and back, then hold the screen; again with A held, and with other buttons | 4 min | sound and picture stay together to the end, no stutter, both ways skip, the character hasn't moved, the lower screen shows the title |
 | 9 | **Leaving out the cutscenes** ([plan](plans/cutscenes-off.md)). Last, because the films are gone afterwards | note the free space in Android's settings; Customize, Cutscenes, Leave Out; look again; start the Act 2 film with the two lines | 2 min | about 1.2 GB more free space, the game starts, and it goes on at once where the film was |
+| 10 | **A Turnip driver** ([plan](plans/drivers.md), "Try a driver by hand"). Needs a build with the loader and a ZIP for the Adreno 740 or 722. `bench.sh auto` first, then a look at the same spots as before | the menu, camp, a fight, a dungeon; then back to the device's own driver and the same again | 10 min per driver | no black blocks, white squares or missing grass. Frame rate, GPU and submit time against the device's own go into `perf/` |
 
-Not in the app yet: choosing a driver. Part 1 can be left out with a pack from the computer; its code has to begin with `e635d4bf`.
+Not in the app yet: a menu for choosing a driver. Part 1 can be left out with a pack from the computer; its code has to begin with `e635d4bf`.
 
 ## AYN Thor Max, about 30 minutes
 

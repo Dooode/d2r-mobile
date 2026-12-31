@@ -61,6 +61,7 @@ run webm c $A/tests/test_webm.c webm -fsanitize=address,undefined -fno-sanitize-
 run log_trim c $A/tests/test_log_trim.c log_trim
 run audio_reopen c $A/tests/test_audio_reopen.c audio_reopen -w -I$A/tests/fake_aaudio -Idm/host -lpthread
 run pin_policy c $A/tests/pin_policy_test.c pin_policy
+run vk_driver c $A/tests/test_vk_driver.c vk_driver -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=all
 run touch_assets python3 $A/tests/test_touch_assets.py
 run touch_snapshot touch_snapshot
 run shader_runner python3 $A/tests/test_dmsh_run.py
@@ -86,6 +87,9 @@ if [ -x "${JAVA_HOME:-/nonexistent}/bin/javac" ]; then
   run java_game_folder java_test GameFolderTest $J/GameFolder.java $J/Films.java
   run java_films java_test FilmsTest $J/Films.java $J/GameFolder.java
   run java_pack_job java_test PackJobTest $J/PackJob.java $J/PackParts.java $J/PackProgress.java $J/GameLock.java $J/GameFolder.java $J/Films.java
+  run java_driver_zip java_test DriverZipTest $J/DriverZip.java
+  run java_driver_elf java_test DriverElfTest $J/DriverElf.java
+  run java_drivers java_test DriversTest $J/Drivers.java $J/DriverZip.java $J/DriverElf.java $J/PackParts.java $A/tests/DriverZipTest.java $A/tests/DriverElfTest.java
   run java_game_lock java_test GameLockTest $J/GameLock.java
   run java_pad_nav java_test PadNavTest $J/PadNav.java $J/MenuFocus.java
   run java_menu_focus java_test MenuFocusTest $J/MenuFocus.java $J/PadNav.java
