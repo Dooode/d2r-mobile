@@ -36,7 +36,7 @@ Before: battery over 50%. Use D2R Dev. **Export the saves there first:** Customi
 | # | What | How | Time | Passes when |
 |---|---|---|---|---|
 | 14 | **Sharp item pictures** | part 1 with this app; then look at belt, arrows and town portal in camp | 8 min | the build takes at most a minute longer than before and gets no hotter; the bottles have clean edges at arm's length |
-| 15 | **Item size and numbers** | same app: belt, a bow, then a character without a ranged weapon; shoot and drink | 3 min | numbers are easy to read at arm's length and cover nothing; potions are easy to tell apart; the pictures stand still while a number changes |
+| 15 | **Item size and numbers** | same app: belt, a bow, then a character without a ranged weapon; shoot and drink | 3 min | numbers are easy to read at arm's length, also a three-digit one on a quiver; potions are easy to tell apart; the pictures stand in the middle |
 | 16 | **The original start** ([plan](plans/intro-and-cutscenes.md)), in airplane mode | first start after installing: watch the first logo, tap the second away, tap the title, the three pages, hold to skip the film. Exit Diablo II, start again: tap, tap, tap. Then the same with the controller only (the first press only switches from touch). At last Custom, Original Intro off, start again | 8 min | never a connection box; sound and picture of the logos together; the three pages only once; Exit closes the game without an error; off = straight to the menu |
 | 17 | **The game's gate** | watch it while starting, on both screens | 1 min | the pictures blend without a jump and are sharp enough; the logo follows without black in between |
 | 18 | **Cinematics** in the main menu | open, close with X and with B, play the opening film, hold to skip; Options, tap every tab | 2 min | as on a PC |
@@ -60,9 +60,9 @@ Before: battery over 50%, not charging, screen at 120 Hz, Framerate Cap 60. Camp
 
 ## Retroid Pocket Duo, about 25 minutes
 
-Nothing of the speed plan has been measured there, and it is the device with less to spare. It needs the import pack first. `cool.sh` may not be able to switch its fan: then switch it on by hand.
+The combined build was tested there on 2026-12-31, without the owner; what is left is a part for ears and hands (sound, vibration), a real change of act, a heavy fight, and most of the speed plan below. The import pack `ef00e725` is on it. `cool.sh` switches its fan, although it prints an error.
 
-1. Refresh rates of the screen. 40 FPS needs 120 Hz, 45 would need 90 Hz.
+1. ~~Refresh rates of the screen.~~ 60 and 120 Hz, on both screens. So 40 FPS works, 45 doesn't.
 2. Baseline without a target: `scripts/bench.sh start`, `record base 90`, in camp. The GPU's share and the submit time decide what matters there.
 3. `start noload` and `record noload 90` (352). Needs a build of `android/pr-352`, which is not in this app. Only if the baseline shows the GPU as the limit.
 4. `start aside`, `start pipeways`, as above.

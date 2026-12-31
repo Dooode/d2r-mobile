@@ -45,6 +45,26 @@ CHAIN = [
     (0x899fdc, 'ldr x8, [x8, #0x30]', '收尾调 Decoder 槽6 Stop（剪口撤销定时）'),
     (0x899ff0, 'ldr x8, [x8, #8]', '收尾调 Decoder 槽1 删除析构'),
     (0x89a004, 'ldr x8, [x8, #8]', '收尾调 Extractor 槽1 删除析构'),
+    # Saving while a film plays (diag.c film_tick)
+    (0x2c14d8, 'adrp x22, #0x2e29000', 'main loop: a film holds the game ...'),
+    (0x2c150c, 'ldrb w9, [x22, #0xbe0]', '... through the byte 0x2e29be0'),
+    (0x2c1610, 'bl #0x2c3c90', 'a held frame passes gate 13 too'),
+    (0xbbfe34, 'ldrb w8, [x21, #0xbe0]', "the film's window reads the same byte ..."),
+    (0xbbfe38, 'tbz w8, #0, #0xbbfe68', '... and ends the film without it, so it must not be released'),
+    (0x2c23cc, 'bl #0x5d5120', 'one server tick, argument: the time'),
+    (0x5d5138, 'ldr w8, [x19, #0x5d8]', 'runs when the deadline 0x2d685d8 ...'),
+    (0x5d513c, 'cmp w8, w0', '... is not later than that time'),
+    (0x5d5200, 'add w8, w8, #0x28', 'and moves the deadline by 40 ms'),
+    (0x2c2400, 'bl #0x5d5310', 'after each tick the server serves its clients ...'),
+    (0x5d52a4, 'bl #0x6ceb10', '... and sends the save'),
+    (0x2c1ce8, 'add x28, x28, #0x438', 'the connection 0x2d9f438'),
+    (0x2c1ef8, 'strb wzr, [x20, #0xfe0]', 'the byte 0x2d64fe0 is 0 for the ticks ...'),
+    (0x2c1f24, 'strb w8, [x22]', '... and 1 for the messages'),
+    (0x2c1f38, 'ldr x9, [x8]', "system messages: the connection's first method ..."),
+    (0x2c1f3c, 'add x8, sp, #0x68', '... returns through x8 ...'),
+    (0x2c1f44, 'ldrb w8, [sp, #0x78]', '... and says at +0x10 whether there was one'),
+    (0x2c1f50, 'bl #0x2e3820', 'the client takes it'),
+    (0x2e3850, 'sub w8, w8, #0xaf', 'messages 0xAF to 0xB4, the save is one of them'),
 ]
 bad = 0
 for a, want, why in CHAIN:

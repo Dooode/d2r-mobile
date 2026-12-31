@@ -3,7 +3,7 @@
  * implementation of layout serialization, hit testing, or key latching.
  * Compile with the repository root on -I. NDK: --target=aarch64-linux-android31 -O2 -ffunction-sections -fdata-sections
  * -I <repo> -Wl,--gc-sections -Wl,--no-undefined -lm.
- * macOS host: clang -I <repo> -Wl,-U,_dm_touch_game_set_scene -lm (the weak symbol must stay undefined).
+ * macOS host: clang -I <repo> -lm.
  * This executable never opens saves, starts the guest, or sends Android input.
  */
 #include <inttypes.h>
@@ -44,6 +44,9 @@ uint64_t now_ns(void) { return test_clock_ns; }
 uint64_t dm_input_samples(void) { return test_sample; }
 int dm_drop_haptic_take(void) { return 0; }
 void front_android_drop_haptic(int tier, int strength) { (void)tier; (void)strength; unexpected_host_call(__func__); }
+static uint32_t rebuilds; uint32_t dm_padmode_rebuilds(void) { return rebuilds; }
+static struct { int game; uint64_t scene, world; unsigned calls; } told;   /* what the skill button recognition was told last */
+void dm_touch_game_set_scene(int game, uint64_t s, uint64_t w) { told.game = game; told.scene = s; told.world = w; ++told.calls; }
 static int film;
 int dm_movie_on(void) { return film; }
 int dm_rumble_step(uint64_t now) { (void)now; return -1; }
@@ -377,6 +380,19 @@ static void test_android_cutscene(void) {
     dm_android_touch_event(0, 5, main.x, main.y); REQUIRE(queue_sample() & DM_BTN_A); dm_android_touch_event(2, 5, main.x, main.y); queue_sample();
 }
 
+/* Touch, controller, touch within one game: each switch builds the game's skill widgets anew, and they have to be recognised again. Without that the
+   buttons kept working but lost their pictures until the next game. */
+static void test_android_layout_switch(void) {
+    fixture(0); rebuilds = seen_rebuilds = 0; in_play = 0; memset(&told, 0, sizeof told);
+    queue_sample(); REQUIRE(told.calls == 0);                                    /* nothing changed: told nothing */
+    dm_android_touch_uimsg("PanelManager", "OpenPanel", "HUDPanel"); uint64_t s = told.scene, w = told.world; int game = told.game; unsigned n = told.calls; REQUIRE(n == 1);
+    rebuilds = 1; queue_sample(); REQUIRE(told.calls == n + 1 && told.world == w + 1 && told.scene == s && told.game == game);
+    queue_sample(); queue_sample(); REQUIRE(told.calls == n + 1);                /* once per switch, not every frame */
+    rebuilds = 3; queue_sample(); REQUIRE(told.calls == n + 2 && told.world == w + 2);   /* there and back between two frames */
+    dm_android_touch_uimsg("PanelManager", "OpenPanel", "HUDPanel"); REQUIRE(told.world == w + 2);   /* the next message keeps it */
+    in_play = 1; rebuilds = 4; queue_sample(); REQUIRE(told.game == 1 && told.world == w + 3);
+}
+
 /* 同一批内取消不能把旧按下沿带给游戏；另一手指的快按仍有效。
    Cancellation in a batch must revoke the old edge without discarding another finger's quick tap. */
 /* The Options of the main menu have tabs, which take no click: a tap on one selects it, any other tap is a click */
@@ -523,6 +539,7 @@ int main(void) {
     run_case("android_focus_cancel", test_android_focus_cancel);
     run_case("android_cutscene", test_android_cutscene);
     run_case("android_front_end_tab", test_android_front_end_tab);
+    run_case("android_layout_switch", test_android_layout_switch);
     run_case("android_cancelled_latch", test_android_cancelled_latch);
     run_case("android_swap_release_cancel", test_android_swap_release_cancel);
     run_case("android_panel_observation", test_android_panel_observation);

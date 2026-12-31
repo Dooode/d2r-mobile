@@ -61,6 +61,7 @@ run: \
 	$(B)/t_touch_mac \
 	$(B)/t_ui_move \
 	$(B)/t_unit_level \
+	$(B)/t_film_save \
 	$(B)/t_vault_icons \
 	$(B)/t_widestash_restore \
 	$(B)/t_freetp_zr \
@@ -122,6 +123,7 @@ run: \
 	$(B)/t_padstick
 	$(B)/t_idle 2>/dev/null
 	$(B)/t_unit_level
+	$(B)/t_film_save
 	$(B)/t_widget
 	$(B)/t_doorspot
 	TMPDIR="$(abspath $(B))" $(B)/t_cloudsync 2>/dev/null
@@ -146,6 +148,8 @@ $(B)/t_widget: t_widget.c ../dm_widget.h | $(B)
 	clang -O1 -Wall -Werror -I.. -o $@ t_widget.c ../dm_port.c
 $(B)/t_unit_level: t_unit_level.c ../dm_unit.h | $(B)
 	clang -O1 -Wall -Werror -I.. -o $@ t_unit_level.c
+$(B)/t_film_save: t_film_save.c ../dm_film_save.h | $(B)
+	clang -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -I.. -o $@ t_film_save.c
 $(B)/t_idle: t_idle.c ../dm_idle.c ../dm_idle.h ../hle.h | $(B)
 	clang -O1 -Wall -Werror -o $@ t_idle.c
 $(B)/t_padstick: t_padstick.c ../dm_padstick.h ../dm_input.h | $(B)

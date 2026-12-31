@@ -35,7 +35,7 @@ final class CompanionRow extends ViewGroup {
     static final int NUMBERS = 18, KIND = 8, LEVEL = 16, EXP = 17;   // what nativeRow() fills in, see dm/android/companion_android.c. KIND: of ammunition, 0 = no ranged weapon
     private static final int LIFE = 13, MANA = 14, DEAD = 15;        // the column that helps against low life or mana, 1 to 4
     private static final int WIDTH = 1196, LOW = 20, LABEL = 0xfffff6e3, NAME = 0xffc7b377, WARNING = 0xffffa800, DIM = 0xff6b6456, RED = 0xffff3c28, BLUE = 0xff4a8cff;
-    private static final float COUNT = 72, WORDS = 36;               // text sizes
+    private static final float COUNT = 54, WORDS = 36;               // text sizes
     // How large a picture gets in a slot of 184: never more than MOST times the game's own, so a minor potion stays smaller than a super one, and a quiver or tome never higher than TALL.
     // TIMES: how much larger the files are than the game's own pictures, from dm/android/tools/sharpen/sharpen.py
     private static final float TIMES = 4, MOST = 2.5f, TALL = 128;
@@ -48,9 +48,9 @@ final class CompanionRow extends ViewGroup {
 
     CompanionRow(Context c, Resources words, float k, Taps taps) {   // words: resources in the language of the app
         super(c); this.words = words; this.k = k; pictures = new File(c.getFilesDir(), "dm/overlay/itemart"); font = Typeface.create(c.getResources().getFont(R.font.launch), Typeface.BOLD);
-        addView(ammo = new Slot(c, 3, null));
-        for (int i = 0; i < 4; i++) { int column = i; addView(belt[i] = new Slot(c, 1, () -> taps.drink(column))); }
-        addView(portal = new Slot(c, 2, taps::portal));
+        addView(ammo = new Slot(c, null));
+        for (int i = 0; i < 4; i++) { int column = i; addView(belt[i] = new Slot(c, () -> taps.drink(column))); }
+        addView(portal = new Slot(c, taps::portal));
         setMotionEventSplittingEnabled(true); setClipChildren(false); show(new int[NUMBERS]);
     }
 
@@ -117,16 +117,15 @@ final class CompanionRow extends ViewGroup {
     // One slot: frame, picture, number, and a name below if it has one. glow: the light around the potion that is needed now
     private final class Slot extends View {
         private static final int EDGE = 7, FLASH_MS = 420, NEXT_MS = 240, GLOW_MS = 1300;
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG); private final RectF r = new RectF(); private final Runnable tap; private final int digits;   // digits: the number's room. Fixed, so the picture stands still while the number changes
-        private String code; private Bitmap art; private String name; private int count = -1, color, glow; private boolean usable, down; private int boxW, boxH; private float number; private Shader inside, flash, warn; private int warnColor;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG); private final RectF r = new RectF(); private final Runnable tap;
+        private String code; private Bitmap art; private String name; private int count = -1, color, glow; private boolean usable, down; private int boxW, boxH; private Shader inside, flash, warn; private int warnColor;
         private long tapped = -10000, moved = -10000;   // when it was touched, and when the next potion came up
 
-        Slot(Context c, int digits, Runnable tap) { super(c); this.digits = digits; this.tap = tap; setFocusable(false); p.setTypeface(font); p.setFontFeatureSettings("lnum"); }   // digits as high as capitals
+        Slot(Context c, Runnable tap) { super(c); this.tap = tap; setFocusable(false); p.setTypeface(font); p.setFontFeatureSettings("lnum"); }   // digits as high as capitals
 
         void box(int w, int h) {
             if (w == boxW && h == boxH) return;
-            boxW = w; boxH = h; warn = null; p.setTextSize(COUNT * k); number = w - 15 * k - digits * p.measureText("0");   // its left edge
-            inside = new RadialGradient(w / 2f, h / 2f, Math.max(w, h) * .6f, 0xff1c1b1a, 0xff0a0909, Shader.TileMode.CLAMP); flash = new RadialGradient(w / 2f, h / 2f, w * .5f, 0xa0ffe296, 0x00ffe296, Shader.TileMode.CLAMP);
+            boxW = w; boxH = h; warn = null; inside = new RadialGradient(w / 2f, h / 2f, Math.max(w, h) * .6f, 0xff1c1b1a, 0xff0a0909, Shader.TileMode.CLAMP); flash = new RadialGradient(w / 2f, h / 2f, w * .5f, 0xa0ffe296, 0x00ffe296, Shader.TileMode.CLAMP);
         }
         void set(String code, int count, String name, boolean usable, int color, int glow) {
             if (Objects.equals(this.code, code) && this.count == count && Objects.equals(this.name, name) && this.usable == usable && this.color == color && this.glow == glow) return;
@@ -162,8 +161,7 @@ final class CompanionRow extends ViewGroup {
             float came = still ? 1 : Math.min(1, (now - moved) / (float) NEXT_MS), ease = 1 - (1 - came) * (1 - came) * (1 - came);
             if (art != null) {
                 float slot = boxW / 184f, half = Math.min(Math.min(boxW * .74f / art.getWidth(), TALL * slot / art.getHeight()), MOST / TIMES * slot) / 2, w = half * art.getWidth(), h = half * art.getHeight();
-                float x0 = boxW / 2f; if (count >= 0) x0 -= Math.max(0, Math.min(x0 + w - number, x0 - w - edge - 10 * k));   // to the left, out of the number's way, as far as the frame allows
-                float size = (down ? .92f : 1) * (.86f + .14f * ease), y = boxH / 2f + 40 * k * (1 - ease); w *= size; h *= size; r.set(x0 - w, y - h, x0 + w, y + h);
+                float size = (down ? .92f : 1) * (.86f + .14f * ease), y = boxH / 2f + 40 * k * (1 - ease); w *= size; h *= size; r.set(boxW / 2f - w, y - h, boxW / 2f + w, y + h);
                 Matrix m = new Matrix(); m.setRectToRect(new RectF(0, 0, art.getWidth(), art.getHeight()), r, Matrix.ScaleToFit.CENTER);
                 p.setColor(Color.BLACK); p.setAlpha(Math.round(seen * (.2f + .8f * ease)));
                 c.save(); c.clipRect(edge, edge, boxW - edge, boxH - edge);
