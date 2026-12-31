@@ -9,7 +9,7 @@ Part of [on-device-build.md](on-device-build.md), after [phase 2](on-device-buil
 ## What the player sees
 
 1. **Start** says "Game files can be built" when it finds a folder with `ExeFS` and `RomFS`, in the usual places or where the player chose one.
-2. **The check** lists program, data, version and free space. Build Game Files is there when all four are fine.
+2. **The check** lists program, data, version and free space. Build Game Files is there when all four are fine. The cutscenes can be [left out](cutscenes-off.md) here, which frees 1.2 GB.
 3. **Building:** a gate opens as the work advances, with step, percentage and time left. With two screens the gate is on the upper one. Stop asks first.
 4. **Game Files Ready** with Play, or the reason why it stopped: no space, files gone, or something else.
 

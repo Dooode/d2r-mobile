@@ -74,6 +74,7 @@ final class GameFolder {
     final int bad;                // archives that are missing or have the wrong size
     final boolean config;         // .build.config is there: computers hide it, so it is easily left out. romfs_link.h takes it without the dot too
     final String version;         // of the archives, null when they are of no version this app knows
+    final Films films;            // null while the archives aren't complete
 
     private GameFolder(File folder, File data, Pack pack, int kind, boolean program) {
         this.folder = folder; this.data = data; this.pack = pack; this.kind = kind; this.program = program;
@@ -89,6 +90,7 @@ final class GameFolder {
         boolean other = there == ARCHIVES.length && best < ARCHIVES.length / 2;
         bad = other ? 0 : ARCHIVES.length - Math.max(0, best);
         version = other || best <= 0 ? null : VERSIONS[set];
+        films = data != null && bad == 0 && version != null ? Films.look(data) : null;
     }
 
     private static String programVersion(File main) {

@@ -425,12 +425,15 @@ static int movie_source(void *self, void **reader, const char *path) {
     m->reader = reader; m->refs = 1; m->info = (dm_movie_info){1280, 720, MV_SKIP_US};
     size_t n = strlen(path); m->loops = n >= 9 && !strcasecmp(path + n - 9, "loop.webm");
     void **vt = *(void ***)reader;
-    char error[160] = "not in the game files";
+    char error[160] = "not in the game files"; int empty = 0;
     if (getenv("DM_MOVIE_SKIP")) snprintf(error, sizeof error, "DM_MOVIE_SKIP");   /* test switch: no picture, as in a build without a decoder */
-    else if (((uint32_t (*)(void *, const char *, void **))vt[2])(reader, path, &m->handle) & 1) m->decode = dm_movie_decode_open(movie_read, m, &m->info, error, sizeof error);
-    else m->handle = NULL;
+    else if (((uint32_t (*)(void *, const char *, void **))vt[2])(reader, path, &m->handle) & 1) {
+        uint8_t b[4]; empty = movie_read(m, 0, b, sizeof b) <= 0;   /* the Android app can leave the films out of the archives (Films.java) */
+        if (!empty) m->decode = dm_movie_decode_open(movie_read, m, &m->info, error, sizeof error);
+    } else m->handle = NULL;
     ((void **)self)[1] = m;
     pthread_mutex_lock(&movie_lock); movie_pending = m; pthread_mutex_unlock(&movie_lock);
+    if (empty) { LOG("VP8 movie: %s has no data, so it was left out to save space or can't be read; the game goes on without it", path); m->broken = 1; return ST_OK; }
     if (!m->decode) { LOG("【红】VP8 movie: %s can't be shown (%s), the game goes on without it", path, error); m->broken = 1; return ST_OK; }
     LOG("VP8 movie: %s, %d×%d, %.3f s", path, m->info.width, m->info.height, m->info.duration_us / 1e6);
     return ST_OK;

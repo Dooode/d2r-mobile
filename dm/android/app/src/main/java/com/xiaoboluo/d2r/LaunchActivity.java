@@ -57,6 +57,7 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
     GameFolder.Pack app;                  // the built files already in the app
     boolean wasOnCard, busy; int waiting; // waiting = saves to import
     int percent;                          // of a build that was stopped
+    int filming = -1;                     // percent, while the films are left out. busy is on then too
     String exported; Ask dialog;
 
     static final class Ask { final String title, text; final String[] buttons; final Runnable[] actions; Ask(String title, String text, String[] buttons, Runnable... actions) { this.title = title; this.text = text; this.buttons = buttons; this.actions = actions; } }
@@ -207,6 +208,7 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
             if (s == GameFolder.READY && !PackService.active()) try { PackParts.delete(PackService.work(this)); } catch (IOException e) { Log.w(TAG, "old build: " + e); }   // stopped, and no longer needed
             final int found = s, done = left == null ? 0 : left.percent;
             GameFolder again = shown == null ? null : GameFolder.look(shown.folder);
+            if (access) { if (f != null) Films.tidy(f.data); if (again != null) Films.tidy(again.data); }
             if (access && at == CUSTOM && f != null) new File(f.folder, SaveTransfer.ZIP_IMPORT_DIR).mkdirs();
             int n = access ? SaveTransfer.waiting(Storages.home(f)) : 0; boolean card = f == null && lastOnCard();
             main.post(() -> {
@@ -284,6 +286,32 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
     void use() {
         try { Storages.choose(this, shown.folder); } catch (IOException e) { Log.e(TAG, "choice not saved: " + e); }
         game = shown; situation = GameFolder.situation(game, app, Storages.WANTED); open(START);
+    }
+
+    // ---- Leaving out the films (Films) ----
+    void askFilms(GameFolder f) {
+        if (!Environment.isExternalStorageManager()) { askAccess(false); return; }
+        ask(new Ask(getString(R.string.dmLaunchFilmsAsk), getString(R.string.dmLaunchFilmsAskText, LaunchPages.gb(f.films.there)), new String[] { getString(R.string.dmLaunchCancel), getString(R.string.dmLaunchFilmsGo) }, null, () -> leaveFilmsOut(f)));
+    }
+    private static long used(File f) throws IOException { try { return Os.stat(f.getPath()).st_blocks * 512; } catch (ErrnoException e) { throw new IOException(e); } }
+    private void leaveFilmsOut(GameFolder f) {
+        if (busy || PackService.active() || f.films == null) return;
+        busy = true; filming = 0; paint(); File files = getFilesDir();
+        WORK.execute(() -> {
+            int r = Films.FAILED; boolean free = GameLock.take(files); long t = SystemClock.uptimeMillis();
+            if (free) try { r = Films.leaveOut(f.data, LaunchActivity::used, p -> { if (p != filming) main.post(() -> { if (busy && p != filming) { filming = p; if ((page == CHECK || page == CUSTOM) && dialog == null) paint(); } }); }); }
+            catch (IOException | RuntimeException e) { Log.e(TAG, "films: " + e); }
+            finally { GameLock.release(); }
+            GameFolder now = GameFolder.look(f.folder); final int end = r;
+            Log.i(TAG, "films: result " + r + " after " + (SystemClock.uptimeMillis() - t) + " ms, there " + (now.films == null ? -1 : now.films.there) + ", left out " + (now.films == null ? -1 : now.films.gone));
+            main.post(() -> {
+                busy = false; filming = -1; if (shown != null && shown.folder.equals(now.folder)) shown = now; if (game != null && game.folder.equals(now.folder)) game = now;
+                if (!free) tell(R.string.dmLaunchRunning, getString(R.string.dmLaunchFilmsRunning));
+                else if (end != Films.DONE) tell(R.string.dmLaunchFilmsNot, end == Films.NO_GAPS ? getString(R.string.dmLaunchFilmsCard) : end == Films.NO_SPACE ? getString(R.string.dmLaunchFilmsSpace) : getString(R.string.dmLaunchFailError));
+                else paint();
+                refresh();
+            });
+        });
     }
 
     // ---- Saves ----

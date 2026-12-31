@@ -15,7 +15,7 @@ import java.util.Map;
 // Builds the pages of the launch screens from the state in LaunchActivity: Start, Game Files, the check of a folder, building, Customize, and the dialog.
 // A page is made new on every change. It also tells which controls a controller can reach, in rows and columns (MenuFocus)
 final class LaunchPages {
-    static final int PLAY = 1, FIX = 2, CUSTOM = 3, BACK = 4, GUIDE = 5, CHOOSE = 6, USE = 7, OTHER = 8, EXPORT = 9, IMPORT = 10, FILES = 11, PICK = 12, PICKS = 6, SOURCE = 18, STOP = 19, DIALOG = 20;   // PICK to PICK + PICKS - 1: one for each folder
+    static final int PLAY = 1, FIX = 2, CUSTOM = 3, BACK = 4, GUIDE = 5, CHOOSE = 6, USE = 7, OTHER = 8, EXPORT = 9, IMPORT = 10, FILES = 11, PICK = 12, PICKS = 6, SOURCE = 18, STOP = 19, FILMS = 20, DIALOG = 21;   // PICK to PICK + PICKS - 1: one for each folder
 
     private final LaunchActivity a; private final LaunchLook l; private final boolean two; private final float width;   // width of the stage; its height is 1080
     private final FrameLayout stage;
@@ -58,7 +58,7 @@ final class LaunchPages {
     }
     private void title(int id) { title(id, 34); }
     private void title(int id, float y) { put(stage, l.fit(l.title(s(id), 44), 44, 24), 60, y, width - 120, 60); }
-    private String gb(long bytes) { return String.format(java.util.Locale.getDefault(), "%.1f", bytes / 1e9); }
+    static String gb(long bytes) { return String.format(java.util.Locale.getDefault(), "%.1f", bytes / 1e9); }
 
     private void legend() {
         LinearLayout row = new LinearLayout(a); row.setGravity(Gravity.CENTER_VERTICAL);
@@ -161,8 +161,9 @@ final class LaunchPages {
             if (builds) lines.add(new Line(R.string.dmLaunchRowSpace, s(space >= PackJob.NEEDED ? R.string.dmLaunchSpaceOk : R.string.dmLaunchSpaceBad, gb(space), gb(PackJob.NEEDED)), space >= PackJob.NEEDED));
         } else { lines.add(new Line(R.string.dmLaunchBuilt, s(R.string.dmLaunchNoBuilt), false)); lines.add(new Line(R.string.dmLaunchSource, s(R.string.dmLaunchNoSource), false)); }
 
+        boolean films = films(f) && (good || builds); int foot = films ? 1 : 0;
         title(built ? R.string.dmLaunchBuilt : source ? R.string.dmLaunchSource : R.string.dmLaunchNothing);
-        float w = l.panel, row = l.row + 8, h = 24 + 58 + lines.size() * row + 30; FrameLayout panel = new FrameLayout(a); panel.setBackground(l.frame(false));
+        float w = l.panel, row = l.row + 8, h = 24 + 58 + (lines.size() + (films ? 1 : 0)) * row + 30; FrameLayout panel = new FrameLayout(a); panel.setBackground(l.frame(false));
         String card = s(Storages.onCard(f.folder) ? R.string.dmLaunchCard : R.string.dmLaunchInternal);
         TextView path = left(note(card + "  ›  " + Storages.shortPath(a, f.folder))); path.setMaxLines(1); path.setEllipsize(android.text.TextUtils.TruncateAt.START); put(panel, path, 50, 26, w - 100, 52);
         float y = 24 + 58;
@@ -173,17 +174,27 @@ final class LaunchPages {
             put(panel, in, 50, y, w - 100 - 70, row);
             View mark = new View(a); mark.setBackground(l.sign(n.ok ? LaunchLook.TICK : LaunchLook.BANG)); put(panel, mark, w - 50 - 44, y + (row - 44) / 2, 44, 44); y += row;
         }
+        if (films) films(panel, f, 0, y - 3, w);   // not a condition but a choice: with a button instead of a sign
         put(stage, panel, (width - w) / 2, 112, w, h);
         LinearLayout verdict = column(Gravity.CENTER_HORIZONTAL);
         int[] t = good ? new int[] { R.string.dmLaunchGood, use != a.app ? R.string.dmLaunchGoodCopy : 0 } : can ? new int[] { R.string.dmLaunchBuildable, R.string.dmLaunchBuildableNote } : builds ? new int[] { R.string.dmLaunchNotBuildable, 0 } : source ? new int[] { R.string.dmLaunchBadSource, R.string.dmLaunchBadSourceNote }
             : !built ? new int[] { R.string.dmLaunchBadNothing, 0 } : at == GameFolder.OLD ? new int[] { R.string.dmLaunchBadOld, R.string.dmLaunchBadOldNote } : new int[] { R.string.dmLaunchBadPack, 0 };
         add(verdict, strong(s(t[0]), !good && !can), 0, -1, 0); if (t[1] != 0) add(verdict, note(s(t[1])), 0, -1, 8);
         put(stage, verdict, (width - 1140) / 2, 112 + h + 26, 1140, -1);
-        TextView other = button(OTHER, 0, good || can ? 1 : 0, s(R.string.dmLaunchOther), 33, true, a::choose), back = button(BACK, 0, 2, s(R.string.dmLaunchBack), 33, true, a::back);
-        if (good) foot(button(USE, 0, 0, s(R.string.dmLaunchUse), 33, true, a::use), other, back);
-        else if (can) foot(button(USE, 0, 0, s(R.string.dmLaunchBuildGo), 33, true, () -> a.build(a.shown)), other, back);
-        else foot(other, button(GUIDE, 0, 1, s(R.string.dmLaunchGuide), 33, true, a::guide), back);
+        TextView other = button(OTHER, foot, good || can ? 1 : 0, s(R.string.dmLaunchOther), 33, !a.busy, a::choose), back = button(BACK, foot, 2, s(R.string.dmLaunchBack), 33, true, a::back);
+        if (good) foot(button(USE, foot, 0, s(R.string.dmLaunchUse), 33, !a.busy, a::use), other, back);
+        else if (can) foot(button(USE, foot, 0, s(R.string.dmLaunchBuildGo), 33, !a.busy, () -> a.build(a.shown)), other, back);
+        else foot(other, button(GUIDE, foot, 1, s(R.string.dmLaunchGuide), 33, true, a::guide), back);
         start = good || can ? USE : OTHER;
+    }
+
+    // The films are in the archives, or left out: also in Customize
+    private static boolean films(GameFolder f) { return f != null && f.films != null && f.films.there + f.films.gone > 0; }
+    private float films(FrameLayout panel, GameFolder f, int at, float y, float w) {
+        if (f.films.there > 0) return row(panel, FILMS, at, R.string.dmLaunchRowFilms, a.filming >= 0 ? s(R.string.dmLaunchFilmsWork, a.filming + "%") : s(R.string.dmLaunchFilmsIn, gb(f.films.there)), false, s(R.string.dmLaunchFilmsGo), !a.busy, () -> a.askFilms(f), y, w);
+        LinearLayout in = column(Gravity.CENTER_VERTICAL); add(in, left(l.text(s(R.string.dmLaunchRowFilms), l.label, LaunchLook.LABEL, true)), 0, -1, 0);
+        add(in, l.fit(left(l.text(s(R.string.dmLaunchFilmsOut), l.desc, LaunchLook.NOTE, false)), l.desc, 17), 0, l.desc * 1.4f, 2); put(panel, in, 50, y, w - 100, l.row + 14);
+        return y + l.row + 14;
     }
 
     // ---- Building on this device, and how it ended ----
@@ -233,8 +244,9 @@ final class LaunchPages {
             : a.situation == GameFolder.MISSING ? R.string.dmLaunchMissing : a.situation == GameFolder.OLD ? R.string.dmLaunchOld : a.situation == GameFolder.SEVERAL ? R.string.dmLaunchSeveral
             : a.situation == GameFolder.PAUSED ? R.string.dmLaunchPaused : a.situation == GameFolder.BUILD ? a.app == null ? R.string.dmLaunchBuild : R.string.dmLaunchOld : R.string.dmLaunchBroken;
         y = row(panel, FILES, 2, R.string.dmLaunchFiles, ready ? a.place() : s(head), !ready, s(R.string.dmLaunchDetails), !a.busy, () -> { if (a.situation == GameFolder.SEVERAL) a.open(LaunchActivity.PICK); else if (a.game != null) a.check(a.game); else a.open(LaunchActivity.FILES); }, y, w);
+        if (ready && films(a.game)) y = films(panel, a.game, 3, y, w);
         put(stage, panel, (width - w) / 2, 112, w, y + 30);
-        foot(button(BACK, 3, 0, s(R.string.dmLaunchBack), 33, true, a::back));
+        foot(button(BACK, 4, 0, s(R.string.dmLaunchBack), 33, true, a::back));
         start = on ? EXPORT : FILES;
     }
     // Several folders are ready: which one?

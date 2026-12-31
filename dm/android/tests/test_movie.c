@@ -115,6 +115,9 @@ int main(void) {
     whole(); no_file = 1; r = play("act2/Act02start.webm", 1, 0, 5); CHECK(!r.frames && r.ended && r.seconds < .6, "%d pictures, ended %d after %.2f s", r.frames, r.ended, r.seconds);
     whole(); memset(file, 0, len); r = play("act2/Act02start.webm", 1, 0, 5); CHECK(!r.frames && r.ended && r.seconds < .6, "%d pictures, ended %d after %.2f s", r.frames, r.ended, r.seconds);
     whole(); ends_at = 100; r = play("act2/Act02start.webm", 1, 0, 5); CHECK(!r.frames && r.ended && r.seconds < .6, "%d pictures, ended %d after %.2f s", r.frames, r.ended, r.seconds);
+    // Left out to save space: it opens, and there is nothing in it
+    whole(); ends_at = 0; r = play("act2/Act02start.webm", 1, 0, 5); CHECK(!r.frames && r.ended && r.seconds < .6, "%d pictures, ended %d after %.2f s", r.frames, r.ended, r.seconds);
+    whole(); breaks_at = 0; r = play("act2/Act02start.webm", 1, 0, 5); CHECK(!r.frames && r.ended && r.seconds < .6, "%d pictures, ended %d after %.2f s", r.frames, r.ended, r.seconds);
     // Half of the file is missing, or can't be read: the first half plays, then it is over at once
     whole(); ends_at = frame_at[60]; r = play("act2/Act02start.webm", 1, 0, 9); CHECK(r.frames >= 55 && r.frames <= 61 && r.ended && r.seconds < 2.8, "%d pictures, ended %d after %.2f s", r.frames, r.ended, r.seconds);
     whole(); breaks_at = frame_at[140]; r = play("act2/Act02start.webm", S, 0, 5); CHECK(r.frames >= 139 && r.frames <= 141 && r.ended && r.seconds < 1.2, "%d pictures, ended %d after %.2f s", r.frames, r.ended, r.seconds);
@@ -128,6 +131,6 @@ int main(void) {
     repeats = 1; whole(); r = play("creditsloop.webm", 1000, FRAMES * 2 + 5, 9); CHECK(r.frames == FRAMES * 2 + 5 && rounds >= 2 && !r.on && !r.ended, "%d pictures, %d rounds, on %d", r.frames, rounds, r.on);
     whole(); no_file = 1; r = play("creditsloop.webm", 1, 0, .55); CHECK(!r.frames && !r.ended && !r.on && rounds >= 3 && rounds <= 6, "%d rounds", rounds); repeats = 0;
     if (fails) return 1;
-    puts("MOVIE OK: whole, skipped, missing, no video, cut off, unreadable, damaged, slow, repeated");
+    puts("MOVIE OK: whole, skipped, missing, no video, cut off, left out, unreadable, damaged, slow, repeated");
     return 0;
 }

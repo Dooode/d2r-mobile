@@ -26,6 +26,7 @@ DM_DBG_FE_SEND=10:MoviePlayerMessage:Play:data/hd/global/video/act2/act02start.w
 Open:
 
 - **On a device:** sound, sync, heat, and a real change of act. The emulator has no sound we can judge and is slow.
+- A player can [leave the films out](cutscenes-off.md) to save space. A film chosen under Cinematics then ends at once; the menu should say why.
 - The Cinematics button in the main menu needs a pack built with `MOVIE_FFMPEG=1` (step 6). Until then the films only play where the story shows them.
 - The decoder's pictures are copied once on the processor. If a film stutters or heats, look there first.
 
