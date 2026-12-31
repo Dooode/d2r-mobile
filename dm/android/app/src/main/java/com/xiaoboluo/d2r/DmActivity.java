@@ -337,9 +337,9 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     private void settleDriver() {
         if (driverSettled) return;
         driverSettled = true;
-        Drivers drivers = new Drivers(new File(getFilesDir(), "drivers"), android.os.Build.VERSION.SDK_INT);
+        Drivers drivers = Storages.drivers(this);
         try {
-            // Debug builds, until there is a menu for it: a ZIP put here with run-as is added and chosen. Removing "chosen" goes back to the device's own
+            // Debug builds, for tests over adb: a ZIP put here with run-as is added and chosen. Removing "chosen" goes back to the device's own
             File zip = new File(drivers.dir, "new.zip");
             if (BuildConfig.DEBUG && zip.isFile()) {
                 try { drivers.choose(drivers.add(zip, Os.sysconf(android.system.OsConstants._SC_PAGESIZE))); }
@@ -347,22 +347,13 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
             }
             Drivers.Driver d = drivers.chosen();
             if (d == null) return;
-            String failed = drivers.failure(this::closedForMemory);
+            String failed = drivers.failure(pid -> Storages.closedForMemory(this, pid));
             // The linker reads a library from the APK too, if Android hasn't unpacked it (build.gradle useLegacyPackaging)
             android.content.pm.ApplicationInfo app = getApplicationInfo();
             String hooks = new File(app.nativeLibraryDir, "libmain_hook.so").isFile() ? app.nativeLibraryDir : app.sourceDir + "!/lib/arm64-v8a";
             nativeDriver(d.dir.getPath(), d.library, hooks, drivers.dir.getPath(), failed);
         } catch (IOException e) { android.util.Log.w("dm", "graphics driver: " + e); }
     }
-    private boolean closedForMemory(int pid) {
-        android.app.ActivityManager m = getSystemService(android.app.ActivityManager.class);
-        List<android.app.ApplicationExitInfo> last = m.getHistoricalProcessExitReasons(getPackageName(), pid, 1);
-        if (last.isEmpty()) return false;
-        int reason = last.get(0).getReason();
-        return reason == android.app.ApplicationExitInfo.REASON_LOW_MEMORY || !android.app.ActivityManager.isLowMemoryKillReportSupported()
-            && reason == android.app.ApplicationExitInfo.REASON_SIGNALED && last.get(0).getStatus() == android.system.OsConstants.SIGKILL;
-    }
-
     private void drawn() { if (drawn || isDestroyed()) return; drawn = true; startHost(); }
     private void startHost() {
         if (bootFailure != 0) { showBootFailure(); return; }

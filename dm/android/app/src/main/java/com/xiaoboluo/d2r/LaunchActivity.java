@@ -47,8 +47,8 @@ import java.util.concurrent.Executors;
 // the game is loaded before Play. It stays below the game in the same task, so the home screen icon returns to the running game.
 public final class LaunchActivity extends Activity implements DisplayManager.DisplayListener, InputManager.InputDeviceListener {
     private static final String TAG = "dm-launch", GUIDE = "https://github.com/Dooode/d2r-mobile#get-started";
-    static final int START = 0, FILES = 1, CHECK = 2, CUSTOM = 3, PICK = 4, BUILD = 5;
-    private static final int FOLDER_WINDOW = 1;
+    static final int START = 0, FILES = 1, CHECK = 2, CUSTOM = 3, PICK = 4, BUILD = 5, DRIVERS = 6;
+    private static final int FOLDER_WINDOW = 1, ZIP_WINDOW = 2;
 
     // What the pages show (LaunchPages)
     int page = START, situation = -1;     // situation: GameFolder.READY and so on, -1 = still looking
@@ -59,6 +59,8 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
     int percent;                          // of a build that was stopped
     int filming = -1;                     // percent, while the films are left out. busy is on then too
     String exported; Ask dialog;
+    final boolean takesDrivers = Storages.takesDrivers();
+    List<Drivers.Driver> added = List.of(); String driver; boolean driverFailed;   // graphics drivers of the player, the chosen one's folder name (null = the device's own), and whether it is out of use
 
     static final class Ask { final String title, text; final String[] buttons; final Runnable[] actions; Ask(String title, String text, String[] buttons, Runnable... actions) { this.title = title; this.text = text; this.buttons = buttons; this.actions = actions; } }
 
@@ -194,6 +196,7 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
     void back() {
         if (dialog != null) { close(null); return; }
         if (page == BUILD) { if (PackService.active()) askStop(); else open(START); return; }
+        if (page == DRIVERS) { open(CUSTOM); return; }
         if (page == START) moveTaskToBack(true); else open(page == CHECK && situation != GameFolder.READY && game == null ? FILES : START);
     }
     private void ask(Ask d) { dialog = d; fresh = true; paint(); }
@@ -213,9 +216,9 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
             GameFolder again = shown == null ? null : GameFolder.look(shown.folder);
             if (access) { if (f != null) Films.tidy(f.data); if (again != null) Films.tidy(again.data); }
             if (access && at == CUSTOM && f != null) new File(f.folder, SaveTransfer.ZIP_IMPORT_DIR).mkdirs();
-            int n = access ? SaveTransfer.waiting(Storages.home(f)) : 0; boolean card = f == null && lastOnCard();
+            int n = access ? SaveTransfer.waiting(Storages.home(f)) : 0; boolean card = f == null && lastOnCard(); DriverState d = driverState();
             main.post(() -> {
-                boolean first = situation < 0, changed = first || found != situation || done != percent || ready.size() != several.size() || n != waiting || card != wasOnCard || page == CHECK || f != null && game != null && !f.folder.equals(game.folder);
+                boolean first = situation < 0, changed = first || found != situation || done != percent || ready.size() != several.size() || n != waiting || card != wasOnCard || page == CHECK || f != null && game != null && !f.folder.equals(game.folder); changed |= show(d);
                 if (page == BUILD && found == GameFolder.READY && situation != found) fresh = true;   // now Play works: select it
                 situation = found; percent = done; several = ready; if (page == PICK && found != GameFolder.SEVERAL) { page = START; fresh = true; } game = f; app = in; waiting = n; wasOnCard = card; if (again != null && shown != null && again.folder.equals(shown.folder)) shown = again;
                 if (first) Log.i(TAG, "situation " + found + (f == null ? "" : ", " + f.folder + ", version " + f.version + ", archives not right " + f.bad) + ", " + (SystemClock.uptimeMillis() - android.os.Process.getStartUptimeMillis()) + " ms after the start");
@@ -277,6 +280,7 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
         try { startActivityForResult(i, FOLDER_WINDOW); } catch (ActivityNotFoundException e) { tell(R.string.dmLaunchFolderNo, getString(R.string.dmLaunchWindowNo)); }
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {
+        if (request == ZIP_WINDOW) { if (result == RESULT_OK && data != null && data.getData() != null) addDriver(data.getData()); return; }
         Uri tree = request == FOLDER_WINDOW && result == RESULT_OK && data != null ? data.getData() : null;
         if (tree == null) return;
         String from = String.valueOf(tree.getAuthority());
@@ -314,6 +318,65 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
                 else paint();
                 refresh();
             });
+        });
+    }
+
+    // ---- Graphics drivers (Drivers) ----
+    private static final class DriverState { List<Drivers.Driver> added = List.of(); String chosen; boolean failed; }
+    // Off the main thread. Also judges the last start: while the game doesn't run, a note that it left behind means that it crashed with this driver
+    private DriverState driverState() {
+        DriverState s = new DriverState(); if (!takesDrivers) return s;
+        Drivers d = Storages.drivers(this);
+        try {
+            s.added = d.all(); Drivers.Driver c = d.chosen(); if (c == null) return s;
+            s.chosen = c.id();
+            if (GameLock.take(getFilesDir())) try { s.failed = d.failure(pid -> Storages.closedForMemory(this, pid)) != null; } finally { GameLock.release(); }
+            else s.failed = d.failed();
+        } catch (IOException e) { Log.w(TAG, "graphics drivers: " + e); }
+        return s;
+    }
+    private boolean show(DriverState s) {
+        boolean same = s.failed == driverFailed && java.util.Objects.equals(s.chosen, driver) && s.added.size() == added.size();
+        added = s.added; driver = s.chosen; driverFailed = s.failed; return !same;
+    }
+    private interface DriverWork { void run(Drivers d) throws IOException; }
+    private void drivers(DriverWork work) {
+        if (busy) return;
+        busy = true; paint();
+        WORK.execute(() -> {
+            int why = 0;
+            try { work.run(Storages.drivers(this)); }
+            catch (Drivers.Refused e) { Log.w(TAG, "graphics driver refused: " + e.getMessage()); why = e.getMessage().startsWith("elf-") || e.getMessage().equals("meta-minapi") ? R.string.dmDriverNotFit : R.string.dmDriverNotZip; }
+            catch (IOException | RuntimeException e) { Log.e(TAG, "graphics driver: " + e); why = R.string.dmLaunchFailError; }
+            DriverState s = driverState(); final int problem = why;
+            Log.i(TAG, "graphics drivers: " + s.added.size() + " added, " + (s.chosen == null ? "the device's own" : s.chosen) + (s.failed ? ", failed" : ""));
+            main.post(() -> { busy = false; show(s); fresh = true; if (problem != 0) tell(problem == R.string.dmLaunchFailError ? R.string.dmDriver : R.string.dmDriverNot, getString(problem)); else paint(); });
+        });
+    }
+    // null = the device's own. The one that failed gets another chance this way
+    void useDriver(String id) { drivers(d -> d.choose(id)); }
+    void removeDriver(Drivers.Driver r) {
+        ask(new Ask(getString(R.string.dmDriverRemoveAsk), getString(R.string.dmDriverRemoveText, r.name), new String[] { getString(R.string.dmLaunchCancel), getString(R.string.dmDriverRemove) }, null, () -> drivers(d -> d.remove(r.id()))));
+    }
+    void addDriver() {
+        if (added.size() >= Drivers.MOST) { tell(R.string.dmDriverNot, getString(R.string.dmDriverFull, Drivers.MOST)); return; }
+        // File managers call a ZIP by different types
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[] { "application/zip", "application/x-zip-compressed", "application/octet-stream" })
+            .putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download"));
+        try { startActivityForResult(i, ZIP_WINDOW); } catch (ActivityNotFoundException e) { tell(R.string.dmDriverNot, getString(R.string.dmDriverWindow)); }
+    }
+    // Copied first: what was checked must be what is unpacked
+    private void addDriver(Uri from) {
+        drivers(d -> {
+            File zip = new File(d.dir, "picked.zip"); d.dir.mkdirs();
+            try {
+                try (java.io.InputStream in = getContentResolver().openInputStream(from); java.io.OutputStream out = new java.io.FileOutputStream(zip)) {
+                    if (in == null) throw new IOException("no stream");
+                    byte[] b = new byte[64 << 10]; long all = 0;
+                    for (int n; all <= Drivers.MAX_ZIP && (n = in.read(b)) > 0; all += n) out.write(b, 0, n);   // one step too far is enough for the check to refuse it
+                }
+                d.choose(d.add(zip, Os.sysconf(android.system.OsConstants._SC_PAGESIZE)));
+            } finally { zip.delete(); }
         });
     }
 

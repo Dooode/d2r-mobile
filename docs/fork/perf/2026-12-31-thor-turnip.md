@@ -2,7 +2,7 @@
 
 **Question:** does a Turnip driver draw this game correctly on the Adreno 740, and is it faster than Qualcomm's ([plan](../plans/drivers.md))?
 
-**Answer, for the camp only: yes to both.** Fights, dungeons and other acts have not been looked at.
+**Answer: yes to both.** Measured in camp only. The owner then played with it, a fight and a dungeon included: "All looks right". Other acts have not been looked at.
 
 | Mean per frame | Turnip | Thor's own | Difference | Error |
 |---|---|---|---|---|

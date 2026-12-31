@@ -88,7 +88,6 @@ With Android's animations turned off, the logo stands still.
 Diablo 2 Mobile/
   android/        built game files (can be deleted after the import)
   data/           game archives
-  Drivers/        graphics drivers as ZIP
   Saves export/   created by the app
   Saves import/   created by the app
 ```
@@ -119,7 +118,7 @@ Android's window can't select a storage's top level or `Download` itself, only f
 5. **Two screens.**
 6. **Game art:** `android/launcher/` in the pack, then the animated logo.
 7. **Rename** in the code, `d2rm_android.py`, the docs and the `verify` skill.
-8. Driver rows with [drivers.md](drivers.md), building with [on-device-build.md](on-device-build.md). Until then the app doesn't show them.
+8. ~~Driver rows with [drivers.md](drivers.md)~~, built as a page of their own; building with [on-device-build.md](on-device-build.md). Until then the app doesn't show them.
 
 No step forces a new pack. Step 6 only shows with one.
 

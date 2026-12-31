@@ -6,7 +6,7 @@ The assistant runs the commands, the owner walks the character and plays. `bench
 
 ## The new app, about 50 minutes
 
-On the Thor first, then the same on the Duo. Stop anywhere. **Thor, 2026-12-31:** parts 2, 4 and 8 passed ([figures](perf/2026-12-31-thor-play.md)). Part 7 too: the table costs nothing ([figures](perf/2026-12-31-thor-driver-table.md)). Of part 10 the camp ([figures](perf/2026-12-31-thor-turnip.md)). Open there: 1, 3, 5, 6, the rest of 10, and a real change of act.
+On the Thor first, then the same on the Duo. Stop anywhere. **Thor, 2026-12-31:** parts 2, 4 and 8 passed ([figures](perf/2026-12-31-thor-play.md)). Part 7 too: the table costs nothing ([figures](perf/2026-12-31-thor-driver-table.md)). Part 10 too ([figures](perf/2026-12-31-thor-turnip.md)). Open there: 1, 3, 5, 6, and a real change of act.
 
 Before: battery over 50%. Use D2R Dev. **Export the saves there first:** Customize, Export.
 
@@ -21,7 +21,7 @@ Before: battery over 50%. Use D2R Dev. **Export the saves there first:** Customi
 | 7 | **The table for graphics drivers** ([plan](plans/drivers.md)) | two apps, with and without it, `bench.sh auto` for 60 s each, in the order with, without, without, with. Needs nobody at the device | 7 min | submit CPU time within its error. Only then custom drivers go on |
 | 8 | **Cutscenes** ([plan](plans/intro-and-cutscenes.md), with the two lines that start one) | the Act 2 film from the camp: listen, watch the lips and subtitles, tap, Home and back, then hold the screen; again with A held, and with other buttons | 4 min | sound and picture stay together to the end, no stutter, both ways skip, the character hasn't moved, the lower screen shows the title |
 | 9 | **Leaving out the cutscenes** ([plan](plans/cutscenes-off.md)). Last, because the films are gone afterwards | note the free space in Android's settings; Customize, Cutscenes, Leave Out; look again; start the Act 2 film with the two lines | 2 min | about 1.2 GB more free space, the game starts, and it goes on at once where the film was |
-| 10 | **A Turnip driver** ([plan](plans/drivers.md), "Try a driver by hand"). Needs a build with the loader and a ZIP for the Adreno 740 or 722. **On the Thor, Turnip 26.0.0 R8 is chosen in D2R Dev since 2026-12-31.** `bench.sh auto` first, then a look at the same spots as before | the menu, camp, a fight, a dungeon; then back to the device's own driver and the same again | 10 min per driver | no black blocks, white squares or missing grass. Frame rate, GPU and submit time against the device's own go into `perf/` |
+| 10 | **A Turnip driver** ([plan](plans/drivers.md), "Try a driver over adb"). Needs a build with the loader and a ZIP for the Adreno 740 or 722. **Passed on the Thor on 2026-12-31** with Turnip 26.0.0 R8, which is still chosen in D2R Dev; open on the Duo. `bench.sh auto` first, then a look at the same spots as before | the menu, camp, a fight, a dungeon; then back to the device's own driver and the same again | 10 min per driver | no black blocks, white squares or missing grass. Frame rate, GPU and submit time against the device's own go into `perf/` |
 
 **In a second app, `android/round-2`** (same pack, installs over the first one):
 
@@ -41,6 +41,12 @@ Before: battery over 50%. Use D2R Dev. **Export the saves there first:** Customi
 | 16 | **The original start** ([plan](plans/intro-and-cutscenes.md)), in airplane mode | first start after installing: watch the first logo, tap the second away, tap the title, the three pages, hold to skip the film. Exit Diablo II, start again: tap, tap, tap. Then the same with the controller only (the first press only switches from touch). At last Custom, Original Intro off, start again | 8 min | never a connection box; sound and picture of the logos together; the three pages only once; Exit closes the game without an error; off = straight to the menu |
 | 17 | **The game's gate** | watch it while starting, on both screens | 1 min | the pictures blend without a jump and are sharp enough; the logo follows without black in between |
 | 18 | **Cinematics** in the main menu | open, close with X and with B, play the opening film, hold to skip; Options, tap every tab | 2 min | as on a PC |
+
+**In a fourth app, `android/driver-menu`**: the third one with the driver loader, so it replaces it. Same new game files (`ef00e725`):
+
+| # | What | How | Time | Passes when |
+|---|---|---|---|---|
+| 19 | **The driver menu** ([plan](plans/drivers.md)) | Customize, Change: go back to the device's own, play a minute, choose Turnip again, play; add a Turnip ZIP from Download with the controller only; remove one | 5 min | each choice is used at the next start (`boot.log`, "NVN driver"), Android's file window can be used on this device, all of it is readable on the lower screen |
 
 For the apps of parts 1 to 13, part 1 can be left out with a pack from the computer; its code has to begin with `e635d4bf`.
 

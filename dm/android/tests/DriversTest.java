@@ -44,6 +44,19 @@ public final class DriversTest {
         check(drivers.failure(MEMORY).equals("it lacks vkCmdDraw") && !has("trying"), "the reason that the game noted is kept");
         drivers.choose(null); check(drivers.chosen() == null && drivers.failure(NEVER) == null && !has("chosen"), "back to the device's own");
 
+        // The list on the page
+        check(drivers.all().size() == 2 && drivers.all().get(0).id().equals(one) && drivers.all().get(1).name.equals("Two"), "both, by name");
+        check(drivers.all().get(0).about.equals(""), "a ZIP that says nothing about its version");
+        DriverZipTest.dir = root;
+        String full = drivers.add(DriverZipTest.zip("Full", "meta.json", "{\"name\":\"a full one\",\"libraryName\":\"vulkan.f.so\",\"driverVersion\":\"1.4\",\"author\":\"X\"}", "vulkan.f.so", DriverElfTest.elf(new DriverElfTest.P())), 4096);
+        check(drivers.all().get(0).about.equals("1.4, X"), "version and author");
+        drivers.choose(full); check(!drivers.failed(), "nothing failed"); note("failed", "x"); check(drivers.failed(), "failed, without judging the last start");
+        drivers.remove(one); check(drivers.all().size() == 2 && drivers.chosen().id().equals(full) && drivers.failed(), "removing another one changes nothing for the chosen one");
+        drivers.remove(full); check(drivers.all().size() == 1 && drivers.chosen() == null && !has("chosen") && !drivers.failed(), "removing the chosen one goes back to the device's own");
+        drivers.remove("chosen"); drivers.remove("../drivers"); check(drivers.all().size() == 1, "only drivers can be removed");
+        check(new File(drivers.dir, "0123.part").mkdirs(), "left by an app that was closed while it unpacked");
+        check(drivers.add(new File(root, "One"), 4096).equals(one) && !has("0123.part"), "is cleared away by the next one");
+
         // Not usable
         DriverElfTest.P p = new DriverElfTest.P(); p.machine = 62;
         check("elf-arch".equals(refused(zip("Pc", "vulkan.pc.so", DriverElfTest.elf(p)), 4096)), "for another processor");

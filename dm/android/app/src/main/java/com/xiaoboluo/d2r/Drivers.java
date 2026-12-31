@@ -9,6 +9,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.IntPredicate;
 
 // Graphics drivers that the player added from ZIP files, which one is chosen, and whether the game may load it. In files/drivers:
@@ -23,9 +25,13 @@ final class Drivers {
     static final class Refused extends IOException { Refused(String code) { super(code); } }
 
     static final class Driver {
-        final File dir; final String library, name;
-        Driver(File dir, String library, String name) { this.dir = dir; this.library = library; this.name = name; }
+        final File dir; final String library, name, about;   // about: version and author, as far as the ZIP says
+        Driver(File dir, DriverZip.Meta m) { this.dir = dir; library = m.library; name = m.name; about = m.driverVersion + (m.driverVersion.isEmpty() || m.author.isEmpty() ? "" : ", ") + m.author; }
+        String id() { return dir.getName(); }
     }
+
+    static final int MOST = 4;   // as many as the page shows
+    static final long MAX_ZIP = DriverZip.MAX_ZIP;
 
     final File dir; private final int sdk;
     Drivers(File dir, int sdk) { this.dir = dir; this.sdk = sdk; }
@@ -37,7 +43,7 @@ final class Drivers {
         String id = sha256(zip).substring(0, 16);
         File to = new File(dir, id), part = new File(dir, id + ".part");
         if (to.isDirectory()) return id;
-        PackParts.delete(part);
+        File[] stopped = dir.listFiles((d, n) -> n.endsWith(".part")); if (stopped != null) for (File f : stopped) PackParts.delete(f);   // the app was closed while it unpacked
         if (!part.mkdirs()) throw new IOException("mkdir " + part);
         try {
             if (!DriverZip.extract(zip, part)) throw new Refused("zip-broken");
@@ -61,11 +67,29 @@ final class Drivers {
     // null = the device's own driver
     Driver chosen() throws IOException {
         if (!file("chosen").isFile()) return null;
-        String id = text("chosen"); File d = file(id), json = new File(d, "meta.json");
+        return at(text("chosen"));
+    }
+    private Driver at(String id) throws IOException {
+        File d = file(id), json = new File(d, "meta.json");
         if (!id.matches("[0-9a-f]{16}") || !json.isFile()) return null;
         DriverZip.Meta meta = DriverZip.read(Files.readAllBytes(json.toPath()), sdk);
-        return meta.error == null && new File(d, meta.library).isFile() ? new Driver(d, meta.library, meta.name) : null;
+        return meta.error == null && new File(d, meta.library).isFile() ? new Driver(d, meta) : null;
     }
+    // Every driver that was added, by name. An unusable folder is left out
+    List<Driver> all() throws IOException {
+        List<Driver> out = new ArrayList<>(); String[] names = dir.list();
+        if (names != null) for (String id : names) { Driver d = at(id); if (d != null) out.add(d); }
+        out.sort((a, b) -> a.name.equals(b.name) ? a.id().compareTo(b.id()) : a.name.compareToIgnoreCase(b.name));
+        return out;
+    }
+    // Removing the chosen one goes back to the device's own
+    void remove(String id) throws IOException {
+        Driver d = at(id); if (d == null) return;
+        if (file("chosen").isFile() && text("chosen").equals(id)) choose(null);
+        PackParts.delete(d.dir);
+    }
+    // The chosen driver is out of use. Only reads, for while the game may be running: failure() also judges the last start
+    boolean failed() { return file("failed").isFile(); }
 
     // Before the chosen driver is loaded, once in each process: null = go ahead, otherwise why not. `closedForMemory` says whether Android closed
     // the process with this id to free memory, which isn't the driver's fault
