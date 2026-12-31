@@ -14,6 +14,9 @@ void dm_3d_quality_mode_set(int v) { q3d = v; }
 static int second = -1, has_second;
 void dm_companion_want(int v) { second = v; }
 int dm_companion_has_screen(void) { return has_second; }
+static int rumble = -1, tried = -1;
+void dm_rumble_strength(int v) { rumble = v; }
+void dm_rumble_try(int v) { tried = v; }
 const char *dm_save_commitdir(void) { return NULL; }
 int dm_lang_group(void) { return group; }
 const char *dm_str(uint8_t *b, const char *k) { (void)b; return k; }
@@ -70,7 +73,10 @@ int main(void) {
     change(K("second_screen"), 0); CHECK(second == 1); press("AcceptChanges"); CHECK(second == 0 && has("second_screen=0") && preset_of() == PS_NONE); second = -1; boot(); CHECK(!dm_custom_get("second_screen") && second == 0);
     change(PRESET, PS_ALL); CHECK(!shown(K("second_screen"))); press("CancelChanges"); press("ResetToDefaults"); press("AcceptChanges"); CHECK(second == 1 && has("second_screen=1"));
     // Rows the pack has before the app can do it: never shown, never written
-    CHECK(left_out(K("rumble")) && left_out(K("driver")) && !left_out(K("free_tp")) && !has("rumble=3") && !has("driver=0") && dm_custom_get("rumble") == 3);
+    CHECK(left_out(K("driver")) && !left_out(K("free_tp")) && !has("driver=0") && dm_custom_get("driver") == 0);
+    // Vibration: strong as before, a sample while choosing, in effect after Apply, all four values come back from the file
+    CHECK(rumble == 3 && tried == -1 && !left_out(K("rumble"))); change(K("rumble"), 1); CHECK(tried == 1 && rumble == 3); press("CancelChanges"); CHECK(dm_custom_get("rumble") == 3);
+    for (int v = 0; v < 4; v++) { change(K("rumble"), v); press("AcceptChanges"); rumble = -1; boot(); CHECK(dm_custom_get("rumble") == v && rumble == v); }
     CHECK(left_out(K("item_notes"))); group = DM_LG_ES; CHECK(!left_out(K("item_notes"))); group = DM_LG_EN;
 
     // A file from before this page: its values keep their meaning, new rows get their defaults, bad lines are ignored, merc_pot=0 does not count without merc_pot_v2

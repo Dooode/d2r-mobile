@@ -325,7 +325,7 @@ void dm_android_touch_step(uint64_t guest_now, uint64_t *buttons, int32_t *lx, i
        Java. It sits before the touch lock: front_android_drop_haptic only queues and never takes that lock, and it also vibrates in
        controller mode. */
     { int level = dm_rumble_step(now_ns()); if (level != DM_RUMBLE_KEEP) front_android_rumble(level); }   /* before the drop click, which wins */
-    { int tier = dm_drop_haptic_take(); if (tier) front_android_drop_haptic(tier); }
+    { int tier = dm_drop_haptic_take(), strength = tier ? dm_custom_get("rumble") : 0; if (strength) front_android_drop_haptic(tier, strength); }
     pthread_mutex_lock(&lock);
     init_locked();
     int next_swap = dm_custom_get("touch_swap_above");

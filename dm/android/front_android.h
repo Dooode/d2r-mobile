@@ -34,8 +34,9 @@ void front_android_view_rect(int win_w, int win_h, int out[4]);
 void front_android_share_log(const char *log_path);
 /* 高价值掉落震动（#289）：档位 1 重 / 2 中 / 3 轻（dm_drophaptic.c）交给 Java（DmActivity.dropHaptic）去震。只入队、不等；游戏线程每帧可调。
    Valuable-drop vibration (#289): hands tier 1 heavy / 2 medium / 3 light (dm_drophaptic.c) to Java (DmActivity.dropHaptic) to vibrate.
-   It only queues the request and does not wait; callable on the game thread every frame. */
-void front_android_drop_haptic(int tier);
+   It only queues the request and does not wait; callable on the game thread every frame.
+   strength: "Vibration Strength" in the Custom tab, 1 light to 3 strong. */
+void front_android_drop_haptic(int tier, int strength);
 /* The game's own rumble (host/dm_rumble.c): strength 1..255 starts the motor, 0 stops it. Only queues. */
 void front_android_rumble(int level);
 /* "Second Screen" in the Custom tab, at startup and when the player changes it (host/dm_companion.c). Only queues. */

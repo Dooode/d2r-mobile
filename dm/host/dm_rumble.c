@@ -14,12 +14,22 @@
 
 #define MS 1000000ull
 enum { FALL = 48, RISE = 16 };            // change in strength that is worth a new start
+enum { LEAST = 40 };                      // of 255: below about this most motors do not turn
 static const uint64_t OFF_NS = 25 * MS;   // zero must last this long: the zero before each value is not a stop
 static const uint64_t RENEW_NS = 200 * MS;   // a start lasts 300 ms (DmActivity.RUMBLE_MS)
 static const uint64_t LOST_NS = 200 * MS;    // no word from the game (option switched off, loading): stop
+static const uint64_t TRY_NS = 180 * MS;     // the sample
+static const int k_percent[] = { 0, 30, 60, 100 };   // by setting; today's strength is already the most a motor can do
 
 static _Atomic int g_level, g_last;   // g_last: the last strength that was not zero
-static _Atomic uint64_t g_off_since, g_heard;
+static _Atomic uint64_t g_off_since, g_heard, g_try_until;
+static _Atomic int g_setting = 3, g_try;
+
+static int known(int setting) { return setting < 0 ? 0 : setting > 3 ? 3 : setting; }
+void dm_rumble_strength(int setting) { atomic_store(&g_setting, known(setting)); }
+void dm_rumble_try(int setting) { atomic_store(&g_try, known(setting)); atomic_store(&g_try_until, now_ns() + TRY_NS); }
+// Only what is above the least a motor needs gets smaller, so a weak rumble is still felt
+static int scaled(int level, int setting) { const int p = k_percent[setting]; return !p ? 0 : level > LEAST ? LEAST + (level - LEAST) * p / 100 : level; }
 
 static float unit(float x) { return x > 0 ? (x < 1 ? x : 1) : 0; }   // NaN gives 0
 
@@ -32,7 +42,7 @@ static int level_of(const float v[4]) {
     // One motor stands in for two. The high motor of a controller is the light one: your own hits (high 1.0) stay below being hit (low 1.0).
     float s = high * 0.6f > low ? high * 0.6f : low;
     if (!g || s < 0.05f) return 0;   // moving over items asks for 0.02, which no phone motor can do
-    int level = (int)((40 + 215 * s) * (float)g / 100);   // below about 40 of 255 most motors do not turn
+    int level = (int)((LEAST + (255 - LEAST) * s) * (float)g / 100);
     return level < 1 ? 1 : level > 255 ? 255 : level;
 }
 
@@ -53,6 +63,7 @@ int dm_rumble_step(uint64_t now) {
     uint64_t heard = atomic_load(&g_heard), off = atomic_load(&g_off_since);
     if (now > heard && now - heard > LOST_NS) level = 0;
     else if (!level && off && (now < off || now - off < OFF_NS)) level = atomic_load(&g_last);   // between the zero and the value of one frame
+    level = now < atomic_load(&g_try_until) ? scaled(255, atomic_load(&g_try)) : scaled(level, atomic_load(&g_setting));   // the sample feels like being hit
     if (!level) {
         if (!running) return DM_RUMBLE_KEEP;
         running = 0;
