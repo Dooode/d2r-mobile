@@ -4,7 +4,7 @@
 
 **Verdict:** all of it is possible. Most needs no new import pack. The sharp pictures and the game's own gate do. Nothing here is built.
 
-Drafts: [loading-v1.html](../drafts/loading-v1.html) and [companion-v3.html](../drafts/companion-v3.html). They replace nothing until the owner approves them. Before this: [companion.md](companion.md), [launch-screens.md](launch-screens.md).
+Drafts: [loading-v1.html](../drafts/loading-v1.html) and [companion-v3.html](../drafts/companion-v3.html). The owner chose the look outside a game on 2026-12-31: B, Lights out. Before this: [companion.md](companion.md), [launch-screens.md](launch-screens.md).
 
 ## 1. Loading screen
 
@@ -68,10 +68,12 @@ Drafts: [loading-v1.html](../drafts/loading-v1.html) and [companion-v3.html](../
 
 | Draft | Look | For and against |
 |---|---|---|
-| **A, Embers (recommended)** | nearly black, a fire below the edge, the title like old metal. After 10 seconds title and text sink to 40% | closest to Diablo II's menus; protects the display. Needs a few pictures per second |
-| B, Lights out | map frame and empty slots in the dark. They light up when a game starts | calm, nothing jumps, costs nothing. Looks a bit empty |
+| A, Embers | nearly black, a fire below the edge, the title like old metal. After 10 seconds title and text sink to 40% | closest to Diablo II's menus; protects the display. Needs a few pictures per second |
+| **B, Lights out (chosen 2026-12-31)** | map frame and empty slots in the dark. They light up when a game starts | calm, nothing jumps, costs nothing. Looks a bit empty |
 
 In both, the lower screen is black during a cutscene.
+
+**How B works:** the window keeps map and row in place at all times, and only their light changes. Entering a game takes 0.35 seconds: frame, slots, pictures and numbers get bright, title and text fade out. Leaving is the same backwards. The empty row uses the layout of the last character, with or without ammunition, or the slots would jump at the start after all. This replaces `LogoView` on the second screen; the launch screens keep it. Nothing is drawn while it waits, so it costs nothing.
 
 ## 5. How good is the second screen?
 
@@ -139,9 +141,10 @@ The drafts were tested in Chrome: opening reaches 98% after 0.37 to 0.38 seconds
 
 ## Decisions for the owner
 
+Decided: **B, Lights out** (2026-12-31).
+
 | Question | Recommendation |
 |---|---|
-| Outside a game: A or B? | A, Embers |
 | Numbers on the whole-screen map? | yes |
 | Sharpen the pictures with the network? | yes |
 | Look at the inventory on the second screen? | yes, after the first test build |

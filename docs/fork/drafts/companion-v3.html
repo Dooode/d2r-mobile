@@ -80,7 +80,7 @@
 <body>
 <div class="bar">
   <fieldset><legend>Situation</legend><button data-set="at" data-v="play">In a game</button><button data-set="at" data-v="menu">Main menu</button><button data-set="at" data-v="film">Cutscene</button></fieldset>
-  <fieldset><legend>Outside a game</legend><button data-set="idle" data-v="ember">A: Embers</button><button data-set="idle" data-v="lights">B: Lights out</button><button data-set="idle" data-v="old">Today</button></fieldset>
+  <fieldset><legend>Outside a game</legend><button data-set="idle" data-v="lights">B: Lights out (chosen)</button><button data-set="idle" data-v="ember">A: Embers</button><button data-set="idle" data-v="old">Today</button></fieldset>
   <fieldset><legend>Pictures</legend><button data-set="pic" data-v="hd">Sharp</button><button data-set="pic" data-v="now">Today</button></fieldset>
   <fieldset><legend>Motion</legend><button data-set="motion" data-v="new">New</button><button data-set="motion" data-v="slow">New, slowed down</button><button data-set="motion" data-v="old">Today</button></fieldset>
   <fieldset><legend>Whole-screen map</legend><button data-set="glance" data-v="yes">With numbers</button><button data-set="glance" data-v="no">Only the map</button></fieldset>
@@ -102,7 +102,7 @@ const TITLE = ['M68.7,30L87.6,30L87.6,148L68.7,148ZM59.3,30L87.6,30L87.6,32.1Q87
 const FULL = [['hp5','hp5','hp5','hp4'], ['hp5','hp5','hp5','hp5'], ['mp5','mp5','mp3'], ['rvl','rvs']];
 const NAMES = { hp4: 'Greater Healing Potion', hp5: 'Super Healing Potion', mp3: 'Mana Potion', mp5: 'Super Mana Potion', rvs: 'Rejuvenation Potion', rvl: 'Full Rejuvenation Potion' }, GLOW = { h: 'rgb(255 70 40 / .75)', m: 'rgb(70 120 255 / .75)', r: 'rgb(200 90 255 / .75)', t: 'rgb(90 150 255 / .85)' };
 const UNITS = [['#3a86ff', 0, 47, 55], ['#fff', 6, 27, 47], ['#fff', 6, 52, 50], ['#fff', 6, 76, 39], ['#fff', 6, 83, 45], ['#fff', 6, 61, 26]];
-let s = { at: 'play', idle: 'ember', pic: 'hd', motion: 'new', glance: 'yes', life: 'ok' }, belt = FULL.map(c => [...c]), portals = 14, arrows = 350, art = false, said = '';
+let s = { at: 'play', idle: 'lights', pic: 'hd', motion: 'new', glance: 'yes', life: 'ok' }, belt = FULL.map(c => [...c]), portals = 14, arrows = 350, art = false, said = '';
 const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const flask = (c, big) => `<svg viewBox="0 0 49 49"><path d="M19 5h11v4l-2 2v7c8 2 12 8 12 14 0 9-7 13-15.500 13S9 41 9 32c0-6 4-12 12-14v-7l-2-2z" fill="#8a8f98" opacity=".5"/><path d="M11 29c7-3 20 3 27-1 1 11-5 15-13.500 15S9 39 11 29z" fill="${c}"/><rect x="18" y="3" width="13" height="6" rx="2" fill="#8b6239"/>${big ? '<path d="M12 27h26M11 35h27" stroke="#c9a04e" stroke-width="2.500"/>' : ''}</svg>`;
 const DRAW = { h: b => flask('#c1121f', b), m: b => flask('#1d4ed8', b), r: b => flask('#8b1fb0', b), tbk: '<svg viewBox="0 0 49 98"><path d="M7 14 38 6l6 76-29 9z" fill="#1f3fae"/><path d="M7 14l5 2 7 76-4-1z" fill="#122566"/><path d="M12 40l30-7 1 10-30 7z" fill="#c9a04e"/></svg>', aqv: '<svg viewBox="0 0 49 147"><path d="M15 6l4 48M24 3v50M33 6l-3 48" stroke="#c98f4a" stroke-width="3"/><path d="M12 50h25l5 88H20z" fill="#80603c"/></svg>' };

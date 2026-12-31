@@ -19,7 +19,7 @@ Written 2026-12-30. Update the state column in the same commit as the work.
 | 8 | [GitHub page](github-page/README.md) and first release | – | – | text drafted, classic game first since 2026-12-30 |
 | 9 | [Classic by default, extras by choice](plans/classic-by-default.md) | Yes. The storage extras can't be switched off | for three switches and the order of the preset | built 2026-12-30 on branch `android/classic`, checked in the running game on a Mac, [device test open](plans/classic-by-default.md#state-2026-12-30) |
 | 10 | [Remove Russian](plans/remove-russian.md) from the language switcher, the app and the pack | Yes | yes | built 2026-12-30 on branch `android/classic` (ffc5f47), checked in the running game on a Mac, device test open |
-| 11 | [Loading screen and second screen, round 2](plans/second-screen-round-2.md): map motion, sharp pictures, dark look, ranked list of improvements | Yes | for the sharp pictures and the game's gate | drafts of the [loading screen](drafts/loading-v1.html) and the [second screen](drafts/companion-v3.html) 2026-12-31, wait for the owner. Nothing built |
+| 11 | [Loading screen and second screen, round 2](plans/second-screen-round-2.md): map motion, sharp pictures, dark look, ranked list of improvements | Yes | for the sharp pictures and the game's gate | drafts of the [loading screen](drafts/loading-v1.html) and the [second screen](drafts/companion-v3.html) 2026-12-31. Lights out is the look outside a game, chosen by the owner. Nothing built |
 
 **Start new work from `android/pr-349`.** It has the finished Custom tab and the framerate cap from upstream pull request 349, and is being tested on the Thor (2026-12-30). The change log is [CHANGES.md](CHANGES.md), speed work has its own [plan](SPEED-PLAN.md), measurements are in [perf/](perf/). What we reuse from D2R-Rakanishu, and why its engine isn't faster than ours: [RAKANISHU.md](RAKANISHU.md).
 
@@ -109,6 +109,7 @@ About 20 minutes per device. Keep `boot.log` and the screenshots.
 - Building on the device is an addition. Building on a computer stays.
 - This fork stands for the classic game. Custom features of other contributors stay, and the player turns them on (2026-12-30).
 - No Russian in the language switchers and in the compiled game files (2026-12-30).
+- Outside a game the second screen shows the map frame and the empty slots in the dark, "Lights out" (2026-12-31).
 
 ## Decided by default, say so if you want it differently
 
