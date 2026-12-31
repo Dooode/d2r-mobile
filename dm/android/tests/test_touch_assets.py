@@ -91,6 +91,8 @@ class AssetContract(unittest.TestCase):
         self.assertEqual(tuple(re.findall(r'"([a-z0-9]+)"', kinds)), pics.AMMO)
         for code in re.findall(r'\? "([a-z0-9]{3})" : "([a-z0-9]{3})"', row)[0]:
             self.assertIn(code, pics.CODES)
+        times = re.search(r'^WIDE, LAYERS, PAD, TIMES = .*, (\d+)$', (TOOLS / 'sharpen/sharpen.py').read_text(encoding='utf-8'), re.M)[1]
+        self.assertEqual(re.search(r' TIMES = (\d+), MOST', row)[1], times)   # the row limits how much a picture is enlarged, so it must know how large the files are
 
     def test_gate_pictures(self):
         """The app counts on as many pictures as are made, and on their form."""
