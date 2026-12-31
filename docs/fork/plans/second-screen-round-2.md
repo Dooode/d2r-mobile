@@ -124,7 +124,7 @@ Size: S is one file, M several, L an investigation first. None needs a new pack 
 3. **One investigation:** 13. If the answer is no, write it down and stop.
 4. 9 to 12 afterwards, each with its own draft if it changes the layout.
 
-Start from the combined branch (`android/next`, 8c16556) with the film sound that is being tested on the Thor, once the owner accepts it. `DmActivity.java` and `CompanionPresentation.java` are in use there, so not in parallel with that session.
+Start from the newest state of the combined branch `android/next` (8c27643 on 2026-12-31), once the owner has accepted it on the Thor. `DmActivity.java` and `CompanionPresentation.java` are in use there, so not in parallel with that session.
 
 New texts go into `dm/i18n/android_text.tsv`, which needs no new pack.
 
