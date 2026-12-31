@@ -1,5 +1,7 @@
 # Vibration strength
 
+**State:** built 2026-12-30 (2a1d1c0), in `android/next`. The device plays a sample of each value while the player chooses. Open: how the four values feel on the Thor and the Duo.
+
 **Wanted:** a setting that makes vibration weaker, and stronger where possible.
 
 **Verdict:** possible. Amplitude is already sent to Android (1 to 255), and today's strongest hit is already 255, so the setting can only go **down** from today. "Strong" is today's level.

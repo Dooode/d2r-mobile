@@ -10,6 +10,7 @@
 #include "dm_actions.h"
 #include "dm_companion.h"
 #include "dm_uiscreen.h"
+#include "dm_movie.h"
 #include "hle.h"
 #include "../gfx/vulkan/engine/xbg_game.h"
 void dm_tp_request(void);   // dm_freetp.c
@@ -52,8 +53,10 @@ JNIEXPORT void JNICALL Java_com_xiaoboluo_d2r_CompanionPresentation_nativeSurfac
     g_running = 1; xbg_companion_size((uint32_t)width, (uint32_t)height); dm_companion_enable(1);
     LOG("companion: second screen %dx%d", width, height);
 }
+// During a cutscene the second screen shows the title, as outside a game: no light beside the film, and a tap on the row would count as "any button"
+static int in_game(void) { return dm_uiscreen_ingame() && !dm_movie_on(); }
 // -1 = outside a game, otherwise the number of map pictures shown so far
-JNIEXPORT jint JNICALL Java_com_xiaoboluo_d2r_CompanionPresentation_nativeState(JNIEnv *env, jclass cls) { (void)env; (void)cls; return dm_uiscreen_ingame() ? atomic_load(&g_shown) : -1; }
+JNIEXPORT jint JNICALL Java_com_xiaoboluo_d2r_CompanionPresentation_nativeState(JNIEnv *env, jclass cls) { (void)env; (void)cls; return in_game() ? atomic_load(&g_shown) : -1; }
 // The row under the map: belt codes, how many in each column, ammunition kind and number, tome, number of portals, "Free Town Portal".
 // False = not in a game, and the numbers stay as they are
 JNIEXPORT jboolean JNICALL Java_com_xiaoboluo_d2r_CompanionPresentation_nativeRow(JNIEnv *env, jclass cls, jintArray out) {
@@ -61,5 +64,5 @@ JNIEXPORT jboolean JNICALL Java_com_xiaoboluo_d2r_CompanionPresentation_nativeRo
     const jint v[13] = { (jint)r.belt[0], (jint)r.belt[1], (jint)r.belt[2], (jint)r.belt[3], r.belt_n[0], r.belt_n[1], r.belt_n[2], r.belt_n[3], r.ammo, r.ammo_n, r.tome, r.portals, free_tp };
     (*env)->SetIntArrayRegion(env, out, 0, 13, v); return JNI_TRUE;
 }
-JNIEXPORT void JNICALL Java_com_xiaoboluo_d2r_CompanionPresentation_nativeDrink(JNIEnv *env, jclass cls, jint column) { (void)env; (void)cls; if (dm_uiscreen_ingame()) dm_belt_use(column, 0); }
-JNIEXPORT void JNICALL Java_com_xiaoboluo_d2r_CompanionPresentation_nativePortal(JNIEnv *env, jclass cls) { (void)env; (void)cls; if (dm_uiscreen_ingame()) dm_tp_request(); }
+JNIEXPORT void JNICALL Java_com_xiaoboluo_d2r_CompanionPresentation_nativeDrink(JNIEnv *env, jclass cls, jint column) { (void)env; (void)cls; if (in_game()) dm_belt_use(column, 0); }
+JNIEXPORT void JNICALL Java_com_xiaoboluo_d2r_CompanionPresentation_nativePortal(JNIEnv *env, jclass cls) { (void)env; (void)cls; if (in_game()) dm_tp_request(); }

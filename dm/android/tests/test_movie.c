@@ -87,22 +87,22 @@ static void pause_us(long us) { struct timespec t = { 0, us * 1000 }; nanosleep(
 // Plays a video `speed` times as fast as its clock; `stop_after`: the player skips after so many pictures
 static result play(const char *path, double speed, int stop_after, double limit) {
     result r = { .sorted = 1, .grey = 1, .last = -1 }; void *vt[5] = { NULL, NULL, rd_open, rd_read, rd_close }; void *reader[3] = { vt };
-    memset(ext, 0, sizeof ext); memset(dec, 0, sizeof dec); ev[0] = ev[1] = quit = rounds = 0; qh = qt = 0; r.on_before = dm_movie_film();
+    memset(ext, 0, sizeof ext); memset(dec, 0, sizeof dec); ev[0] = ev[1] = quit = rounds = 0; qh = qt = 0; r.on_before = dm_movie_on();
     mv_SetAllocator(NULL, frees, NULL, NULL); mv_Extractor(ext, 0); if (movie_source(ext, reader, path)) { CHECK(0, "source"); return r; }
     int n = 0; movie_tracks(ext, &n); void *md = NULL; CHECK(n == 1 && movie_track(ext, 0, &md) == ST_OK, "%d tracks", n); movie_select(ext, 0); int w = 0, h = 0; mv_FindInt32(&md, "width", &w); mv_FindInt32(&md, "height", &h);
     mv_Decoder(dec, 2, 4, 1, 16); movie_configure(dec, md); mv_MediaDataD(&md); void *e[2] = { &ev[0], &ev[1] }; movie_events(dec, e);
     pthread_t t; pthread_create(&t, NULL, decode_thread, NULL); const double t0 = wall(); movie_start(dec);
     size_t cap = (size_t)w * h * 3 / 2; uint8_t *px = malloc(cap); CHECK(w > 0 && h > 0, "%dx%d", w, h);
     while (!r.ended && wall() - t0 < limit && !(stop_after && r.frames >= stop_after)) {
-        const double before = wall(); r.on |= dm_movie_film(); pthread_mutex_lock(&ql); int have = qh != qt, i = q[qh % 64].idx; int64_t pts = q[qh % 64].pts; unsigned f = q[qh % 64].flags; pthread_mutex_unlock(&ql);
+        const double before = wall(); r.on |= dm_movie_on(); pthread_mutex_lock(&ql); int have = qh != qt, i = q[qh % 64].idx; int64_t pts = q[qh % 64].pts; unsigned f = q[qh % 64].flags; pthread_mutex_unlock(&ql);
         if (have && pts <= (wall() - t0) * speed * 1e6) { qh++; void *m = NULL; int s = movie_format(dec, i, &m);
             if (f & 4) { r.ended = 1; CHECK(s == ST_EOS, "%d", s); } else { mvbuf b; mv_Buffer(&b); mv_BufSetData(&b, px, cap); CHECK(s == ST_OK && movie_output(dec, i, &b) == ST_OK, "picture %d", r.frames);
                 r.frames++; if (pts <= r.last) r.sorted = 0; r.last = pts; if (abs(px[0] - 128) > 2 || px[cap - 1] != px[cap - 2]) r.grey = 0; }
             mv_MediaDataD(&m); movie_release_output(dec, i); if (wall() - before > r.longest) r.longest = wall() - before; }
         else pause_us(300);
     }
-    r.seconds = wall() - t0; movie_stop(dec); r.on_after = dm_movie_film(); pthread_mutex_lock(&ev_lock); quit = 1; pthread_cond_broadcast(&ev_cv); pthread_mutex_unlock(&ev_lock); pthread_join(t, NULL);
-    movie_release(dec); movie_release(ext); free(px); CHECK(opened == 0, "%d files left open", opened); CHECK(!r.on_before && !r.on_after && !dm_movie_film(), "still counted as playing"); CHECK((r.sorted || repeats) && r.grey, "order %d, picture %d", r.sorted, r.grey); return r;
+    r.seconds = wall() - t0; movie_stop(dec); r.on_after = dm_movie_on(); pthread_mutex_lock(&ev_lock); quit = 1; pthread_cond_broadcast(&ev_cv); pthread_mutex_unlock(&ev_lock); pthread_join(t, NULL);
+    movie_release(dec); movie_release(ext); free(px); CHECK(opened == 0, "%d files left open", opened); CHECK(!r.on_before && !r.on_after && !dm_movie_on(), "still counted as playing"); CHECK((r.sorted || repeats) && r.grey, "order %d, picture %d", r.sorted, r.grey); return r;
 }
 static void whole(void) { no_file = 0; ends_at = breaks_at = (size_t)-1; make(5, 0, 0); ends_at = len; }
 

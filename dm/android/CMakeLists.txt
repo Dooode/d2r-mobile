@@ -115,8 +115,8 @@ list(APPEND ANDROID_SRCS
   ${DM}/ios/Sources/dm_touch_game_bridge.c
   ${DM_GEN_DIR}/dm_touch_native_art.c)
 
-# The game's videos are decoded by Android (movie_android.c)
-set_source_files_properties(${HOST}/hle_movie.c PROPERTIES COMPILE_DEFINITIONS DM_MOVIE_ANDROID=1)
+# The game's videos are decoded by Android (movie_android.c), and the game shows its own hint for skipping them
+set_source_files_properties(${HOST}/hle_movie.c ${HOST}/dm_padmode.c PROPERTIES COMPILE_DEFINITIONS DM_MOVIE_ANDROID=1)
 add_library(dmcore STATIC ${HOST_SRCS} ${HLE_SRCS} ${GFX_SRCS} ${LIBDEFLATE_SRCS} ${ASM_SRCS} ${ANDROID_SRCS})
 list(REMOVE_DUPLICATES HOST_SRCS)
 target_include_directories(dmcore PUBLIC ${HOST} ${DM}/gfx/nvn/include ${CMAKE_CURRENT_SOURCE_DIR}/compat/include ${DM_GEN_DIR})

@@ -16,6 +16,7 @@ struct dm_movie_decode {
     dm_webm file;
     AMediaCodec *codec;
     struct plane { int64_t at, across, down; } plane[3];   // Y, U and V in the decoder's pictures: first byte, step to the next one, step to the next row
+    int damage, count;                // test switch DM_MOVIE_DAMAGE=<n>: packet n of every film reaches the decoder broken
     int known, late;                  // late: pictures in a row that didn't come in time
     uint8_t *nv12; size_t bytes;
 };
@@ -55,11 +56,13 @@ dm_movie_decode *dm_movie_decode_open(dm_movie_read read, void *opaque, dm_movie
     d->nv12 = malloc(d->bytes);
     if (!d->nv12 || !start(d)) { snprintf(error, bytes, "Android has no VP8 decoder for it"); dm_movie_decode_close(d); return NULL; }
     *info = (dm_movie_info){d->file.width, d->file.height, d->file.duration_us};
+    const char *e = getenv("DM_MOVIE_DAMAGE"); d->damage = e ? atoi(e) : 0;
     return d;
 }
 
 int dm_movie_decode_read(dm_movie_decode *d, const uint8_t **data, int *size, int64_t *pts) {
     int r = dm_webm_next(&d->file);
+    if (r > 0 && ++d->count == d->damage) memset(d->file.packet, 0xa5, d->file.size);
     if (r > 0) { *data = d->file.packet; *size = (int)d->file.size; *pts = d->file.pts_us; }
     return r;
 }

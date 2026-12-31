@@ -6,11 +6,11 @@
 
 ## State
 
-Steps 1 to 3 are built on `android/cutscenes` (2026-12-30), without a new pack and with the same `dm/PRODUCT`. The intro (steps 4 to 6) is not started.
+Steps 1 to 3 are built on `android/next` (2026-12-31), without a new pack and with the same `dm/PRODUCT`. The intro (steps 4 to 6) is not started.
 
 - **Step 1, with Android's decoder instead of FFmpeg.** `dm/android/movie_android.c` uses Android's own VP8 software decoder, so there is no LGPL library to ship. `dm/android/webm.h` reads the files. It read all 18 films of the player's files to the end: 1280×720, 30 pictures a second, one picture in every packet.
-- **Step 2.** A film that can't be opened is skipped, and a damaged one ends at the damaged place, each with a log line that starts with `Movie:`. `dm/android/tests/test_movie.c` plays whole, missing, cut off, unreadable, damaged and slow films against the code. `DM_MOVIE_SKIP=1` skips all of them, as before.
-- **Step 3.** During a film a finger on the screen counts as the A button. The game itself skips a film once A is held for 0.8 seconds, so touch and controller work the same way. A short hint shows this at the start and after a tap, because the pack removes the game's own text. The touch controls are hidden.
+- **Step 2.** A film that can't be opened is skipped, and a damaged one ends at the damaged place, each with a log line that starts with `【红】VP8 movie:`. `dm/android/tests/test_movie.c` plays whole, missing, cut off, unreadable, damaged and slow films against the code. `DM_MOVIE_SKIP=1` skips all of them. `DM_MOVIE_DAMAGE=150` breaks packet 150 on its way to the decoder: Android's decoder stops there, and the film ended after 5.3 seconds, where the damage was.
+- **Step 3.** During a film a finger on the screen counts as the A button. The game itself skips a film once A is held for 0.8 seconds, so touch and controller work the same way. After a tap the game shows its own "Hold Any Button to Skip"; the pack blanks that text, and `dm_padmode.c` leaves it alone. A finger that was already down when the film starts doesn't count. The touch controls are hidden, and the second screen shows the title and ignores taps.
 
 Seen in the Android emulator, from the game's Cinematics window and inside a game: picture and colours right, subtitles, a short tap does nothing, holding the screen or A skips, and after Home and back the film goes on where it was. A 10-second film ended by itself after 10.3 seconds, and the game went on.
 
