@@ -37,7 +37,7 @@
         <service android:name=".PackService" android:exported="false" android:process=":launch" android:foregroundServiceType="dataSync" />
         <activity
             android:name=".DmActivity"
-            android:theme="@style/LaunchTheme"
+            android:theme="@style/GameTheme"
             android:exported="true"
             android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"

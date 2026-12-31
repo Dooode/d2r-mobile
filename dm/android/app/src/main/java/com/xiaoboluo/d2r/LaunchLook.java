@@ -106,13 +106,16 @@ final class LaunchLook {
     }
 
     // How far something is: a groove in a metal frame, filled with light. Set with setLevel, 0 to 10000
-    Drawable bar() { return new Bar(); }
+    Drawable bar() { return new Bar(false); }
+    Drawable blood() { return new Bar(true); }   // the same in red
     private final class Bar extends Drawn {
+        private final boolean red;
+        Bar(boolean red) { this.red = red; }
         @Override protected boolean onLevelChange(int level) { invalidateSelf(); return true; }
         @Override public void draw(Canvas c) {
-            Rect b = getBounds(); r.set(b); fill(c, 0xff000000); r.inset(2 * k, 2 * k); fill(c, 0xff0e0d0d); line(c, 0xff5d5647, 3 * k); r.inset(7 * k, 7 * k);
+            Rect b = getBounds(); r.set(b); fill(c, 0xff000000); r.inset(2 * k, 2 * k); fill(c, 0xff0e0d0d); line(c, 0xff5d5647, 3 * k); r.inset((red ? 5 : 7) * k, (red ? 5 : 7) * k);
             r.right = r.left + r.width() * getLevel() / 10000; if (r.width() < 1) return;
-            p.setColor(0xff000000); p.setShader(new LinearGradient(0, r.top, 0, r.bottom, new int[] { 0xffffe8a0, 0xffd98a2b, 0xff7a3d10 }, null, Shader.TileMode.CLAMP)); c.drawRect(r, p); p.setShader(null);
+            p.setColor(0xff000000); p.setShader(new LinearGradient(0, r.top, 0, r.bottom, red ? new int[] { 0xffd8301f, 0xff8d120d, 0xff4a0706 } : new int[] { 0xffffe8a0, 0xffd98a2b, 0xff7a3d10 }, null, Shader.TileMode.CLAMP)); c.drawRect(r, p); p.setShader(null);
         }
     }
 

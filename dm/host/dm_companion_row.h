@@ -25,6 +25,8 @@ typedef struct {
     int belt_n[4];       // how many are in the column
     int ammo, ammo_n;    // DM_AMMO_*, number left
     int tome, portals;   // 1 = has a tome; charges and single scrolls together
+    int life, mana;      // the column to point at because life or mana is low: 1 to 4, 0 = none
+    int dead, level, exp;   // exp: the way to the next level in thousandths
 } dm_row;
 
 typedef struct {
@@ -75,6 +77,24 @@ static inline dm_row dm_row_read(const dm_row_item *it, int count) {
     r.ammo = dm_row_hands(it, count, 4, &r.ammo_n);
     if (r.ammo == DM_AMMO_NONE) r.ammo = dm_row_hands(it, count, 11, &r.ammo_n);
     return r;
+}
+
+// Low life or mana: which column helps. It is only a hint, the player drinks. It comes below one share and goes above a higher one, or it would flicker
+// while life is around it. Only what is in front of a column counts. Life: a healing potion, or a rejuvenation potion if there is none
+enum { DM_LIFE_LOW = 35, DM_LIFE_FINE = 45, DM_MANA_LOW = 20, DM_MANA_FINE = 30 };   // percent
+static inline int dm_row_potion(const dm_row *r, char a, char b) {
+    for (int i = 0; i < 4; i++) if ((r->belt[i] & 0xffff) == ((uint32_t)a | (uint32_t)b << 8)) return i + 1;
+    return 0;
+}
+static inline int dm_row_low(int now, int most, int low, int fine, int was) { return most > 0 && now > 0 && (int64_t)now * 100 < (int64_t)most * (was ? fine : low); }
+typedef struct { int valid, dead, hp, hp_max, mp, mp_max, level, exp; } dm_row_body;   // of the character, from dm_hud.h
+static inline void dm_row_add_body(dm_row *r, const dm_row_body *b, int *life_low, int *mana_low) {
+    const int there = b->valid && !b->dead;
+    *life_low = there && dm_row_low(b->hp, b->hp_max, DM_LIFE_LOW, DM_LIFE_FINE, *life_low);
+    *mana_low = there && dm_row_low(b->mp > 0 ? b->mp : 1, b->mp_max, DM_MANA_LOW, DM_MANA_FINE, *mana_low);   // no mana at all is low too
+    r->life = *life_low ? dm_row_potion(r, 'h', 'p') : 0; if (*life_low && !r->life) r->life = dm_row_potion(r, 'r', 'v');
+    r->mana = *mana_low ? dm_row_potion(r, 'm', 'p') : 0;
+    r->dead = b->valid && b->dead; r->level = b->valid ? b->level : 0; r->exp = b->valid ? b->exp : 0;
 }
 
 // Without a ranged weapon the row has another layout, with every potion in another place. So it must not change for a moment: the player could be about

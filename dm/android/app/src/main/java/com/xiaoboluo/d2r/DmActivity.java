@@ -14,6 +14,7 @@ import android.os.Environment;
 import android.provider.Settings;
 import android.system.ErrnoException;
 import android.system.Os;
+import android.text.format.Formatter;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.SpanWatcher;
@@ -31,7 +32,6 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
-import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -82,13 +82,15 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     static native void nativePad(long buttons, int lx, int ly, int rx, int ry);
     static native void nativePadMode(int pad);
     static native void nativePadGlyph(int glyph);
+    static native int nativeFront();   // how far the game's start is, see LoadingScreen.Game
 
     private static WeakReference<DmActivity> current = new WeakReference<>(null);
     private static volatile int bootFailure;
     private AlertDialog inputDialog;
 
     private SurfaceView view;
-    private FrameLayout gameFrame;
+    private FrameLayout root, gameFrame;
+    private LoadingScreen loading;   // over the game until its menu is there, and when something went wrong
     private TouchOverlay touchOverlay;
     private boolean started;
     private boolean importing, savesTransferred;
@@ -96,7 +98,7 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     private GameFolder folder;   // where the game files are
     private final Runnable retry = this::startHost;
     private boolean libraryLoaded;
-    private boolean resumed;
+    private boolean resumed, drawn;   // drawn: the gate is on the screen. Loading the library keeps the main thread busy, so it comes after that
     private boolean sharingLog;
     private DisplayManager displays;
     private CamSensor camSensor;
@@ -124,7 +126,9 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
         view.getHolder().addCallback(this);
         gameFrame = new FrameLayout(this);
         gameFrame.addView(view, new FrameLayout.LayoutParams(-1, -1));
-        setContentView(gameFrame);
+        root = new FrameLayout(this); root.addView(gameFrame, new FrameLayout.LayoutParams(-1, -1)); cover();
+        root.getViewTreeObserver().registerFrameCommitCallback(() -> root.post(this::drawn)); root.postDelayed(this::drawn, 1500);   // the second one in case Android never tells
+        setContentView(root);
         // Android 16 no longer sends the back gesture as a key
         if (android.os.Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::leave);
         immersive();
@@ -145,12 +149,12 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     // events do not go to PadInput: it calls native methods, which throw UnsatisfiedLinkError while the library is not loaded and kill the app
     // (#178: connecting a controller after installing a new version, before the import, crashed it). The system handles them as on any other screen
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
-        if (libraryLoaded && PadInput.onKey(e)) return true;
+        if (loading != null && loading.key(e) || libraryLoaded && PadInput.onKey(e)) return true;
         return super.dispatchKeyEvent(e);
     }
 
     @Override public boolean onGenericMotionEvent(MotionEvent e) {
-        if (libraryLoaded && PadInput.onMotion(e)) return true;
+        if (loading != null && loading.motion(e) || libraryLoaded && PadInput.onMotion(e)) return true;
         return super.onGenericMotionEvent(e);
     }
 
@@ -192,11 +196,8 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     // Resources are read where the player put them (default Download/S2X/D2R Mobile/data), which needs "all files access"; without it, guide the player to the system settings page and start after returning
     private boolean ensureFileAccess() {
         if (Environment.isExternalStorageManager()) return true;
-        TextView t = new TextView(this);
-        t.setText(R.string.dmAndroidPermission);
-        t.setTextSize(20); t.setPadding(64, 64, 64, 64);
-        t.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()))));
-        setContentView(t);
+        cover(); loading.error(getString(R.string.dmLaunchAllowTitle), getString(R.string.dmLaunchAllowText), new String[] { getString(R.string.dmLaunchContinue), getString(R.string.dmLaunchHome) },
+            () -> startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()))), this::finish);
         return false;
     }
 
@@ -228,24 +229,25 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
         if (use == null || use == have) return true;
         File source = use.dir, runtime = new File(getFilesDir(), "dm");
         importing = true;
-        TextView t = new TextView(this);
-        t.setTextSize(20); t.setPadding(64, 64, 64, 64); t.setText(getString(R.string.dmAndroidImporting, 0));
-        setContentView(t);
+        cover(); loading.copy(); LoadingScreen page = loading;
         new Thread(() -> {
-            String error = null;
-            try { importPack(source, runtime, percent -> runOnUiThread(() -> t.setText(getString(R.string.dmAndroidImporting, percent)))); }
-            catch (IOException e) { error = e.getMessage() == null ? e.toString() : e.getMessage(); }
-            String failure = error;
+            String error = null, head = getString(R.string.dmLoadStopped);
+            try { importPack(source, runtime, page::copied); }
+            catch (NoSpace e) { head = getString(R.string.dmLoadSpace); error = getString(R.string.dmLoadSpaceText, Formatter.formatShortFileSize(this, e.needs), Formatter.formatShortFileSize(this, e.free)); }
+            catch (IOException e) { error = getString(R.string.dmAndroidImportFailed, e.getMessage() == null ? e.toString() : e.getMessage()); }
+            String failure = error, title = head;
             runOnUiThread(() -> {
-                importing = false;
-                if (failure != null) showStartError(getString(R.string.dmAndroidImportFailed, failure));
+                importing = false; if (isDestroyed()) return;
+                if (failure != null) showStartError(title, failure);
                 else startHost();
             });
         }, "dm-import").start();
         return false;
     }
 
-    private interface Progress { void percent(int p); }
+    private interface Progress { void copied(long done, long total); }
+    private static final class NoSpace extends IOException { final long needs, free; NoSpace(long needs, long free) { super("no space"); this.needs = needs; this.free = free; } }
+    private static final long SPARE = 64L << 20;   // left free beside the copy, for saves and logs
 
     private static void importPack(File source, File runtime, Progress progress) throws IOException {
         for (String item : IMPORT_ITEMS) if (!new File(source, item).exists()) throw new IOException("missing " + item);
@@ -254,14 +256,15 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
         File part = new File(runtime, "import.part");
         deleteTree(part);
         long sum = 0;
-        for (String item : items) sum += treeSize(new File(source, item));
-        final long total = sum;
-        long[] done = {0}; int[] shown = {-1};
+        long work = 0; for (String item : items) { File f = new File(source, item); sum += treeSize(f, 0); work += treeSize(f, EACH); }
+        final long total = sum, all = work;
+        // Before the first byte: the old copy stays until the new one is complete, so all of it has to fit in beside
+        if (!runtime.isDirectory() && !runtime.mkdirs()) throw new IOException("mkdir " + runtime.getName());
+        long free = runtime.getUsableSpace(); if (free < total + SPARE) throw new NoSpace(total + SPARE, free);
+        long[] done = {0};
         byte[] buffer = new byte[1 << 20];
         for (String item : items) copyTree(new File(source, item), new File(part, item), buffer, bytes -> {
-            done[0] += bytes;
-            int p = (int) (done[0] * 100 / Math.max(1, total));
-            if (p != shown[0]) { shown[0] = p; progress.percent(p); }
+            done[0] += bytes; progress.copied(done[0], all);
         });
         for (String item : items) {
             File from = new File(part, item), to = new File(runtime, item);
@@ -274,10 +277,11 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
 
     private interface Copied { void bytes(long n); }
 
-    private static long treeSize(File f) {
-        if (!f.isDirectory()) return f.length();
+    private static final long EACH = 512 << 10;   // a file costs as much time as this many bytes more: a pack has about 7,000, most of them small
+    private static long treeSize(File f, long each) {
+        if (!f.isDirectory()) return f.length() + each;
         long n = 0; File[] list = f.listFiles();
-        if (list != null) for (File c : list) n += treeSize(c);
+        if (list != null) for (File c : list) n += treeSize(c, each);
         return n;
     }
 
@@ -294,6 +298,7 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
         try (InputStream in = new FileInputStream(from); OutputStream out = new FileOutputStream(to)) {
             for (int n; (n = in.read(buffer)) > 0; ) { out.write(buffer, 0, n); copied.bytes(n); }
         }
+        copied.bytes(EACH);
     }
 
     private static void deleteTree(File f) throws IOException {
@@ -325,9 +330,10 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
         }
     }
 
+    private void drawn() { if (drawn || isDestroyed()) return; drawn = true; startHost(); }
     private void startHost() {
         if (bootFailure != 0) { showBootFailure(); return; }
-        if (started || importing || !resumed || !ensureFileAccess()) return;
+        if (started || importing || !resumed || !drawn || !ensureFileAccess()) return;
         // The launch screens hold the lock while they export or import saves
         if (!GameLock.take(getFilesDir())) { view.removeCallbacks(retry); view.postDelayed(retry, 200); return; }
         File earlier = new File(Environment.getExternalStorageDirectory(), "Download/S2X/D2R Mobile");
@@ -338,7 +344,7 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
             if (!home.equals(earlier)) transferSaves(earlier);
         }
         if (!libraryLoaded && !ensureImported(folder)) return;
-        if (gameFrame.getParent() == null) setContentView(gameFrame);
+        failed = false; if (loading != null) loading.start();
         if (!libraryLoaded) {
             // 与 jni_android.c 选运行目录同一条规则：内部目录有主程序就用内部目录，否则用外部私有目录
             // Same rule as jni_android.c's choice of runtime directory: internal storage when it has the main module, otherwise external private storage
@@ -407,11 +413,11 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
 
     // The map on the device's second screen, only while the game is visible
     private void updateCompanion() {
-        android.view.Display there = started && visible ? CompanionPresentation.find(displays, view.getDisplay()) : null, d = secondScreen ? there : null;
+        android.view.Display there = started && visible ? CompanionPresentation.find(displays, view.getDisplay()) : null, d = secondScreen && loading == null ? there : null;
         if (started && visible) CompanionPresentation.nativeScreen(there != null);
         if (companion != null && (d == null || !companion.isShowing() || companion.getDisplay().getDisplayId() != d.getDisplayId())) { companion.dismiss(); companion = null; }
         if (companion != null || d == null) return;
-        companion = new CompanionPresentation(this, d);
+        companion = new CompanionPresentation(this, d, this::touchTick);
         try { companion.show(); } catch (WindowManager.InvalidDisplayException e) { android.util.Log.w("dm", "companion: " + e); companion = null; }
     }
 
@@ -425,11 +431,21 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     private void leave() { if (failed) finish(); else moveTaskToBack(true); }
     @SuppressWarnings("deprecation") @Override public void onBackPressed() { leave(); }
 
-    private void showStartError(String message) {
-        failed = true;
-        TextView t = new TextView(this);
-        t.setText(message); t.setTextSize(20); t.setPadding(64, 64, 64, 64);
-        setContentView(t);
+    // The loading screen: over the game from the start, and again when something goes wrong later
+    private void cover() {
+        if (loading != null) return;
+        loading = new LoadingScreen(this, () -> started ? nativeFront() : 0, started, () -> { loading = null; updateCompanion(); });
+        root.addView(loading.view, new FrameLayout.LayoutParams(-1, -1)); updateLoading();
+    }
+    private void updateLoading() { if (loading != null) loading.screens(LaunchActivity.lowerDisplay(displays), visible); }
+
+    private void showStartError(String message) { showStartError(getString(R.string.dmLoadFailed), message); }
+    private void showStartError(String title, String message) {
+        failed = true; cover(); updateCompanion(); updateLoading();
+        String back = getString(R.string.dmLaunchHome);
+        // Once the native library is loaded, only a new process can try again
+        if (libraryLoaded) loading.error(title, message, new String[] { back }, this::finish);
+        else loading.error(title, message, new String[] { getString(R.string.dmLaunchAgain), back }, this::startHost, this::finish);
     }
 
     // 原生线程只投递主线程工作，不持有 Activity，也不直接操作视图。
@@ -518,6 +534,17 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
             else
                 motor.vibrate(effect, new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).build());
         }
+    }
+
+    // A touch on the second screen was taken. strength: "Vibration Strength" in the Custom tab, 0 = off. While the game shakes the motor the hand would not
+    // tell the difference, and the tick would cut the game's rumble short
+    private void touchTick(int strength) {
+        synchronized (RUMBLE) { if (strength < 1 || rumbling != null) return; }
+        android.os.VibratorManager manager = getSystemService(android.os.VibratorManager.class); android.os.Vibrator motor = manager != null ? manager.getDefaultVibrator() : null;
+        if (motor == null || !motor.hasVibrator()) return;
+        android.os.VibrationEffect tick = android.os.VibrationEffect.createPredefined(strength == 3 ? android.os.VibrationEffect.EFFECT_CLICK : android.os.VibrationEffect.EFFECT_TICK);
+        if (android.os.Build.VERSION.SDK_INT >= 33) motor.vibrate(tick, android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_MEDIA));
+        else motor.vibrate(tick, new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).build());
     }
 
     private static void stopRumble() {
@@ -710,14 +737,14 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     private void updateRefresh() {
         if (libraryLoaded) nativeRefresh(view.getDisplay() == null ? 0 : view.getDisplay().getRefreshRate());
     }
-    @Override public void onDisplayAdded(int id) { updateRefresh(); updateCompanion(); }
-    @Override public void onDisplayRemoved(int id) { updateRefresh(); updateCompanion(); }
-    @Override public void onDisplayChanged(int id) { updateRefresh(); updateCompanion(); }
+    @Override public void onDisplayAdded(int id) { updateRefresh(); updateLoading(); updateCompanion(); }
+    @Override public void onDisplayRemoved(int id) { updateRefresh(); updateLoading(); updateCompanion(); }
+    @Override public void onDisplayChanged(int id) { updateRefresh(); if (id != android.view.Display.DEFAULT_DISPLAY) updateLoading(); updateCompanion(); }
     @Override protected void onResume() { super.onResume(); resumed = true; immersive(); startHost(); updateRefresh(); if (started) { nativeFocus(3); if (touchOverlay != null && bootFailure == 0) applyPadMode(PadInput.isPadMode()); if (camSensor != null) camSensor.start(nativeCamSensor()); if (camButtons != null) camButtons.start(); if (camThreats != null) camThreats.start(); updateCompanion(); } }
     @Override protected void onPause() { resumed = false; stopRumble(); if (camSensor != null) camSensor.stop(); if (camButtons != null) camButtons.stop(); if (camThreats != null) camThreats.stop(); if (inputDialog != null) inputDialog.dismiss(); releaseTouches(); PadInput.reset(); if (touchOverlay != null) touchOverlay.setInputEnabled(false); if (started) nativeFocus(0); super.onPause(); }
-    @Override protected void onStart() { super.onStart(); visible = true; if (started) nativeFocus(2); updateCompanion(); }
-    @Override protected void onStop() { visible = false; updateCompanion(); if (started) nativeFocus(1); com.xiaoboluo.d2r.widget.HeroWidgetProvider.requestUpdate(this); super.onStop(); }
-    @Override protected void onDestroy() { visible = false; updateCompanion(); if (displays != null) displays.unregisterDisplayListener(this); if (inputDialog != null) inputDialog.dismiss(); if (current.get() == this) current.clear(); super.onDestroy();
+    @Override protected void onStart() { super.onStart(); visible = true; updateLoading(); if (started) nativeFocus(2); updateCompanion(); }
+    @Override protected void onStop() { visible = false; updateLoading(); updateCompanion(); if (started) nativeFocus(1); com.xiaoboluo.d2r.widget.HeroWidgetProvider.requestUpdate(this); super.onStop(); }
+    @Override protected void onDestroy() { visible = false; if (loading != null) loading.close(); updateCompanion(); if (displays != null) displays.unregisterDisplayListener(this); if (inputDialog != null) inputDialog.dismiss(); if (current.get() == this) current.clear(); super.onDestroy();
         if (failed && isFinishing()) android.os.Process.killProcess(android.os.Process.myPid()); }   // the next Play starts afresh
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) immersive(); else releaseTouches(); }
 

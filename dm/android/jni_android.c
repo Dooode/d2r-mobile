@@ -49,6 +49,7 @@ static FILE *g_logf;
 #ifdef DM_ANDROID_DEBUG_ENV
 #include "debug_env.h"
 #include "../host/dm_idle.h"
+#include "../host/dm_front.h"
 /* 专用调试文件只供性能A/B，不读取游戏通用env，也不开放同步等危险键。
  * This dedicated performance A/B file is separate from the game's general env and never exposes synchronization keys. */
 static void debug_environment(void) {
@@ -392,6 +393,12 @@ static ANativeWindow *g_win;
 // 越肩镜头的体感转向（dm/host/dm_cam.c、CamSensor.java）：开哪种传感器（0 = 不开），以及每次转动的弧度（正 = 往画面右边转）
 // Sensor steering of the over-the-shoulder camera (dm/host/dm_cam.c, CamSensor.java): which sensor to listen to (0 = none), and each turn in radians
 // (positive = towards the right of the picture)
+// How far the game's start is, for the loading screen (LoadingScreen.java): 0 no picture yet, 1 black ones, 2 its menu is there (host/dm_front.h)
+JNIEXPORT jint JNICALL Java_com_xiaoboluo_d2r_DmActivity_nativeFront(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls; static int before; int now = dm_front();
+    if (now != before) { before = now; LOG("start: %s %.2f s after the app's process began", now == DM_FRONT_SHOWN ? "the game's menu is there" : "first picture, still black", (double)(now_ns() - g_proc_start_ns) / 1e9); }
+    return now;
+}
 int dm_cam_sensor_mode(void); void dm_cam_turn(float rad); int dm_cam_mode(void); int dm_cam_on(void);
 JNIEXPORT jint JNICALL Java_com_xiaoboluo_d2r_DmActivity_nativeCamSensor(JNIEnv *env, jclass cls) { (void)env; (void)cls; return dm_cam_sensor_mode(); }
 // 镜头档（DM_CAM，nativeStart 读进环境之后才准）与「此刻在局里、镜头在出图」（CamButtons 据此显示左右转按钮）

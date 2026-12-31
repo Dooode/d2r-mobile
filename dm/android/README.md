@@ -18,6 +18,9 @@ player" below.
   machine; `text_input_jni.c` bridges synchronous guest prompts to Android dialogs.
 - `vulkan_present.*`: Android window ownership, swapchain, and presentation.
 - `companion_android.c`, `CompanionPresentation.java`: the live map on a second screen, switched by "Second Screen" in the Custom tab. `CompanionRow.java`: belt, ammunition and town portal under it.
+  `MapMotion.java`, `MapCover.java`: growing and shrinking the map, and the frame over it. `LightsOut.java`: the dark look outside a game.
+- `LoadingScreen.java`, `GateView.java`, `LoadRules.java`: the gate over the game's surface while files are copied and the game starts, and the pages for errors. It leaves when
+  `../host/dm_front.h` says that the menu is there, at the latest a minute after the first black picture.
 - `../gfx/vulkan/`: NVN replay adapter and Vulkan engine.
 - `compat/`: Android implementations of the host's Apple platform interfaces.
 - `tools/`: source-list parsing, ELF assembly conversion, and localized resources.

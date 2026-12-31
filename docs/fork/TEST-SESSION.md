@@ -22,6 +22,15 @@ Before: battery over 50%. Use D2R Dev. **Export the saves there first:** Customi
 | 8 | **Cutscenes** ([plan](plans/intro-and-cutscenes.md), with the two lines that start one) | the Act 2 film from the camp: listen, watch the lips and subtitles, tap, Home and back, then hold the screen; again with A held, and with other buttons | 4 min | sound and picture stay together to the end, no stutter, both ways skip, the character hasn't moved, the lower screen shows the title |
 | 9 | **Leaving out the cutscenes** ([plan](plans/cutscenes-off.md)). Last, because the films are gone afterwards | note the free space in Android's settings; Customize, Cutscenes, Leave Out; look again; start the Act 2 film with the two lines | 2 min | about 1.2 GB more free space, the game starts, and it goes on at once where the film was |
 
+**In a second app, `android/round-2`** (same pack, installs over the first one):
+
+| # | What | How | Time | Passes when |
+|---|---|---|---|---|
+| 10 | **Loading screen** ([plan](plans/second-screen-round-2.md)) | start the game three times, once with the lower screen's Home pressed meanwhile; then `boot.log`, the lines "start:" | 3 min | the gate opens, light fades into the menu, no black in between, nothing is left over the game. The times go into `perf/` |
+| 11 | **Map motion** | in a fight tap the map 20 times, drag it slowly, turn round in the middle, drink while it moves. `bench.sh record map-tap 60` | 5 min | smooth, never black, no potion drunk by a drag, late frames as without tapping |
+| 12 | **Low life, death, level** | let monsters hit; drink; die once in the D2R Dev game; gain experience | 4 min | the right potion glows and stops after drinking, the slots go dark and come back, the line grows |
+| 13 | **Dark look and tick** | main menu, enter and leave a game, the Act 2 film; Vibration Strength Off, then Light | 3 min | nothing jumps, black during the film, one tick for each touch, none with Off. Are 54-pixel numbers large enough at arm's length? |
+
 Not in the app yet: choosing a driver. Part 1 can be left out with a pack from the computer; its code has to begin with `e635d4bf`.
 
 ## AYN Thor Max, about 30 minutes
