@@ -486,7 +486,7 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
 
     private void showBootFailure() {
         releaseTouches();
-        if (bootFailure == ENDED) { failed = true; finishAndRemoveTask(); return; }   // onDestroy ends the process
+        if (bootFailure == ENDED) { failed = true; finishAndRemoveTask(); return; }   // onPause and onDestroy end the process
         showStartError(getString(bootFailure == -6 ? R.string.dmAndroidGraphicsFailed : R.string.dmAndroidHostStopped));
     }
 
@@ -768,11 +768,12 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     @Override public void onDisplayRemoved(int id) { updateRefresh(); updateLoading(); updateCompanion(); }
     @Override public void onDisplayChanged(int id) { updateRefresh(); if (id != android.view.Display.DEFAULT_DISPLAY) updateLoading(); updateCompanion(); }
     @Override protected void onResume() { super.onResume(); resumed = true; immersive(); startHost(); updateRefresh(); if (started) { nativeFocus(3); if (touchOverlay != null && bootFailure == 0) applyPadMode(PadInput.isPadMode()); if (camSensor != null) camSensor.start(nativeCamSensor()); if (camButtons != null) camButtons.start(); if (camThreats != null) camThreats.start(); updateCompanion(); } }
-    @Override protected void onPause() { resumed = false; stopRumble(); if (camSensor != null) camSensor.stop(); if (camButtons != null) camButtons.stop(); if (camThreats != null) camThreats.stop(); if (inputDialog != null) inputDialog.dismiss(); releaseTouches(); PadInput.reset(); if (touchOverlay != null) touchOverlay.setInputEnabled(false); if (started) nativeFocus(0); super.onPause(); }
+    @Override protected void onPause() { resumed = false; stopRumble(); if (camSensor != null) camSensor.stop(); if (camButtons != null) camButtons.stop(); if (camThreats != null) camThreats.stop(); if (inputDialog != null) inputDialog.dismiss(); releaseTouches(); PadInput.reset(); if (touchOverlay != null) touchOverlay.setInputEnabled(false); if (started) nativeFocus(0); if (failed && isFinishing()) { GameLock.ending(); new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(DmActivity::quit, 1500); } super.onPause(); }
     @Override protected void onStart() { super.onStart(); visible = true; updateLoading(); if (started) nativeFocus(2); updateCompanion(); }
     @Override protected void onStop() { visible = false; updateLoading(); updateCompanion(); if (started) nativeFocus(1); com.xiaoboluo.d2r.widget.HeroWidgetProvider.requestUpdate(this); super.onStop(); }
     @Override protected void onDestroy() { visible = false; if (loading != null) loading.close(); updateCompanion(); if (displays != null) displays.unregisterDisplayListener(this); if (inputDialog != null) inputDialog.dismiss(); if (current.get() == this) current.clear(); super.onDestroy();
-        if (failed && isFinishing()) android.os.Process.killProcess(android.os.Process.myPid()); }   // the next Play starts afresh
+        if (failed && isFinishing()) quit(); }
+    private static void quit() { android.os.Process.killProcess(android.os.Process.myPid()); }   // the next Play starts afresh. From onPause after 1.5 s, when the start screen is there: Android may call onDestroy much later
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) immersive(); else releaseTouches(); }
 
     @Override public void surfaceCreated(SurfaceHolder h) {}

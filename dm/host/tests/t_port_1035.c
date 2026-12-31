@@ -14,6 +14,13 @@ int main(void) {
         { 0x3211700, 0x3218700, "game allocator ready flag" },
         { 0x32137a0, 0x321a7a0, "StandardAllocator (dm_guest_heap_stat)" },
         { 0x3213dd8, 0x321add8, "charname filter slot (dm_charname_unfilter)" },
+        { 0x2e29be0, 0x2e30be0, "a film holds the game (diag.c film_holds)" },
+        { 0x2d685d8, 0x2d6f5d8, "deadline of the next tick (diag.c film_tick)" },
+        { 0x5d5120, 0x5d64b0, "one server tick (diag.c film_tick)" },
+        { 0x5d5310, 0x5d66a0, "server serves its clients (diag.c film_tick)" },
+        { 0x2d64fe0, 0x2d6bfe0, "server's or client's code runs (diag.c film_tick)" },
+        { 0x2d9f438, 0x2da6438, "connection to the server (diag.c film_tick)" },
+        { 0x2e3820, 0x2e4820, "client takes a system message (diag.c film_tick)" },
     };
     const int n = (int)(sizeof cases / sizeof *cases);
     g_game_rev = 34;
