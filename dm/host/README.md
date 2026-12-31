@@ -93,7 +93,7 @@ Also, besides diagnostics, `diag.c` holds the entry hook of every server tick: w
 | `dm_beltauto.c` | Refills the belt with potions when the inventory is opened |
 | `dm_dropfilter.c` | The light beam and landing sound for high-value drops |
 | `dm_drophaptic.c` | Haptic feedback when a high-value item lands, in three strengths |
-| `dm_rumble.c` | Combat vibration: passes the game's own controller rumble to the motor (Android). The Custom tab's Vibration Strength makes it weaker or turns it off. `DM_RUMBLE`, for tests, is the strength in percent before that |
+| `dm_rumble.c` | Combat vibration: passes the game's own controller rumble to the motor (Android). `DM_RUMBLE` is the strength in percent, 0 turns it off |
 | `dm_freetp.c` | Free town portal: reuses the original town portal skill directly |
 | `dm_townwp.c` | Entering a game, or a quick restart, puts you next to the town waypoint |
 | `dm_shoprefresh.c` | "Refresh Stock" on the merchant trade page; calls only the original stock mechanism |

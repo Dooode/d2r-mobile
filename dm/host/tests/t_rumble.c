@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <math.h>
 
-static uint64_t clock_ns = 1000000000ull; static int setting = 3;
+static uint64_t clock_ns = 1000000000ull;
 uint64_t now_ns(void) { return clock_ns; }
 static int fails;
 #define CHECK(c, ...) do { if (!(c)) { fails++; printf("FAIL line %d: %s  ", __LINE__, #c); printf(__VA_ARGS__); puts(""); } } while (0)
@@ -19,7 +19,7 @@ static void game_send(float low, float high) {
     dm_rumble_send(v);
 }
 static void look(result *r, uint64_t t0) {
-    int a = dm_rumble_step(clock_ns, setting);
+    int a = dm_rumble_step(clock_ns);
     if (a > 0) { r->starts++; if (!r->first) r->first = a; r->last = a; if (a > r->peak) r->peak = a; }
     if (a == 0) { r->stops++; r->stop_ms = (double)(clock_ns - t0) / 1e6; }
 }
@@ -61,23 +61,7 @@ int main(void) {
     // Values the game never sends must not start the motor or go out of range
     { result r = { 0 }; float bad[4] = { 1, NAN, 1, NAN }; clock_ns += FRAME; dm_rumble_send(bad); look(&r, 0); CHECK(!r.starts, "NaN started it");
       float big[4] = { 1, 1e9f, 1, 1e9f }; clock_ns += FRAME; dm_rumble_send(big); look(&r, 0); CHECK(r.first == 255, "%d", r.first); }
-    // Vibration Strength. Strong is what the checks above saw. Weaker settings keep the order of the rumbles and their timing, and stay where a motor turns
-    { static const int want[4][4] = { { 0, 0, 0, 0 }, { 104, 78, 58, 55 }, { 169, 117, 76, 71 }, { 255, 169, 100, 93 } }; result full[4], quiet = { 0 };
-      for (int f = 0; f < 30; f++) { clock_ns += FRAME; look(&quiet, 0); }   // the motor still runs from the check above
-      for (setting = 3; setting >= 0; setting--) {
-        result r[4] = { play(.15f, .2f, 1, 0, 0), play(.10f, 0, 0, 1, 0), play(.12f, .2f, .28f, 0, 0), play(.10f, .10f, .25f, .2f, 0) };
-        for (int i = 0; i < 4; i++) {
-            if (setting == 3) full[i] = r[i];
-            CHECK(r[i].peak == want[setting][i], "setting %d, rumble %d: %d instead of %d", setting, i, r[i].peak, want[setting][i]);
-            if (setting) CHECK(r[i].last >= 40 && r[i].starts == full[i].starts && r[i].stops == 1 && fabs(r[i].stop_ms - full[i].stop_ms) < .01, "setting %d, rumble %d: last %d, %d starts, stop after %.0f", setting, i, r[i].last, r[i].starts, r[i].stop_ms);
-            else CHECK(!r[i].starts && !r[i].stops, "off, but %d starts and %d stops", r[i].starts, r[i].stops); } } }
-    // Changed while the motor runs: weaker at the next renewal, off at once and only once, and back on
-    { result r = { 0 }; setting = 3; int f = 0;
-      for (; f < 6; f++) { game_send(1, 0); look(&r, 0); clock_ns += FRAME; } CHECK(r.last == 255, "%d", r.last);
-      for (setting = 1; f < 24; f++) { game_send(1, 0); look(&r, 0); clock_ns += FRAME; } CHECK(r.last == 104 && !r.stops, "%d, %d stops", r.last, r.stops);
-      for (setting = 0; f < 60; f++) { game_send(1, 0); look(&r, 0); clock_ns += FRAME; } CHECK(r.stops == 1 && r.last == 104, "%d stops, last %d", r.stops, r.last);
-      setting = 2; game_send(1, 0); look(&r, 0); CHECK(r.last == 169, "%d", r.last); setting = 3; }
     if (fails) return 1;
-    puts("RUMBLE OK: hits, damage, casts, fade-out, long rumble, switched off, bad values, the four strengths");
+    puts("RUMBLE OK: hits, damage, casts, fade-out, long rumble, switched off, bad values");
     return 0;
 }

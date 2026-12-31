@@ -14,7 +14,6 @@
 
 #define MS 1000000ull
 enum { FALL = 48, RISE = 16 };            // change in strength that is worth a new start
-enum { WEAKEST = 40 };                    // of 255: below about this, most motors do not turn
 static const uint64_t OFF_NS = 25 * MS;   // zero must last this long: the zero before each value is not a stop
 static const uint64_t RENEW_NS = 200 * MS;   // a start lasts 300 ms (DmActivity.RUMBLE_MS)
 static const uint64_t LOST_NS = 200 * MS;    // no word from the game (option switched off, loading): stop
@@ -33,7 +32,7 @@ static int level_of(const float v[4]) {
     // One motor stands in for two. The high motor of a controller is the light one: your own hits (high 1.0) stay below being hit (low 1.0).
     float s = high * 0.6f > low ? high * 0.6f : low;
     if (!g || s < 0.05f) return 0;   // moving over items asks for 0.02, which no phone motor can do
-    int level = (int)((WEAKEST + (255 - WEAKEST) * s) * (float)g / 100);
+    int level = (int)((40 + 215 * s) * (float)g / 100);   // below about 40 of 255 most motors do not turn
     return level < 1 ? 1 : level > 255 ? 255 : level;
 }
 
@@ -47,26 +46,19 @@ void dm_rumble_send(const float value[4]) {
     atomic_store(&g_heard, now);
 }
 
-// "Vibration Strength". Strong is what the game asks for, and its strongest hit is already all a motor can do, so the setting only goes down from there.
-// Only the part above WEAKEST gets smaller, or light hits would not be felt at all
-static int scaled(int level, int setting) {
-    static const int percent[] = { 0, 30, 60, 100 };
-    return level <= WEAKEST || setting > 2 ? level : WEAKEST + (level - WEAKEST) * percent[setting] / 100;
-}
-
-int dm_rumble_step(uint64_t now, int setting) {
+int dm_rumble_step(uint64_t now) {
     static int running;
     static uint64_t started;
     int level = atomic_load(&g_level);
     uint64_t heard = atomic_load(&g_heard), off = atomic_load(&g_off_since);
     if (now > heard && now - heard > LOST_NS) level = 0;
     else if (!level && off && (now < off || now - off < OFF_NS)) level = atomic_load(&g_last);   // between the zero and the value of one frame
-    if (!level || setting <= 0) {
+    if (!level) {
         if (!running) return DM_RUMBLE_KEEP;
         running = 0;
         return 0;
     }
     if (running && level < running + RISE && level > running - FALL && now - started < RENEW_NS) return DM_RUMBLE_KEEP;
-    running = level; started = now;   // as the game asked for it, so that the setting does not change when a new start is worth it
-    return scaled(level, setting);
+    running = level; started = now;
+    return level;
 }

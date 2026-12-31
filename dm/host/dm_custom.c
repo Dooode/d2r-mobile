@@ -58,7 +58,7 @@ static const struct { const char *key; uint8_t def, n, flags; } k_row[] = {
     { "quick_restart", 0, 0, F_PRESET },  // the pause menu's button: dm_extras_ui_pump below, dm_cursor.c
     { "runeword", 0, 0, F_PRESET },       // the list of runewords an item can become (dm_runeword.c)
     { "second_screen", 1, 0, 0 },         // map, belt and portal on a second screen (dm_companion.c). On: it shows what the game shows
-    { "rumble", 3, 4, 0 },                // vibration strength: 0 off, 1 light, 2 medium, 3 strong (Android: dm_rumble.c, DmActivity.dropHaptic). Read every frame
+    { "rumble", 3, 4, F_LATER },          // vibration strength: 0 off, 1 light, 2 medium, 3 strong as today (docs/fork/plans/vibration.md)
     { "driver", 0, 2, F_RESTART | F_LATER },   // 0 the device's graphics driver, 1 the player's own (docs/fork/plans/drivers.md)
 };
 // The languages in the order of the page, as stored: 0 Chinese, 1 English, 2 Spanish, 4 Korean, 5 Portuguese (touch_layout.py _LANG_VALUES). 3 was Russian, which this fork no longer has:
