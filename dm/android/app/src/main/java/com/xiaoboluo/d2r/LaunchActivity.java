@@ -110,7 +110,7 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
     private void running() {
         if (busy || !resumed || playing || PackService.active()) return;   // a build takes the lock too, at its end
         if (GameLock.take(getFilesDir())) { GameLock.release(); return; }
-        if (++runningChecks < 5) main.postDelayed(this::running, 250); else openGame();
+        if (GameLock.otherEnds(getFilesDir()) || ++runningChecks < 5) main.postDelayed(this::running, 250); else openGame();
     }
 
     private static void immersive(Window w) {
@@ -258,6 +258,7 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
 
     void play() {
         if (!playable() || playing) return;
+        if (GameLock.otherEnds(getFilesDir())) { main.postDelayed(() -> { if (resumed) play(); }, 100); return; }   // started now, it would end together with the old process
         openGame();
     }
     private void openGame() { playing = true; startActivity(new Intent(this, DmActivity.class)); overridePendingTransition(R.anim.launch_in, R.anim.launch_hold); }
