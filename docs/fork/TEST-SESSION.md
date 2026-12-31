@@ -42,7 +42,7 @@ Before: battery over 50%. Use D2R Dev. **Export the saves there first:** Customi
 | 17 | **The game's gate** | watch it while starting, on both screens | 1 min | the pictures blend without a jump and are sharp enough; the logo follows without black in between |
 | 18 | **Cinematics** in the main menu | open, close with X and with B, play the opening film, hold to skip; Options, tap every tab | 2 min | as on a PC |
 
-**In a fourth app, `android/driver-menu`**: the third one with the driver loader, so it replaces it. Same new game files (`ef00e725`):
+**In a fourth app, `android/driver-menu`**: the third one with the driver loader, so do parts 14 to 18 with it as well. Same new game files (`ef00e725`):
 
 | # | What | How | Time | Passes when |
 |---|---|---|---|---|

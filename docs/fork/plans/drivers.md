@@ -23,7 +23,7 @@
 
 ## State
 
-Steps 1 to 3 were built on 2026-12-30 on branch `android/drivers`. Nothing changes for the device's own driver: same workarounds, same file names. **Step 3 costs nothing on the Thor** ([figures](../perf/2026-12-31-thor-driver-table.md)); the Duo is still to be measured. Step 4 was built on 2026-12-31 on branch `android/driver-loader`. **A Turnip driver draws the camp correctly on the Thor and needs less time than the Thor's own** ([figures](../perf/2026-12-31-thor-turnip.md)). The owner played with it on 2026-12-31, a fight and a dungeon included: "All looks right". **The menu of step 5 was built the same day** on branch `android/driver-menu`, which also holds the combined test app (`android/combined`). **Next: the menu on the Thor, then the Duo.**
+Steps 1 to 3 were built on 2026-12-30 on branch `android/drivers`. Nothing changes for the device's own driver: same workarounds, same file names. **Step 3 costs nothing on the Thor** ([figures](../perf/2026-12-31-thor-driver-table.md)); the Duo is still to be measured. Step 4 was built on 2026-12-31 on branch `android/driver-loader`. **A Turnip driver draws the camp correctly on the Thor and needs less time than the Thor's own** ([figures](../perf/2026-12-31-thor-turnip.md)). The owner played with it on 2026-12-31, a fight and a dungeon included: "All looks right". **The menu of step 5 was built the same day** on branch `android/driver-menu`, which also holds the combined test app (`android/combined`, 68bf35de). **Next: the menu on the Thor, then the Duo.**
 
 - The engine asks for the driver ID and writes it to the log: `NVN driver id=… name=… info=…`. With Turnip none of Qualcomm's workarounds is on by default; the marker files still work.
 - Turnip gets `vk-pipeline-cache-turnip.bin`, and crash lists named after its build, so an effect that crashes one version is tried again with the next. The warm-up list is shared.
@@ -51,7 +51,7 @@ Steps 1 to 3 were built on 2026-12-30 on branch `android/drivers`. Nothing chang
 Customize starts with the row "Graphics Driver". "Change" opens a page with the device's own driver and up to four added ones, each with Use and Remove, and "Add ZIP File" below. Android's file window opens in Download. A driver is in use as soon as it is added.
 
 - **A list instead of the draft's switch SYSTEM / CUSTOM:** two versions of Turnip can stay side by side, which is how players find the one that works.
-- **After a failure the start screen says so at once**, not one start later: "The added driver didn't work", with the button Change Driver. Play works meanwhile, with the device's own. On the page the driver then has "Try Again".
+- **After a failure the start screen says so at once**, not one start later: "The added driver didn't work", with the button Change Driver. Play works meanwhile, with the device's own. On the page the driver then has "Try Again". When the game crashes within about two seconds after Play, Android closes the start screen with it and shows the home screen; the message is there when the app is opened again.
 - A ZIP that can't be used gets one of two answers: it holds no driver, or the driver doesn't fit this device or its Android version. The exact reason is in Android's log (`dm-launch`).
 - The row shows only on Qualcomm chips, and in test builds everywhere. The page can't tell a Turnip for the Adreno 740 from one for the 830: that shows at the start, and the guard catches it.
 - **The original intro counts as loading.** Logos, title and the first-start pages have 111 to 216 draws per frame, below the guard's 300. Whoever closes the app there gets "didn't work", although nothing is wrong. "Try Again" solves it.
@@ -82,6 +82,8 @@ adb shell "run-as com.xiaoboluo.d2r.dev cp /data/local/tmp/new.zip files/drivers
 | Version | Device | Result |
 |---|---|---|
 | 26.0.0 R8 (K11MCH1), Mesa 26.0.0-devel git-5ac41be677 | AYN Thor, Adreno 740 | camp: same picture as the own driver, GPU 7% and main thread 16% less per frame. Fight and dungeon: right, by the owner's eye |
+
+**The menu, checked in the emulator on 2026-12-31:** choosing, adding and removing by touch, moving around by controller, one and two screens, English and Spanish; a ZIP without a driver is refused, a fifth driver too; an added driver reaches the original main menu and passes the guard; a crashing one leads to the message.
 
 Not tried: other acts, long play and heavy fights with Turnip, the menu on a device, two screens with a real driver, Turnip on the Duo, anything on the Duo, a start that Android ended for memory (only the rule has a test), Android 14 and later.
 
