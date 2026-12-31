@@ -29,13 +29,14 @@ Before: battery over 50%. Use D2R Dev. **Export the saves there first:** Customi
 | 10 | **Loading screen** ([plan](plans/second-screen-round-2.md)) | start the game three times, once with the lower screen's Home pressed meanwhile; then `boot.log`, the lines "start:" | 3 min | the gate opens, light fades into the menu, no black in between, nothing is left over the game. The times go into `perf/` |
 | 11 | **Map motion** | in a fight tap the map 20 times, drag it slowly, turn round in the middle, drink while it moves. `bench.sh record map-tap 60` | 5 min | smooth, never black, no potion drunk by a drag, late frames as without tapping |
 | 12 | **Low life, death, level** | let monsters hit; drink; die once in the D2R Dev game; gain experience | 4 min | the right potion glows and stops after drinking, the slots go dark and come back, the line grows |
-| 13 | **Dark look and tick** | main menu, enter and leave a game, the Act 2 film; Vibration Strength Off, then Light | 3 min | nothing jumps, black during the film, one tick for each touch, none with Off. Are 54-pixel numbers large enough at arm's length? |
+| 13 | **Dark look and tick** | main menu, enter and leave a game, the Act 2 film; Vibration Strength Off, then Light | 3 min | nothing jumps, black during the film, one tick for each touch, none with Off. |
 
-**In a third app, `android/sharp-pictures`.** It needs new game files, so do part 1 with it, or copy a pack from the computer whose code begins with `1c548fb2`:
+**In a third app, `android/item-size`** (it contains `android/sharp-pictures`). It needs new game files, so do part 1 with it, or copy a pack from the computer whose code begins with `1c548fb2`:
 
 | # | What | How | Time | Passes when |
 |---|---|---|---|---|
 | 14 | **Sharp item pictures** | part 1 with this app; then look at belt, arrows and town portal in camp | 8 min | the build takes at most a minute longer than before and gets no hotter; the bottles have clean edges at arm's length |
+| 15 | **Item size and numbers** | same app: belt, a bow, then a character without a ranged weapon; shoot and drink | 3 min | numbers are easy to read at arm's length and cover nothing; potions are easy to tell apart; the pictures stand still while a number changes |
 
 Not in the app yet: choosing a driver. For the apps of parts 1 to 13, part 1 can be left out with a pack from the computer; its code has to begin with `e635d4bf`.
 

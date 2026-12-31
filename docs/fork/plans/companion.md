@@ -36,7 +36,8 @@ While a panel covers the map, the companion keeps the last good picture. The hea
 - **Actions that exist:** `dm_belt_use(column, 0)`, `dm_tp_request()`. With "Free Town Portal" off, `dm_item_use()` with the scroll or tome, not yet tried for this.
 - **Potion kind:** `take_snap()` and `code_of()` in `dm_beltauto.c` know it already, but keep it to themselves.
 - **Ammunition:** `dm_ammo.c` from upstream pull request 275, without its drawing on the skill buttons. Fix on the way in: offsets for 1.0.35 (`DA()`), a lock, and a clear difference between "no ranged weapon" and "ranged weapon, nothing left". With an empty quiver slot the weapon tells whether it is arrows or bolts. What the hand holds after the last throwing weapon is gone has to be tried on a device; the slot must stay then too.
-- **Icons:** potion, scroll, tome, quiver and throwing weapon pictures go into the pack, chosen by the game's own `items.json`. The script for it exists in [Rakanishu](../RAKANISHU.md) (`dm/android/tools/gen_inv_pics.py`). They are 49 pixels in the Switch version. Since 2026-12-31 a small network makes them four times as large while the pack is built (`dm/android/tools/sharpen/`).
+- **Icons:** potion, scroll, tome, quiver and throwing weapon pictures go into the pack, chosen by the game's own `items.json`. The script for it exists in [Rakanishu](../RAKANISHU.md) (`dm/android/tools/gen_inv_pics.py`). They are 49 pixels in the Switch version. Since 2026-12-31 a small network makes them four times as large while the pack is built (`dm/android/tools/sharpen/`). The row draws them at most 2.5 times as large as the game's own, beside numbers 72 pixels high.
+- **No skills here (decided 2026-12-31):** attack skills need the buttons and an aim, the game's bar already shows them on the upper screen, and six cells would take a quarter of the map's height.
 
 ## Steps
 
