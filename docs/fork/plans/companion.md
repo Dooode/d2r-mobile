@@ -4,6 +4,8 @@
 
 **Verdict:** feasible. Belt, ammunition and portal are easy: the functions exist and can be called from any thread. The map is the hard part.
 
+**Next:** [round 2](second-screen-round-2.md) with map motion, sharp pictures, a dark look and a ranked list of improvements, planned 2026-12-31.
+
 Draft, approved 2026-12-30: [companion-v2.html](../drafts/companion-v2.html). The first one is kept as [companion-v1.html](../drafts/companion-v1.html). Reference for the approach: [Peanuts Native](https://github.com/igawa6/peanuts-native) and its Diablo III companion. Both are GPL-3.0 and we are MIT, so no code or art comes from there.
 
 ## State, 2026-12-30

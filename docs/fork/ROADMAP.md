@@ -19,6 +19,7 @@ Written 2026-12-30. Update the state column in the same commit as the work.
 | 8 | [GitHub page](github-page/README.md) and first release | – | – | text drafted, classic game first since 2026-12-30 |
 | 9 | [Classic by default, extras by choice](plans/classic-by-default.md) | Yes. The storage extras can't be switched off | for three switches and the order of the preset | built 2026-12-30 on branch `android/classic`, checked in the running game on a Mac, [device test open](plans/classic-by-default.md#state-2026-12-30) |
 | 10 | [Remove Russian](plans/remove-russian.md) from the language switcher, the app and the pack | Yes | yes | built 2026-12-30 on branch `android/classic` (ffc5f47), checked in the running game on a Mac, device test open |
+| 11 | [Loading screen and second screen, round 2](plans/second-screen-round-2.md): map motion, sharp pictures, dark look, ranked list of improvements | Yes | for the sharp pictures and the game's gate | drafts of the [loading screen](drafts/loading-v1.html) and the [second screen](drafts/companion-v3.html) 2026-12-31, wait for the owner. Nothing built |
 
 **Start new work from `android/pr-349`.** It has the finished Custom tab and the framerate cap from upstream pull request 349, and is being tested on the Thor (2026-12-30). The change log is [CHANGES.md](CHANGES.md), speed work has its own [plan](SPEED-PLAN.md), measurements are in [perf/](perf/). What we reuse from D2R-Rakanishu, and why its engine isn't faster than ours: [RAKANISHU.md](RAKANISHU.md).
 
@@ -38,6 +39,8 @@ Not in it:
 
 - **Intro and Title Screen,** with the texts that `MOVIE_FFMPEG=1` restores. [This update](plans/intro-and-cutscenes.md) changes the game program, so it needs its own product code and its own pack in any case.
 - **`android/launcher/`.** The launch screens have their own look now and use no game art.
+
+**The next pack** brings the sharp item pictures and the loading gate ([round 2](plans/second-screen-round-2.md)) together with the intro. One pack, not two.
 
 **Before this pack is copied to the devices,** nobody should change what is listed in `dm/ios/tools/overlay_contract.py`, or it has to be built again. Never run two pack builds from one checkout at the same time: both write `dm/ios/Gen`, and one deletes the other's pictures.
 

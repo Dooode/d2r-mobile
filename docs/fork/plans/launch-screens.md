@@ -2,6 +2,8 @@
 
 **Wanted:** the app opens with the burning logo and a Play button. From there the player gets the game files, builds them if needed, chooses a graphics driver, and exports or imports saves. By touch or controller, on one screen or two.
 
+**Next:** a [loading screen](second-screen-round-2.md#1-loading-screen) between Play and the game, planned 2026-12-31.
+
 Draft, approved 2026-12-30: [launcher-v2.html](../drafts/launcher-v2.html). The first draft is kept as [setup-v1.html](../drafts/setup-v1.html). Details: [drivers.md](drivers.md), [on-device-build.md](on-device-build.md).
 
 ## State, 2026-12-30

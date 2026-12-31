@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second screen draft, version 3</title>
+<!--
+  Design draft only, no game files inside. With a folder "art" beside it (made from your own game files, never committed) it shows the game's art; without
+  it, simple drawings. See README.md here. New against version 2: a dark screen outside a game, sharp pictures, motion for the map and the belt.
+  The map keeps one size on purpose: only its visible part and its scale change. That is how the app should do it too, so nothing flashes black.
+-->
+<style>
+  @font-face { font-family: "Formal436 BT"; src: url("art/Formal436BT.ttf"); }
+  @font-face { font-family: Exocet; src: url("art/ExocetBlizzardOT-Medium.otf"); }
+  :root { --label: rgb(255 246 227); --title: rgb(199 179 119); --note: rgb(173 168 148); --warn: rgb(255 168 0);
+    --game: Optima, Candara, "Palatino Linotype", Palatino, serif; --head: Optima, Candara, Palatino, serif; --ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --stone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.018 .03' numOctaves='5' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .47 0 0 0 0 .42 .9 0 0 0 -.32'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23f)'/%3E%3C/svg%3E"); }
+  .art { --game: "Formal436 BT", Optima, serif; --head: Exocet, Optima, serif; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: #17181b; color: #e8e8ea; font-family: var(--ui); }
+  body { display: flex; flex-direction: column; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; padding: 9px 16px; font-size: 14px; background: #222429; border-bottom: 1px solid #34373e; }
+  .bar fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0; border: 0; } .bar legend { float: left; margin-right: 6px; color: #b4b7be; }
+  .bar button { padding: 5px 10px; border: 1px solid #4a4e57; border-radius: 6px; } .bar button[aria-pressed="true"] { background: #e8e8ea; color: #17181b; border-color: #e8e8ea; } .bar button:focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+  .bar p { margin: 0; color: #b4b7be; flex-basis: 100%; }
+  .fit { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+  .stage { position: absolute; left: 50%; top: 50%; width: 1240px; height: 1080px; overflow: hidden; background: #060505; font-family: var(--game); color: var(--label); user-select: none; -webkit-user-select: none; touch-action: none; }
+
+  /* The map: always the size of the screen. --t: 0 = with the belt, 1 = whole screen */
+  .map { position: absolute; inset: 0; cursor: pointer; background: #000; clip-path: inset(calc(22px * (1 - var(--t))) calc(22px * (1 - var(--t))) calc(300px * (1 - var(--t))) calc(22px * (1 - var(--t)))); }
+  .world { position: absolute; left: 50%; top: 540px; width: 1080px; height: 680px; margin: -340px 0 0 -540px; transform: translateY(calc(-139px * (1 - var(--t)))) scale(calc(.98 + .13 * var(--t))); }
+  .world img, .world svg { width: 100%; height: 100%; }
+  .unit { position: absolute; width: 34px; height: 24px; margin: -12px 0 0 -17px; background: var(--c); -webkit-mask: var(--u) center / contain no-repeat; mask: var(--u) center / contain no-repeat; } .stage:not(.artful) .unit { -webkit-mask: none; mask: none; width: 16px; height: 16px; transform: rotate(45deg); }
+  .area { position: absolute; right: calc(54px - 18px * var(--t)); top: calc(48px - 16px * var(--t)); text-align: right; font: 600 32px/42px var(--head); color: var(--title); text-shadow: 0 2px 4px #000; } .area small { display: block; font: 29px/38px var(--game); color: var(--note); }
+  .frame { position: absolute; left: calc(22px * (1 - var(--t))); right: calc(22px * (1 - var(--t))); top: calc(22px * (1 - var(--t))); bottom: calc(300px * (1 - var(--t))); border: 4px solid #6a604b; box-shadow: inset 0 0 0 3px #0c0b0a, inset 0 0 0 4px #37322a, inset 0 0 90px rgb(0 0 0 / .8), 0 0 0 2px #000; pointer-events: none; transition: border-color .08s, box-shadow .22s; }
+  .press .frame { border-color: #ffe2a0; box-shadow: inset 0 0 0 3px #0c0b0a, inset 0 0 0 4px #8d7440, inset 0 0 70px rgb(255 190 90 / .16), 0 0 0 2px #000; }
+
+  /* The grip on the edge: says that the edge moves, and which way */
+  .grip { position: absolute; left: 50%; top: calc(780px + 300px * var(--t)); width: 190px; height: 58px; margin: -29px 0 0 -95px; transform: translateY(calc(-30px * var(--t))); display: grid; place-items: center; cursor: grab; z-index: 3; }
+  .grip svg { width: 116px; height: 40px; filter: drop-shadow(0 2px 3px #000); } .grip .v { transform-origin: 58px 20px; transform: rotateX(calc(180deg * var(--t))); }
+  .old .grip { display: none; }
+
+  /* The panel with belt, ammunition and portal */
+  .tray { position: absolute; left: 0; right: 0; top: 792px; height: 288px; padding: 16px 22px 0; display: flex; justify-content: space-between; transform: translateY(calc(300px * var(--t))); background: linear-gradient(rgb(0 0 0 / .5), rgb(0 0 0 / .76)), var(--stone) center / 520px, #0a0908; }
+  .tray::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 12px; background: #060505; }
+  .cell { width: 196px; text-align: center; } .name { display: block; margin-top: 6px; font-size: 36px; line-height: 44px; color: var(--title); white-space: nowrap; text-shadow: 0 2px 4px #000; } .old .name { font-size: 31px; }
+  .belt { display: flex; gap: 8px; align-items: flex-start; }
+  .slot { position: relative; display: block; width: 188px; height: 188px; margin: 0 auto; border: 7px solid; border-color: #8f713e #6a5029 #5b4422 #7b6033; background: radial-gradient(closest-side, #211d1a, #0a0909); box-shadow: 0 0 0 2px #000, inset 0 0 0 2px #000, inset 0 10px 22px rgb(0 0 0 / .7); transition: filter .15s; }
+  .slot .pic { position: absolute; inset: 9px; display: grid; place-items: center; transition: transform .16s cubic-bezier(.2, .8, .3, 1); } .slot .pic > * { max-width: 78%; max-height: 90%; min-height: 0; } .slot .pic img { height: 90%; width: 78%; object-fit: contain; filter: drop-shadow(0 6px 8px rgb(0 0 0 / .75)); } .slot .pic svg { height: 90%; width: 78%; }
+  .slot .n { position: absolute; right: 12px; bottom: 2px; font-size: 54px; line-height: 60px; font-weight: 600; text-shadow: 0 2px 4px #000, 0 0 10px #000; } .old .slot .n { font-size: 44px; line-height: 52px; }
+  .slot.down { filter: brightness(1.25); } .slot.down .pic { transform: scale(.9); transition-duration: .05s; } .slot::after { content: ""; position: absolute; inset: 0; opacity: 0; background: radial-gradient(closest-side, var(--glow, rgb(255 226 150 / .6)), transparent); pointer-events: none; } .slot.hit::after { animation: hit .42s ease-out; } @keyframes hit { 0% { opacity: 1; transform: scale(.6); } 100% { opacity: 0; transform: scale(1.15); } }
+  .slot.hit .pic { animation: next .24s cubic-bezier(.2, .8, .3, 1); } @keyframes next { 0% { transform: translateY(46px) scale(.86); opacity: .2; } }
+  .slot.hit .n { animation: tick .24s ease-out; } @keyframes tick { 0% { transform: scale(1.35); color: #ffe2a0; } }
+  .slot.none { filter: grayscale(1) brightness(.5); } .low .n, .none .n { color: var(--warn); }
+  .slot.need { animation: need 1.3s ease-in-out infinite; } @keyframes need { 0%, 100% { box-shadow: 0 0 0 2px #000, inset 0 0 0 2px #000, 0 0 0 4px rgb(255 60 40 / .95), 0 0 26px rgb(255 40 20 / .75); } 50% { box-shadow: 0 0 0 2px #000, inset 0 0 0 2px #000, 0 0 0 4px rgb(255 60 40 / .5), 0 0 10px rgb(255 40 20 / .25); } }
+  .tray, .map, .area { transition: filter .4s, opacity .4s; }
+
+  /* Numbers that stay on the whole-screen map. To look at, not to tap */
+  .glance { position: absolute; left: 30px; bottom: 62px; display: flex; gap: 22px; padding: 10px 22px 10px 16px; background: rgb(6 5 5 / .72); border: 2px solid #4b4230; opacity: calc((var(--t) - .55) * 2.3); transform: translateY(calc(30px * (1 - var(--t)))); pointer-events: none; font-size: 44px; line-height: 62px; font-weight: 600; } .glance span { display: flex; align-items: center; gap: 6px; } .glance .pic { width: 44px; height: 62px; display: grid; place-items: center; } .glance img, .glance svg { width: 44px; height: 58px; object-fit: contain; } .glance .low { color: var(--warn); }
+
+  /* Outside a game */
+  .idle { position: absolute; inset: 0; overflow: hidden; opacity: 0; pointer-events: none; transition: opacity .45s; z-index: 5; } .idle.on { opacity: 1; pointer-events: auto; }
+  .idle canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .idle svg.logo { position: absolute; left: 50%; } .idle p { position: absolute; left: 0; right: 0; margin: 0; text-align: center; }
+  .ember { background: #030202; }
+  .ember .wall { position: absolute; inset: 0; background: linear-gradient(transparent 20%, #030202 0) , var(--stone) center / 560px, #0a0807; opacity: .0; }
+  .ember .fire { position: absolute; left: -10%; right: -10%; bottom: -34%; height: 78%; background: radial-gradient(50% 60% at 50% 72%, rgb(208 74 12 / .62), rgb(128 30 6 / .34) 45%, transparent 74%); animation: fire 5.2s ease-in-out infinite; } .ember .stones { position: absolute; inset: 0; background: var(--stone) center / 620px; -webkit-mask: radial-gradient(70% 62% at 50% 104%, #000, transparent); mask: radial-gradient(70% 62% at 50% 104%, #000, transparent); opacity: .5; mix-blend-mode: soft-light; }
+  @keyframes fire { 0%, 100% { opacity: .82; transform: scale(1); } 22% { opacity: 1; transform: scale(1.02, 1.05); } 41% { opacity: .78; } 63% { opacity: .96; transform: scale(1.01, 1.03); } 80% { opacity: .85; } }
+  .ember .logo { top: 330px; width: 860px; margin-left: -430px; filter: drop-shadow(0 16px 26px #000) drop-shadow(0 0 40px rgb(255 96 20 / .16)); } .ember p { top: 640px; font-size: 36px; line-height: 48px; color: #8d8067; }
+  .ember.rest .logo, .ember.rest p { opacity: .42; transition: opacity 3s; } .ember .logo, .ember p { transition: opacity .4s; }
+  .stage.dark .tray, .stage.dark .frame, .stage.dark .grip { filter: brightness(.3) saturate(.55); } .stage.dark .slot .pic, .stage.dark .slot .n, .stage.dark .name, .stage.dark .area, .stage.dark .world, .stage.dark .grip { opacity: 0; } .slot .pic, .slot .n, .name, .world, .grip { transition: opacity .35s; }
+  .lights { background: radial-gradient(56% 42% at 50% 37%, rgb(120 66 22 / .20), transparent), radial-gradient(90% 80% at 50% 40%, transparent 40%, rgb(0 0 0 / .72)); } .lights .logo { top: 262px; width: 760px; margin-left: -380px; opacity: .8; filter: drop-shadow(0 2px 0 rgb(255 220 170 / .10)); } .lights p { top: 520px; font-size: 34px; line-height: 46px; color: #796e5a; }
+  .old1 { background: linear-gradient(rgb(0 0 0 / .42), rgb(0 0 0 / .62)), var(--stone) center / 330px, #22211f; } .old1::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 46% at 50% 40%, rgb(91 103 136 / .42), transparent); } .old1 .logo { top: 430px; width: 750px; margin-left: -375px; filter: drop-shadow(0 6px 10px #000) drop-shadow(0 0 30px rgb(196 208 230 / .5)); } .old1 p { top: 836px; font: 40px/52px Roboto, var(--ui); color: #a9acb4; }
+  .film { background: #000; }
+  @media (prefers-reduced-motion: reduce) { .ember .fire, .slot.need, .slot.hit::after, .slot.hit .pic, .slot.hit .n { animation: none; } .slot.need { box-shadow: 0 0 0 2px #000, 0 0 0 5px rgb(255 60 40); } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <fieldset><legend>Situation</legend><button data-set="at" data-v="play">In a game</button><button data-set="at" data-v="menu">Main menu</button><button data-set="at" data-v="film">Cutscene</button></fieldset>
+  <fieldset><legend>Outside a game</legend><button data-set="idle" data-v="ember">A: Embers</button><button data-set="idle" data-v="lights">B: Lights out</button><button data-set="idle" data-v="old">Today</button></fieldset>
+  <fieldset><legend>Pictures</legend><button data-set="pic" data-v="hd">Sharp</button><button data-set="pic" data-v="now">Today</button></fieldset>
+  <fieldset><legend>Motion</legend><button data-set="motion" data-v="new">New</button><button data-set="motion" data-v="slow">New, slowed down</button><button data-set="motion" data-v="old">Today</button></fieldset>
+  <fieldset><legend>Whole-screen map</legend><button data-set="glance" data-v="yes">With numbers</button><button data-set="glance" data-v="no">Only the map</button></fieldset>
+  <fieldset><legend>Life</legend><button data-set="life" data-v="ok">Full</button><button data-set="life" data-v="low">Low</button></fieldset>
+  <button id="refill">Refill belt</button>
+  <p id="tip" role="status"></p>
+</div>
+<div class="fit"><div class="stage" id="stage">
+  <div class="map" id="map" role="button" tabindex="0" aria-pressed="false" aria-label="Automap: whole screen"><div class="world" id="world"></div><div class="area">Harrogath<small>Difficulty: Nightmare</small></div></div>
+  <div class="frame"></div>
+  <div class="glance" id="glance" aria-hidden="true"></div>
+  <div class="tray" id="tray"><div class="cell" id="ammo"></div><div class="belt" id="belt" role="group" aria-label="Belt"></div><div class="cell" id="portal"></div></div>
+  <div class="grip" id="grip" aria-hidden="true"><svg viewBox="0 0 116 40"><path d="M2 20 22 6h72l20 14-20 14H22z" fill="#17130e" stroke="#8a6c3a" stroke-width="3"/><path class="v" d="M42 14l16 12 16-12" fill="none" stroke="#e0bd74" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="idle" id="idle"></div>
+</div></div>
+
+<script>
+const TITLE = ['M68.7,30L87.6,30L87.6,148L68.7,148ZM59.3,30L87.6,30L87.6,32.1Q87.6,33.5 87.6,45.3L68.7,45.3Q68.7,33.5 59.3,32.1ZM59.3,145.9Q68.7,144.5 68.7,132.7L87.6,132.7Q87.6,144.5 87.6,145.9L87.6,148L59.3,148ZM72.2,105.5L68.7,105.5Q67.5,92.8 55.7,90.2L55.7,87.8Q67.5,85.2 68.7,72.5L72.2,72.5ZM78.2,30L111.2,30C147.8,30 171.4,53.6 171.4,89C171.4,124.4 147.8,148 111.2,148L78.2,148ZM87.6,131.5L110,131.5C136,131.5 151.9,115 151.9,89C151.9,63 136,46.5 110,46.5L87.6,46.5ZM165.9,72.5L169.5,72.5Q171.8,85.2 184.8,87.8L184.8,90.2Q171.8,92.8 169.5,105.5L165.9,105.5ZM222.1,30L241,30L241,148L222.1,148ZM212.7,30L250.4,30L250.4,32.1Q241,33.5 241,45.3L222.1,45.3Q222.1,33.5 212.7,32.1ZM212.7,145.9Q222.1,144.5 222.1,132.7L241,132.7Q241,144.5 250.4,145.9L250.4,148L212.7,148ZM225.7,105.5L222.1,105.5Q220.9,92.8 209.1,90.2L209.1,87.8Q220.9,85.2 222.1,72.5L225.7,72.5ZM237.4,72.5L241,72.5Q242.2,85.2 254,87.8L254,90.2Q242.2,92.8 241,105.5L237.4,105.5ZM327.1,73.3L304,135L283.3,135L327.1,18.2ZM301,142.8L282.9,136L287.9,122.8L306,129.6ZM305.7,157.2L266.6,142.5L267.4,140.5Q280,143.8 284.2,132.7L302.3,139.5Q298.1,150.6 306.5,155.2ZM296.7,126.8L287.3,126.8Q292.6,113.8 279.6,111.4L279.6,109.1Q293.9,107.3 297.9,96.1L306.8,96.1ZM327.1,18.2L370.9,135L350.3,135L327.1,73.3ZM348.2,129.6L366.3,122.8L371.3,136L353.2,142.8ZM347.8,155.2Q356.1,150.6 352,139.5L370.1,132.7Q374.2,143.8 386.9,140.5L387.6,142.5L348.5,157.2ZM347.5,96.1L356.3,96.1Q360.3,107.3 374.6,109.1L374.6,111.4Q361.6,113.8 367,126.8L357.5,126.8ZM301.2,103.2L353.1,103.2L353.1,117.3L301.2,117.3ZM418,30L436.9,30L436.9,148L418,148ZM408.6,30L436.9,30L436.9,32.1Q436.9,33.5 436.9,45.3L418,45.3Q418,33.5 408.6,32.1ZM408.6,145.9Q418,144.5 418,132.7L436.9,132.7Q436.9,144.5 436.9,145.9L436.9,148L408.6,148ZM421.5,102L418,102Q416.8,89.2 405,86.6L405,84.3Q416.8,81.7 418,68.9L421.5,68.9ZM427.4,30L458.1,30C478.2,30 490,40.6 490,57.1C490,71.3 481.7,80.7 469.9,84.3C487.6,86.6 499.4,98.4 499.4,115C499.4,135 485.2,148 462.8,148L427.4,148ZM436.9,76.6L453.4,76.6C465.2,76.6 471.7,70.1 471.7,59.5C471.7,50.1 466.4,44.8 454.6,44.8L436.9,44.8ZM436.9,133.2L458.1,133.2C472.3,133.2 479.9,125.6 479.9,112.6C479.9,99 472.3,91.4 456.9,91.4L436.9,91.4ZM540.7,30L559.6,30L559.6,148L540.7,148ZM531.3,30L569,30L569,32.1Q559.6,33.5 559.6,45.3L540.7,45.3Q540.7,33.5 531.3,32.1ZM550.1,131.5L599.7,131.5L599.7,148L550.1,148ZM596.2,131.5Q608.6,131.5 609.6,122L612,122L612,157.4L609.6,157.4Q608.6,148 596.2,148ZM540.7,143.3L559.6,143.3L556,148L540.7,162.2ZM544.2,105.5L540.7,105.5Q539.5,92.8 527.7,90.2L527.7,87.8Q539.5,85.2 540.7,72.5L544.2,72.5ZM764.9,89C764.9,122.2 738,149.2 704.7,149.2C671.5,149.2 644.5,122.2 644.5,89C644.5,55.8 671.5,28.8 704.7,28.8C738,28.8 764.9,55.8 764.9,89ZM747.2,89C747.2,65.5 728.2,46.5 704.7,46.5C681.3,46.5 662.2,65.5 662.2,89C662.2,112.5 681.3,131.5 704.7,131.5C728.2,131.5 747.2,112.5 747.2,89ZM698.2,39.4L711.2,39.4L711.2,138.6L698.2,138.6ZM655.2,82.5L754.3,82.5L754.3,95.5L655.2,95.5ZM758.5,71.3L762.1,71.3Q766.1,85.2 779.8,87.8L779.8,90.2Q766.1,92.8 762.1,106.7L758.5,106.7ZM722.4,142.8L722.4,146.3Q708.5,150.4 705.9,164L703.5,164Q701,150.4 687,146.3L687,142.8ZM650.9,106.7L647.4,106.7Q643.4,92.8 629.7,90.2L629.7,87.8Q643.4,85.2 647.4,71.3L650.9,71.3ZM687,35.2L687,31.7Q701,27.6 703.5,14L705.9,14Q708.5,27.6 722.4,31.7L722.4,35.2ZM851,65.4C851,43 866.4,28.8 888.8,28.8C912.4,28.8 928.9,43 928.9,64.2C928.9,80.7 919.5,92.5 906.5,105.5L878.2,135L851,143.3L890,102C901.8,89 909.5,79.6 909.5,65.4C909.5,52.4 901.8,44.8 888.8,44.8C879.4,44.8 872.3,50.1 871.1,58.3C870.6,61.9 872.3,64.2 875.8,64.8C867.6,71.3 859.3,68.9 851,65.4ZM851,132.7L919.5,132.7L919.5,148L866.4,148L851,162.2ZM916,132.7Q928.3,132.7 929.4,120.9L931.8,120.9L931.8,157.4L929.4,157.4Q928.3,148 916,148Z', 'M310.7,204L359.5,204L359.5,210.9L310.7,210.9ZM328.2,205.4L328.2,204Q333.6,203.5 334.6,198.5L335.5,198.5Q336.6,203.5 342,204L342,205.4ZM312.1,233.4L310.7,233.4Q310.2,228.5 305.6,227.5L305.6,226.5Q310.2,225.5 310.7,220.6L312.1,220.6ZM358.1,220.6L359.5,220.6Q359.9,225.5 364.5,226.5L364.5,227.5Q359.9,228.5 359.5,233.4L358.1,233.4ZM307,204L318.1,204L318.1,204.8Q318.1,205.4 318.1,210L310.7,210Q310.7,205.4 307,204.8ZM352.1,204L363.1,204L363.1,204.8Q359.5,205.4 359.5,210L352.1,210Q352.1,205.4 352.1,204.8ZM310.7,204L318.1,204L318.1,250L310.7,250ZM307,249.2Q310.7,248.6 310.7,244L318.1,244Q318.1,248.6 321.8,249.2L321.8,250L307,250ZM331.4,204L338.8,204L338.8,250L331.4,250ZM327.7,249.2Q331.4,248.6 331.4,244L338.8,244Q338.8,248.6 342.4,249.2L342.4,250L327.7,250ZM352.1,204L359.5,204L359.5,250L352.1,250ZM348.4,249.2Q352.1,248.6 352.1,244L359.5,244Q359.5,248.6 363.1,249.2L363.1,250L348.4,250ZM443.6,227C443.6,240 433.1,250.5 420.2,250.5C407.2,250.5 396.7,240 396.7,227C396.7,214 407.2,203.5 420.2,203.5C433.1,203.5 443.6,214 443.6,227ZM436.8,227C436.8,217.9 429.3,210.4 420.2,210.4C411,210.4 403.6,217.9 403.6,227C403.6,236.1 411,243.6 420.2,243.6C429.3,243.6 436.8,236.1 436.8,227ZM417.7,207.7L422.7,207.7L422.7,246.3L417.7,246.3ZM400.9,224.5L439.5,224.5L439.5,229.5L400.9,229.5ZM441.2,220.1L442.5,220.1Q444.1,225.5 449.4,226.5L449.4,227.5Q444.1,228.5 442.5,233.9L441.2,233.9ZM427.1,248L427.1,249.4Q421.7,250.9 420.6,256.3L419.7,256.3Q418.7,250.9 413.3,249.4L413.3,248ZM399.2,233.9L397.8,233.9Q396.3,228.5 390.9,227.5L390.9,226.5Q396.3,225.5 397.8,220.1L399.2,220.1ZM413.3,206L413.3,204.6Q418.7,203.1 419.7,197.7L420.6,197.7Q421.7,203.1 427.1,204.6L427.1,206ZM480.9,204L488.3,204L488.3,250L480.9,250ZM477.2,204L488.3,204L488.3,204.8Q488.3,205.4 488.3,210L480.9,210Q480.9,205.4 477.2,204.8ZM477.2,249.2Q480.9,248.6 480.9,244L488.3,244Q488.3,248.6 488.3,249.2L488.3,250L477.2,250ZM482.3,232.1L480.9,232.1Q480.4,227.1 475.9,226.1L475.9,225.2Q480.4,224.1 480.9,219.2L482.3,219.2ZM484.6,204L496.6,204C504.4,204 509,208.1 509,214.6C509,220.1 505.8,223.8 501.1,225.2C508.1,226.1 512.6,230.7 512.6,237.1C512.6,244.9 507.1,250 498.4,250L484.6,250ZM488.3,222.2L494.7,222.2C499.3,222.2 501.8,219.6 501.8,215.5C501.8,211.8 499.8,209.8 495.2,209.8L488.3,209.8ZM488.3,244.2L496.6,244.2C502.1,244.2 505.1,241.3 505.1,236.2C505.1,230.9 502.1,227.9 496.1,227.9L488.3,227.9ZM551.3,204L558.6,204L558.6,250L551.3,250ZM547.6,204L562.3,204L562.3,204.8Q558.6,205.4 558.6,210L551.3,210Q551.3,205.4 547.6,204.8ZM547.6,249.2Q551.3,248.6 551.3,244L558.6,244Q558.6,248.6 562.3,249.2L562.3,250L547.6,250ZM552.7,233.4L551.3,233.4Q550.8,228.5 546.2,227.5L546.2,226.5Q550.8,225.5 551.3,220.6L552.7,220.6ZM557.3,220.6L558.6,220.6Q559.1,225.5 563.7,226.5L563.7,227.5Q559.1,228.5 558.6,233.4L557.3,233.4ZM598.2,204L605.6,204L605.6,250L598.2,250ZM594.5,204L609.2,204L609.2,204.8Q605.6,205.4 605.6,210L598.2,210Q598.2,205.4 594.5,204.8ZM601.9,243.6L621.2,243.6L621.2,250L601.9,250ZM619.8,243.6Q624.7,243.6 625.1,239.9L626,239.9L626,253.7L625.1,253.7Q624.7,250 619.8,250ZM598.2,248.2L605.6,248.2L604.2,250L598.2,255.5ZM599.6,233.4L598.2,233.4Q597.8,228.5 593.1,227.5L593.1,226.5Q597.8,225.5 598.2,220.6L599.6,220.6ZM662.6,204L670,204L670,250L662.6,250ZM666.3,204L684.7,204L684.7,210.4L666.3,210.4ZM666.3,222.9L684.7,222.9L684.7,229.3L666.3,229.3ZM666.3,243.6L684.7,243.6L684.7,250L666.3,250ZM683.3,204Q688.1,204 688.6,200.3L689.5,200.3L689.5,214.1L688.6,214.1Q688.1,210.4 683.3,210.4ZM683.3,222.9Q688.1,222.9 688.6,219.6L689.5,219.6L689.5,232.5L688.6,232.5Q688.1,229.3 683.3,229.3ZM683.3,243.6Q688.1,243.6 688.6,239.9L689.5,239.9L689.5,253.7L688.6,253.7Q688.1,250 683.3,250ZM662.6,248.2L670,248.2L668.6,250L662.6,255.5ZM664,232.5L662.6,232.5Q662.1,227.6 657.5,226.5L657.5,225.6Q662.1,224.6 662.6,219.6L664,219.6Z'];   // the title of the launch screens (dm/android/tools/gen_title.py)
+const FULL = [['hp5','hp5','hp5','hp4'], ['hp5','hp5','hp5','hp5'], ['mp5','mp5','mp3'], ['rvl','rvs']];
+const NAMES = { hp4: 'Greater Healing Potion', hp5: 'Super Healing Potion', mp3: 'Mana Potion', mp5: 'Super Mana Potion', rvs: 'Rejuvenation Potion', rvl: 'Full Rejuvenation Potion' }, GLOW = { h: 'rgb(255 70 40 / .75)', m: 'rgb(70 120 255 / .75)', r: 'rgb(200 90 255 / .75)', t: 'rgb(90 150 255 / .85)' };
+const UNITS = [['#3a86ff', 0, 47, 55], ['#fff', 6, 27, 47], ['#fff', 6, 52, 50], ['#fff', 6, 76, 39], ['#fff', 6, 83, 45], ['#fff', 6, 61, 26]];
+let s = { at: 'play', idle: 'ember', pic: 'hd', motion: 'new', glance: 'yes', life: 'ok' }, belt = FULL.map(c => [...c]), portals = 14, arrows = 350, art = false, said = '';
+const $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const flask = (c, big) => `<svg viewBox="0 0 49 49"><path d="M19 5h11v4l-2 2v7c8 2 12 8 12 14 0 9-7 13-15.500 13S9 41 9 32c0-6 4-12 12-14v-7l-2-2z" fill="#8a8f98" opacity=".5"/><path d="M11 29c7-3 20 3 27-1 1 11-5 15-13.500 15S9 39 11 29z" fill="${c}"/><rect x="18" y="3" width="13" height="6" rx="2" fill="#8b6239"/>${big ? '<path d="M12 27h26M11 35h27" stroke="#c9a04e" stroke-width="2.500"/>' : ''}</svg>`;
+const DRAW = { h: b => flask('#c1121f', b), m: b => flask('#1d4ed8', b), r: b => flask('#8b1fb0', b), tbk: '<svg viewBox="0 0 49 98"><path d="M7 14 38 6l6 76-29 9z" fill="#1f3fae"/><path d="M7 14l5 2 7 76-4-1z" fill="#122566"/><path d="M12 40l30-7 1 10-30 7z" fill="#c9a04e"/></svg>', aqv: '<svg viewBox="0 0 49 147"><path d="M15 6l4 48M24 3v50M33 6l-3 48" stroke="#c98f4a" stroke-width="3"/><path d="M12 50h25l5 88H20z" fill="#80603c"/></svg>' };
+const picture = c => { const d = DRAW[c] || DRAW[c[0]]; return art ? `<img alt="" draggable="false" src="art/${c}-${s.pic}.png">` : typeof d === 'string' ? d : d(+c[2] > 3 || c === 'rvl'); };
+const WALLS = '<svg viewBox="0 0 1080 680" fill="none" stroke="#8d8676" stroke-width="7" stroke-linejoin="round"><path d="M45 290 465 80 540 135 620 72 1065 290 605 560 430 450 375 490z"/><path stroke-width="5" d="M365 185l60-30 60 30-60 32zM250 290l65-32 50 28-66 34zM490 335l50-26 62 32-52 28zM612 250l26-14 26 14-26 16zM800 245l45-22 50 26-46 22zM680 395l28-14 28 14-28 16z"/></svg>';
+const logo = (a, b) => `<svg class="logo" viewBox="0 0 1000 270" role="img" aria-label="Diablo II Mobile"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><path fill="url(#g)" d="${TITLE[0]}"/><path fill="${a === '#fff' ? '#9b9b9b' : '#6f5f49'}" d="${TITLE[1]}"/></svg>`;
+
+// ---- One number moves everything: t. A spring, so a second tap in the middle turns it round without a jump, and a drag hands over its speed ----
+let t = 0, goal = 0, speed = 0, last = 0, frame = 0;
+function step(now) {
+  const dt = Math.min(.25, (now - last) / 1000 || .016) / (s.motion === 'slow' ? 5 : 1), parts = Math.ceil(dt / .004); last = now;   // real time: a late picture must not make it slower
+  const w = goal > t ? 15 : 18;   // opening settles after about 0.3 s, closing a little sooner
+  for (let i = 0; i < parts; i++) { const h = dt / parts; speed += (w * w * (goal - t) - 2 * w * .94 * speed) * h; t += speed * h; }
+  if (Math.abs(goal - t) < .001 && Math.abs(speed) < .02) { t = goal; speed = 0; frame = 0; } else frame = requestAnimationFrame(step);
+  $('stage').style.setProperty('--t', Math.max(-.02, Math.min(1.02, t)));
+}
+function go(to) {
+  goal = to; $('map').setAttribute('aria-pressed', !!to); $('map').setAttribute('aria-label', to ? 'Automap: show the belt again' : 'Automap: whole screen');
+  if (still || s.motion === 'old') { t = to; speed = 0; const m = $('map'); if (s.motion === 'old') { m.style.visibility = 'hidden'; setTimeout(() => m.style.visibility = '', 90); } $('stage').style.setProperty('--t', t); return; }
+  if (!frame) { last = performance.now(); frame = requestAnimationFrame(step); }
+}
+// Tap or drag, on the map and on the grip. The slots don't take part: they act on touch, so a swipe that began there would drink a potion
+let drag = null;
+for (const e of [$('map'), $('grip')]) {
+  e.addEventListener('pointerdown', v => { drag = { y: v.clientY, t, at: performance.now(), moved: false, v: 0 }; e.setPointerCapture(v.pointerId); if (s.motion !== 'old') $('stage').classList.add('press'); });
+  e.addEventListener('pointermove', v => { if (!drag || s.motion === 'old') return; const d = (v.clientY - drag.y) / scale; if (!drag.moved && Math.abs(d) < 14) return; drag.moved = true; cancelAnimationFrame(frame); frame = 0; const n = performance.now(), to = Math.max(0, Math.min(1, drag.t + d / 300)); drag.v = (to - t) / Math.max(.004, (n - drag.at) / 1000); drag.at = n; t = to; $('stage').style.setProperty('--t', t); });
+  const up = () => { if (!drag) return; $('stage').classList.remove('press'); const d = drag; drag = null; if (d.moved) { speed = Math.max(-8, Math.min(8, d.v)); go(t + speed * .12 > .5 ? 1 : 0); } else go(goal ? 0 : 1); };
+  e.addEventListener('pointerup', up); e.addEventListener('pointercancel', () => { $('stage').classList.remove('press'); drag = null; go(goal); });
+}
+$('map').addEventListener('keydown', v => { if (v.key === 'Enter' || v.key === ' ') { v.preventDefault(); go(goal ? 0 : 1); } });
+
+function slot(c, n, label, act, extra = '') {
+  const b = document.createElement(act ? 'button' : 'div'); b.className = 'slot ' + extra; b.innerHTML = (c ? `<span class="pic">${picture(c)}</span>` : '') + (n != null ? `<span class="n">${n}</span>` : ''); b.setAttribute('aria-label', label);
+  if (c) b.style.setProperty('--glow', GLOW[c[0]] || GLOW.t);
+  if (act) { b.addEventListener('pointerdown', () => { b.classList.add('down'); act(); }); b.addEventListener('keydown', v => { if (v.key === 'Enter') act(); }); }
+  return b;
+}
+const name = v => `<span class="name">${v}</span>`;
+let hit = -1;
+function paint() {
+  document.documentElement.classList.toggle('art', art); const st = $('stage'), play = s.at === 'play', need = play && s.life === 'low' ? belt.findIndex(c => c[0] && c[0][0] !== 'm') : -1;
+  st.className = 'stage' + (art ? ' artful' : '') + (s.motion === 'old' ? ' old' : '') + (!play && (s.idle === 'lights' && s.at === 'menu') ? ' dark' : '');
+  $('belt').replaceChildren(...belt.map((c, i) => { const e = slot(c[0], c.length || null, c.length ? `Drink ${NAMES[c[0]]}, ${c.length} in this column` : `Belt column ${i + 1}: empty`, c.length ? () => { said = `Drank: ${NAMES[c[0]]}.`; c.shift(); hit = i; if (s.life === 'low' && i === need) s.life = 'ok'; setTimeout(paint, 60); } : null, i === need ? 'need' : ''); if (hit === i && s.motion !== 'old') e.classList.add('hit'); return e; }));
+  $('ammo').replaceChildren(slot('aqv', arrows, `Arrows: ${arrows}`, null)); $('ammo').insertAdjacentHTML('beforeend', name('Arrows'));
+  const p = slot('tbk', portals, 'Open a town portal', portals ? () => { portals--; said = 'Opened a town portal.'; hit = 9; setTimeout(paint, 60); } : null, portals ? '' : 'none'); if (hit === 9 && s.motion !== 'old') p.classList.add('hit'); $('portal').replaceChildren(p); $('portal').insertAdjacentHTML('beforeend', name(portals ? 'Town Portal' : 'No Scrolls')); hit = -1;
+  $('glance').hidden = s.glance === 'no' || !play; $('glance').innerHTML = `<span><i class="pic">${picture('aqv')}</i>${arrows}</span>` + belt.map(c => c.length ? `<span class="${c.length < 2 ? 'low' : ''}"><i class="pic">${picture(c[0])}</i>${c.length}</span>` : '').join('') + `<span><i class="pic">${picture('tbk')}</i>${portals}</span>`;
+  $('world').innerHTML = (art ? '<img alt="" draggable="false" src="art/map.png">' : WALLS) + UNITS.map(([c, u, x, y]) => `<span class="unit" style="--c:${c};--u:url(art/unit${u}.png);left:${x}%;top:${y}%"></span>`).join('');
+  const kind = s.at === 'film' ? (s.idle === 'old' ? 'old1' : 'film') : s.idle === 'old' ? 'old1' : s.idle, id = $('idle'); id.classList.toggle('on', !play);
+  if (!play && id.dataset.kind !== kind) { id.dataset.kind = kind; id.className = 'idle on ' + kind; const line = '<p>Your map and belt appear here<br>when you enter a game.</p>';
+    id.innerHTML = kind === 'film' ? '' : kind === 'ember' ? '<div class="fire"></div><div class="stones"></div><canvas width="620" height="540"></canvas>' + logo('#a89d8a', '#4a3524') + line : kind === 'lights' ? logo('#7a6c57', '#40352a') + line : '<canvas width="620" height="540"></canvas>' + logo('#fff', '#fff') + '<p>Your map and belt appear here when you enter a game.</p>'; rest = performance.now(); }
+  for (const b of document.querySelectorAll('[data-set]')) b.setAttribute('aria-pressed', s[b.dataset.set] === b.dataset.v);
+  $('tip').textContent = (said ? said + ' ' : '') + (s.at === 'film' ? (s.idle === 'old' ? 'Today the title stays lit beside the film.' : 'During a cutscene the lower screen is black, so nothing glows beside the film.') : s.at === 'menu' ? { ember: 'A: nearly black, lit by a fire below the edge. After 10 seconds the title and the text sink to 40%, which also protects the display.', lights: 'B: the same map and belt with the lights out. When you enter a game they light up in place, so nothing jumps.', old: 'Today: grey stone, cold blue light and a bright white title.' }[s.idle] : s.motion === 'old' ? 'Today: the map jumps to its new size and is black for a moment.' : 'Tap the map, or drag it or the grip up and down. Tap again in the middle of the movement: it turns round without a jump. Tap a potion to drink it.');
+  fit();
+}
+// ---- Embers, or today's grey flakes ----
+const bits = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), v: .03 + Math.random() * .08, r: .7 + Math.random() * 1.5, w: Math.random() * 6 })); let rest = 0, before = 0;
+function idleTick(now) {
+  const dt = Math.min(.05, (now - before) / 1000); before = now; const id = $('idle'), c = id.querySelector('canvas');
+  if (c && s.at === 'menu') { const g = c.getContext('2d'), warm = s.idle === 'ember'; g.clearRect(0, 0, 620, 540); for (const b of bits) { if (!still) { b.y -= b.v * dt; b.w += dt; } if (b.y < 0) { b.y = 1; b.x = Math.random(); } const a = warm ? Math.max(0, b.y - .22) * 1.1 : .5 * Math.min(1, b.y * 1.4); g.fillStyle = warm ? `rgba(255,${110 + 90 * b.y},40,${a})` : `rgba(201,204,212,${a})`; g.beginPath(); g.arc(b.x * 620 + Math.sin(b.w) * 8, b.y * 540, b.r, 0, 7); g.fill(); } }
+  id.classList.toggle('rest', s.at === 'menu' && s.idle === 'ember' && now - rest > 10000 && !hold); requestAnimationFrame(idleTick);
+}
+let scale = 1, hold = false; function fit() { const f = document.querySelector('.fit'); scale = Math.min((f.clientWidth - 20) / 1240, (f.clientHeight - 20) / 1080, 1); $('stage').style.transform = `translate(-50%, -50%) scale(${scale})`; }
+$('refill').onclick = () => { belt = FULL.map(c => [...c]); portals = 14; said = ''; paint(); };
+document.addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (b) { s[b.dataset.set] = b.dataset.v; if (b.dataset.set === 'idle' && s.at === 'play') s.at = 'menu'; if ((b.dataset.set === 'glance' || b.dataset.set === 'motion' || b.dataset.set === 'life' || b.dataset.set === 'pic') && s.at !== 'play') s.at = 'play'; said = ''; paint(); if (b.dataset.set === 'glance') go(1); } });
+new ResizeObserver(fit).observe(document.querySelector('.fit'));
+// Link to a state: #at=menu&idle=lights&pic=now&motion=slow&t=1&hold=1
+for (const [k, v] of new URLSearchParams(location.hash.slice(1))) { if (k in s) s[k] = v; else if (k === 't') t = goal = +v; else if (k === 'hold') hold = true; }
+$('stage').style.setProperty('--t', t);
+const probe = new Image(); probe.onload = () => { art = true; $('idle').dataset.kind = ''; paint(); }; probe.src = 'art/belt.png';
+paint(); requestAnimationFrame(idleTick);
+</script>
+</body>
+</html>
