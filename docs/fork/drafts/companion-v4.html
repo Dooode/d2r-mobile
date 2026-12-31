@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second screen draft, version 4: item size and skill cells</title>
+<!--
+  Design draft only, no game files inside. With a folder "art" beside it (made from your own game files, never committed) it shows the game's art;
+  without it, simple drawings. All measures are the app's own (CompanionRow.java) in pixels of the Thor's lower screen: 1240 x 1080, 419 dots an inch.
+-->
+<style>
+  @font-face { font-family: "Formal436 BT"; src: url("art/Formal436BT.ttf"); }
+  @font-face { font-family: AppFont; src: url("art/alegreya_sans_bold.ttf"); }
+  @font-face { font-family: Exocet; src: url("art/ExocetBlizzardOT-Medium.otf"); }
+  :root { --label: #fff6e3; --title: #c7b377; --note: #ada894; --warn: #ffa800; --game: Optima, Candara, "Palatino Linotype", serif; --head: Optima, Candara, serif; --ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --stone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.018 .03' numOctaves='5' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .47 0 0 0 0 .42 .9 0 0 0 -.32'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23f)'/%3E%3C/svg%3E"); }
+  .art { --game: AppFont, "Formal436 BT", Optima, serif; --head: Exocet, Optima, serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #17181b; color: #e8e8ea; font: 15px/1.5 var(--ui); }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  [hidden] { display: none !important; }
+  .bar { position: sticky; top: 0; z-index: 9; display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; padding: 10px 18px; font-size: 14px; background: #222429; border-bottom: 1px solid #34373e; }
+  .bar fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0; border: 0; } .bar legend { float: left; margin-right: 6px; color: #b4b7be; }
+  .bar button { padding: 5px 10px; border: 1px solid #4a4e57; border-radius: 6px; } .bar button[aria-pressed="true"] { background: #e8e8ea; color: #17181b; border-color: #e8e8ea; } .bar button:focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+  main { padding: 18px; } .rows { display: flex; flex-wrap: wrap; gap: 22px 26px; justify-content: center; align-items: flex-start; }
+  figure { margin: 0; } figure.wide { flex-basis: 100%; } figure.wide > * { margin-left: auto; margin-right: auto; } figcaption { margin: 0 0 7px; color: #b4b7be; } figcaption b { color: #fff; font-weight: 600; } .box { position: relative; overflow: hidden; background: #060505; } .pick .box { outline: 2px solid #8ab4ff; outline-offset: 3px; }
+  .in { position: absolute; left: 0; top: 0; transform-origin: 0 0; font-family: var(--game); color: var(--label); user-select: none; -webkit-user-select: none; }
+  .in * { position: absolute; }
+  .panel { left: 0; width: 1240px; background: linear-gradient(rgb(0 0 0 / .5), rgb(0 0 0 / .76)), var(--stone) center / 520px, #0a0908; }
+  .cell { overflow: hidden; border: 7px solid; border-color: #8f713e #6a5029 #5b4422 #7b6033; background: radial-gradient(closest-side, #1c1b1a, #0a0909); box-shadow: 0 0 0 2px #000, inset 0 0 0 2px #000; }
+  .cell > img, .cell > svg { left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  .n { right: 8px; line-height: 1; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; text-shadow: 0 2px 4px #000; } .name { font-size: 36px; line-height: 44px; color: var(--title); white-space: nowrap; text-align: center; text-shadow: 0 2px 4px #000; }
+  .map { left: 22px; right: 22px; top: 22px; overflow: hidden; background: #000; border: 4px solid #6a604b; box-shadow: 0 0 0 2px #000; } .map::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 90px rgb(0 0 0 / .8), inset 0 0 0 4px #37322a; }
+  .world { width: 1080px; height: 680px; left: 50%; top: 50%; } .world img, .world svg { width: 100%; height: 100%; }
+  .unit { width: 34px; height: 24px; margin: -12px 0 0 -17px; background: var(--c); -webkit-mask: var(--u) center / contain no-repeat; mask: var(--u) center / contain no-repeat; } html:not(.art) .unit { -webkit-mask: none; mask: none; width: 16px; height: 16px; transform: rotate(45deg); }
+  .area { right: 54px; top: 48px; text-align: right; font: 600 32px/42px var(--head); color: var(--title); text-shadow: 0 2px 4px #000; white-space: nowrap; } .area small { position: static; display: block; font: 29px/38px var(--game); color: var(--note); }
+  .skill { overflow: hidden; border-radius: 3px; background: #2a1a12; box-shadow: 0 0 0 2px #000; } .skill img { inset: 0; width: 100%; height: 100%; } .skill.off img { filter: grayscale(.6) brightness(.42); } .skill.on { box-shadow: 0 0 0 2px #000, 0 0 0 6px #d8a83c, 0 0 26px rgb(255 190 80 / .55); } .skill.gone { box-shadow: 0 0 0 2px #000, 0 0 0 5px #4b4230; }
+  .skill span { left: 0; right: 0; bottom: 4px; text-align: center; font-size: 38px; line-height: 44px; font-weight: 600; color: var(--warn); text-shadow: 0 2px 4px #000, 0 0 10px #000; }
+  .key { min-width: 44px; height: 44px; padding: 0 9px; border-radius: 22px; background: #5d6066; border: 2px solid #16171a; color: #fff; font: 600 28px/40px var(--ui); text-align: center; } .key.sq { border-radius: 9px; }
+  .say { max-width: 1240px; margin: 20px auto 0; } .say h2 { margin: 26px 0 6px; font-size: 18px; } .say p { margin: 0 0 10px; max-width: 86ch; } .say table { border-collapse: collapse; width: 100%; font-size: 14px; } .say td, .say th { padding: 8px 12px 8px 0; border-bottom: 1px solid #34373e; text-align: left; vertical-align: top; } .say th { color: #b4b7be; font-weight: 500; } .say tr.now td { background: #25282f; } .say a { color: #9dc1ff; }
+  .card { display: flex; align-items: center; gap: 14px; } .card i { flex: none; display: block; border: 2px dashed #8ab4ff; border-radius: 8px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <fieldset><legend>Show</legend><button data-set="view" data-v="rows">Bottom rows compared</button><button data-set="view" data-v="screen">Whole lower screen</button></fieldset>
+  <fieldset data-only="screen"><legend>Items</legend><button data-set="cap" data-v="0">Today</button><button data-set="cap" data-v="2.5">2.5×</button><button data-set="cap" data-v="2">2×</button><button data-set="cap" data-v="1.5">1.5×</button></fieldset>
+  <fieldset data-only="screen"><legend>Skills</legend><button data-set="skills" data-v="no">None</button><button data-set="skills" data-v="six">Six cells</button><button data-set="skills" data-v="both">Both sets, to look at</button><button data-set="skills" data-v="buff">Lasting spells only</button></fieldset>
+  <fieldset><legend>Pictures at the smaller sizes</legend><button data-set="pic" data-v="now">Today</button><button data-set="pic" data-v="new">Sharp (being built)</button></fieldset>
+  <fieldset><legend>Numbers</legend><button data-set="num" data-v="54">Today</button><button data-set="num" data-v="72">Larger</button></fieldset>
+  <fieldset><legend>Potions</legend><button data-set="tier" data-v="5">Super</button><button data-set="tier" data-v="1">Minor</button></fieldset>
+  <fieldset><legend>Weapon</legend><button data-set="bow" data-v="yes">Bow</button><button data-set="bow" data-v="no">No arrows needed</button></fieldset>
+  <fieldset><legend>Scale</legend><button data-set="scale" data-v="dot">Dot for dot</button><button data-set="scale" data-v="fit">Fill the window</button><button data-set="scale" data-v="life">Real size</button></fieldset>
+</div>
+<main>
+  <div class="card" id="card" hidden><i id="outline"></i><label>Hold a bank card against the outline and move the slider until it fits. Then everything below is as large as on the Thor.<br><input type="range" id="mm" min="3" max="8" step=".02" style="width:320px"></label></div>
+  <div class="rows" id="out"></div>
+  <div class="say" id="say"></div>
+</main>
+<script>
+// [width, height] of the game's picture with its 2 px rim, then of what is visible in it
+const SIZE = { hp1: [36, 46, 26, 39], hp5: [44, 53, 35.5, 46], mp1: [36, 46, 26, 39], mp5: [44, 53, 35.5, 46], rvs: [39, 51, 33.5, 43.5], rvl: [51, 53, 42, 45.75], tbk: [53, 100, 46.5, 91], aqv: [46, 145, 38, 137.75] };
+const HERO = { yes: { a: ['multi','strafe','guided','freeze','slow','sight'], b: ['valk','decoy','bc','bo','cry',''], buff: [['valk','Valkyrie',1],['bo','Battle Orders',0],['bc','Battle Command',1]] },
+  no: { a: ['blizzard','spike','teleport','static','orb','nova'], b: ['armor','shield','storm','bc','bo','tele'], buff: [['shield','Energy Shield',1],['armor','Chilling Armor',1],['storm','Thunder Storm',0],['bo','Battle Orders',0]] } };
+const UNITS = [['#3a86ff', 0, 47, 55], ['#fff', 6, 27, 47], ['#fff', 6, 52, 50], ['#fff', 6, 76, 39], ['#fff', 6, 61, 26]], DOTS = 419 / 25.4, TALL = 128;
+let s = { view: 'rows', cap: '2.5', skills: 'no', pic: 'new', num: '54', tier: '5', bow: 'yes', scale: 'dot' }, art = false, mm = 96 / 25.4;
+const $ = id => document.getElementById(id);
+// How much the game's picture is enlarged. The app today fits it into the cell; cap = never more than this, and tall things (quiver, tome) at most 128 px high; both for the cell of 184 px, a larger cell takes more
+const much = (c, cell, cap) => { const [w, h, , v] = SIZE[c], fit = Math.min(cell * .74 / w, cell * .84 / h); const k = cell / 184; return cap ? Math.min(fit, cap * k, TALL * k / v) : fit; };
+const drawing = (c, w, h) => { const k = c[0], col = { h: '#c1121f', m: '#1d4ed8', r: '#8b1fb0' }[k]; return col ? `<svg width="${w}" height="${h}" viewBox="0 0 36 46"><path d="M13 2h10v9c7 3 11 8 11 16v15H2V27c0-8 4-13 11-16z" fill="${col}"/><rect x="12" width="12" height="6" fill="#8b6239"/></svg>` : `<svg width="${w}" height="${h}" viewBox="0 0 40 100" preserveAspectRatio="none"><rect width="40" height="100" rx="3" fill="${c === 'tbk' ? '#1f3fae' : '#80603c'}"/></svg>`; };
+// With a limit, quiver and tome also move a little to the left, out of the number's way
+function picture(c, cell, cap) { const left = cap ? { aqv: 26, tbk: 9 }[c] * cell / 184 || 0 : 0; return shape(c, cell, cap).replace('style="', `style="margin-left:${-left}px;`); }
+function shape(c, cell, cap) { const m = much(c, cell, cap), [w, h, vw, vh] = SIZE[c]; if (!art) return drawing(c, vw * m, vh * m); return s.pic === 'new' && cap ? `<img alt="" src="art/${c}-new.png" style="width:${vw * m}px;height:${vh * m}px">` : `<img alt="" src="art/${c}-now.png" style="width:${w * m}px;height:${h * m}px">`; }
+function cell(x, y, a, c, n, cap, name) { const f = cap ? +s.num : 54; return `<div class="cell" style="left:${x}px;top:${y}px;width:${a}px;height:${a}px">${picture(c, a, cap)}<span class="n" style="font-size:${f}px;bottom:${12 - f * .14}px">${n}</span></div>` + (name ? `<span class="name" style="left:${x - 40}px;width:${a + 80}px;top:${y + a + 4}px">${name}</span>` : ''); }
+// The bottom row as the app lays it out: with ammunition cells of 184 px, without it 223 px
+function row(y, cap) {
+  const t = s.tier, P = [['hp' + t, 4], ['hp' + t, 4], ['mp' + t, 3], [t === '5' ? 'rvl' : 'rvs', 2]], bow = s.bow === 'yes', a = bow ? 184 : 223, step = a + 6, x = bow ? (1240 - 4 * a - 18) / 2 : 28;
+  return P.map(([c, n], i) => cell(x + i * step, y, a, c, n, cap)).join('') + (bow ? cell(28, y, a, 'aqv', 350, cap, 'Arrows') : '') + cell(1240 - 28 - a, y, a, 'tbk', 14, cap, 'Town Portal');
+}
+const icon = (k, x, y, a, cls, more = '') => `<div class="skill ${cls}" style="left:${x}px;top:${y}px;width:${a}px;height:${a}px">${k && art ? `<img alt="" src="art/sk-${k}.png">` : ''}${more}</div>`;
+const WALLS = '<svg viewBox="0 0 1080 680" fill="none" stroke="#8d8676" stroke-width="7"><path d="M45 290 465 80 540 135 620 72 1065 290 605 560 430 450 375 490z"/></svg>';
+const ADD = { no: 0, six: 200, both: 112, buff: 0 }, mapHigh = k => 758 - ADD[k];
+function screen() {
+  const h = HERO[s.bow], add = ADD[s.skills], high = mapHigh(s.skills), top = 792 - add, tray = s.bow === 'yes' ? 288 : 312, up = s.bow === 'yes' ? 0 : 24, y = 808 - up, big = high / 758; let o = '';
+  o += `<div class="map" style="height:${high - up}px"><div class="world" style="transform:translate(-50%,-50%) scale(${.98 * big})">${art ? '<img alt="" src="art/map.png">' : WALLS}${UNITS.map(([c, u, x, v]) => `<span class="unit" style="--c:${c};--u:url(art/unit${u}.png);left:${x}%;top:${v}%"></span>`).join('')}</div></div><div class="area">Harrogath<small>Difficulty: Nightmare</small></div><div class="panel" style="top:${top - up}px;height:${288 + add + up}px"></div>` + row(y, +s.cap);
+  if (s.skills === 'six') o += h.a.map((k, i) => icon(k, 40 + i * 195, top - up + 14, 184, '') + `<span class="key ${i > 3 ? 'sq' : ''}" style="left:${40 + i * 195 + 66}px;top:${top - up + 14 + 142}px;width:${i > 3 ? 52 : 44}px;padding:0">${'A,B,Y,X,R,ZR'.split(',')[i]}</span>`).join('');
+  if (s.skills === 'both') o += h.a.map((k, i) => icon(k, 28 + i * 92, top - up + 14, 86, '')).join('') + `<span class="key sq" style="left:${28 + 6 * 92 + 8}px;top:${top - up + 34}px;width:62px;padding:0">ZL</span>` + h.b.map((k, i) => icon(k, 664 + i * 92, top - up + 14, 86, 'off')).join('');
+  if (s.skills === 'buff') o += h.buff.map(([k, n, on], i) => icon(k, 1058, 162 + i * (s.bow === 'yes' ? 152 : 146), 128, on ? 'on' : 'gone off', on ? '' : '<span>Cast</span>')).join('');
+  return o;
+}
+const px = v => Math.round(v), size = (c, cap) => { const m = much(c, s.bow === 'yes' ? 184 : 223, cap); return { m, h: SIZE[c][3] * m }; };
+const say = cap => { const a = size('hp' + s.tier, cap), q = size('aqv', cap); return `potion enlarged ${a.m.toFixed(1)}×, ${px(a.h)} px high (${(a.h / DOTS).toFixed(1)} mm, ${px(100 * a.h / (s.bow === 'yes' ? 184 : 223))}% of the cell)`; };
+const fig = (title, text, w, h, inner, pick) => { const f = document.createElement('figure'); f.className = pick === 'wide' ? 'wide' : pick ? 'pick' : ''; const k = zoom(w); f.innerHTML = `<figcaption style="max-width:${w * k}px"><b>${title}</b> ${text}</figcaption><div class="box" style="width:${w * k}px;height:${h * k}px"><div class="in" style="width:${w}px;height:${h}px;transform:scale(${k})">${inner}</div></div>`; return f; };
+const zoom = w => s.scale === 'life' ? mm / DOTS : s.scale === 'dot' ? 1 / devicePixelRatio : Math.min(1.6, (document.querySelector('main').clientWidth - 40) / w);
+const PICK = 2.5, limit = cap => cap ? `At most ${+(cap * (s.bow === 'yes' ? 1 : 223 / 184)).toFixed(1)}×:` : 'Today:';
+const TEXT = { rows: '', screen: '' };
+const A = (u, t) => `<a href="${u}">${t}</a>`, XAG = A('https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/107', 'Xbox guideline 107'), DUAL = A('https://learn.microsoft.com/en-us/previous-versions/dual-screen/introduction', "Microsoft's dual-screen guide"), NNG = A('https://www.nngroup.com/articles/recognition-and-recall/', 'Nielsen Norman Group');
+TEXT.rows = `<h2>Recommended: at most 2.5×, together with the sharp pictures</h2>
+<p>The items get a bit smaller (a super potion by 14%, a minor one by 26%), stand clear of the frame and of the number, and fill the cell a little less than in the game's own bar, which has no number inside. In the larger cells without arrows the limit grows along, to 3×. A minor potion is then smaller than a super one again, as in the game. Today they are all stretched to the same height.</p>
+<p>Without the sharp pictures, 2× is the better choice: there the softness is almost gone with today's pictures too. The price is a cell that looks half empty. At 1.5× the number is more prominent than the potion.</p>
+<p>Smaller pictures do no harm to recognition: even at 2× a potion is almost twice as large to the eye as in the bar on the upper screen. The cells keep their size, and they should: they are 11 mm wide, and ${XAG} asks for 15 mm on phones. Larger numbers are not worth it, they cover the arrows and the tome.</p>`;
+TEXT.screen = `<h2>Skill cells: not the six from the game's bar. A few lasting spells are worth a test, as an extra</h2>
+<p>What belongs on the lower screen is what you need <b>rarely</b>, <b>without aiming</b>, and whose <b>state is worth a look</b>. Potions, arrows and the portal pass all three tests. Attack skills pass none.</p>
+<table><tr><th>Option</th><th>What you gain</th><th>What it costs</th><th>Verdict</th></tr>
+<tr data-row="no"><td>None</td><td>The largest map, one clear purpose</td><td>Nothing</td><td><b>Stays the standard</b></td></tr>
+<tr data-row="six"><td>Six cells, as in the game's bar</td><td>Nothing new: the same six are on the upper screen and under your thumbs</td><td>26% of the map's height. A tap takes the thumb off the stick or the buttons in a fight, and glass can't be felt</td><td><b>No</b></td></tr>
+<tr data-row="both"><td>Both sets, only to look at</td><td>You see the second set without holding ZL. Seeing is easier than remembering (${NNG})</td><td>15% of the map's height, and a look away from the fight. After some hours you know your keys</td><td><b>Not now</b></td></tr>
+<tr data-row="buff"><td>Lasting spells only: armor, shield, war cries, Valkyrie</td><td>You see what has run out, and one tap casts it without holding ZL. ${XAG} advises against holding and pressing at once, and ${DUAL} suggests the second screen for what is otherwise hidden</td><td>Covers a strip of the map at the edge. Not classic, so it would be off until you turn it on</td><td><b>Worth a test, later</b></td></tr></table>
+<p style="margin-top:14px">What the app can do: it can read which spells are active, but not how long they still last, so there can be no countdown. Casting without a key exists already in the extra "Auto-Recast Buffs", which does it for you without asking. The cells would be its more classic sister: you still decide.</p>`;
+function paint() {
+  document.documentElement.classList.toggle('art', art); $('card').hidden = s.scale !== 'life'; $('outline').style.cssText = `width:${85.6 * mm}px;height:${54 * mm}px`; $('mm').value = mm;
+  const out = $('out'); out.replaceChildren();
+  if (s.view === 'rows') {
+    const deep = s.bow === 'yes' ? 262 : 300, r = cap => `<div class="panel" style="top:0;height:${deep}px"></div>` + row(16, cap);
+    if (art) out.append(fig("The game's own bar on the upper screen,", 'at the same real size. A minor potion there fills 61% of its cell', 1187, 108, '<img alt="" src="art/gamebar.png" style="width:1187px;height:108px">', 'wide'));
+    for (const cap of [0, 2.5, 2, 1.5]) out.append(fig(limit(cap), say(cap), 1240, deep, r(cap), cap === PICK));
+  } else out.append(fig(limit(+s.cap), say(+s.cap) + `. Map ${mapHigh(s.skills)} px high` + (ADD[s.skills] ? `, ${px(100 * ADD[s.skills] / 758)}% less than today` : ', as today'), 1240, 1080, screen()));
+  $('say').innerHTML = TEXT[s.view]; for (const r of document.querySelectorAll('[data-row]')) r.classList.toggle('now', r.dataset.row === s.skills);
+  for (const f of document.querySelectorAll('[data-only]')) f.hidden = f.dataset.only !== s.view;
+  for (const b of document.querySelectorAll('[data-set]')) b.setAttribute('aria-pressed', s[b.dataset.set] === b.dataset.v);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (b) { s[b.dataset.set] = b.dataset.v; paint(); } });
+$('mm').oninput = e => { mm = +e.target.value; paint(); };
+addEventListener('resize', paint);
+for (const [k, v] of new URLSearchParams(location.hash.slice(1))) if (k in s) s[k] = v;   // link to a state: #view=screen&skills=buff&cap=2
+const probe = new Image(); probe.onload = () => { art = true; paint(); }; probe.src = 'art/belt.png'; paint();
+</script>
+</body>
+</html>

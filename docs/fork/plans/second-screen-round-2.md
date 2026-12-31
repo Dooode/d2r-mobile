@@ -4,9 +4,13 @@
 
 **Verdict:** all of it is possible. Most needs no new import pack. The sharp pictures and the game's own gate do.
 
-**State, 2026-12-31:** step 1 of the [order](#order) is built on branch `android/round-2`, on top of 8c27643: the loading screen with the drawn gate, map motion, Lights out, and rows 1 to 4 and 6 to 8 of the ranked list. Same import pack. All checks pass; the real game ran with it in the Android emulator, on one and two screens, from the first copy to a tap on the map. **Not on a handheld yet:** parts 10 to 13 of the [test session](../TEST-SESSION.md) in that branch. What came out differently is [below](#what-was-built).
+**State, 2026-12-31:** step 1 of the [order](#order) is built on branch `android/round-2`, on top of 8c27643: the loading screen with the drawn gate, map motion, Lights out, and rows 1 to 4 and 6 to 8 of the ranked list. Same import pack. All checks pass; the real game ran with it in the Android emulator, on one and two screens, from the first copy to a tap on the map. What came out differently is [below](#what-was-built).
 
-Drafts: [loading-v1.html](../drafts/loading-v1.html) and [companion-v3.html](../drafts/companion-v3.html). The owner chose the look outside a game on 2026-12-31: B, Lights out. Before this: [companion.md](companion.md), [launch-screens.md](launch-screens.md).
+Step 2 is built too: the sharp pictures, the game's own gate and the original intro, in one new pack (`ef00e725`, commit e5d0f07), and on top of the sharp pictures a new [item size with larger numbers](#item-size-and-numbers) (branch `android/item-size`, 8ad32f3), which needs no other pack. All of it comes together on the branch `android/combined`; that merge was under way when this was written.
+
+**Nothing of round 2 has been on a handheld yet.** The parts of the test are in `docs/fork/TEST-SESSION.md` of those branches.
+
+Drafts: [loading-v1.html](../drafts/loading-v1.html), [companion-v3.html](../drafts/companion-v3.html) and, for item size and skills, [companion-v4.html](../drafts/companion-v4.html). The owner chose on 2026-12-31: B, Lights out, as the look outside a game; sharp pictures with larger numbers; no skills on the second screen. Before this: [companion.md](companion.md), [launch-screens.md](launch-screens.md).
 
 ## 1. Loading screen
 
@@ -48,6 +52,28 @@ Drafts: [loading-v1.html](../drafts/loading-v1.html) and [companion-v3.html](../
 - Cut everything outside the original's outline, made slightly larger. Otherwise a faint haze stays.
 - The computer and the handheld must build the same bytes. So the network runs in our own small C code, 32 layers of one kind, without a library, and with the compiler's inexact floating point off. **Measure this on a handheld first:** if it takes more than a minute there, use fewer pictures or a smaller network.
 - The same network makes the gate sharp. 10 pictures took 27 seconds on a Mac, so a handheld may do fewer and fade between them.
+
+**Built 2026-12-31** (96f9a1b): the pictures are four times as large as the game's own. In the Android emulator the app built the same bytes as a Mac; the pictures took 13 of 244 seconds. Time and heat on a handheld are open.
+
+### Item size and numbers
+
+**Why:** the row stretched every item to the height of its slot, a super potion to 2.9 times the game's picture and a minor one to 3.4 times. That made them soft, and all potions equally tall. The sharp pictures are cut closer, so with the old rule they would even have grown.
+
+| Largest scale | Super potion | Minor potion | Share of the slot (super) | |
+|---|---|---|---|---|
+| before | 134 px | 131 px | 73% | soft, numbers touch the items |
+| **2.5** | 115 px | 97 px | 63% | **chosen**, with the sharp pictures |
+| 2 | 92 px | 78 px | 50% | crisp even without them, but the slot looks half empty |
+| 1.5 | 69 px | 58 px | 38% | the number dominates |
+
+For comparison: in the game's own bar on the upper screen a minor potion fills 61% of its cell. It is 2.6 mm high there and 5.9 mm here.
+
+**Built** in `CompanionRow.java`, the numbers are constants at its top:
+
+- An item is at most 2.5 times as large as the game's own picture, 3 times in the larger slots without ammunition. Quiver, javelins and tome are at most 128 pixels high.
+- Numbers are 72 pixels high instead of 54. Each item stands left of its number, so nothing is covered. The number's room is fixed (three digits for ammunition, two for the portal, one for the belt), so the picture stands still while the number changes. Throwing knives and axes can still touch a number with three digits.
+- The slots keep their 184 pixels, 11 mm. [Xbox guideline 107](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/107) asks for 15 mm on phones, so they must not get smaller.
+- The row must know how much larger the pack's pictures are than the game's (4). A test compares that with `sharpen.py`.
 
 ## 3. Map motion
 
@@ -95,7 +121,7 @@ Compared with the guidelines of Nielsen Norman Group ([motion](https://www.nngro
 | Warns before it is too late | low life isn't shown | missing |
 | Dark and quiet when not needed | bright and cold | bad |
 
-The draft has names at 36 and numbers at 54 pixels, still below the guideline. Try 72 for the numbers on the device: they fit.
+The third draft had names at 36 and numbers at 54 pixels. Since 2026-12-31 the numbers are 72 pixels high, close to the guideline. The names stay at 36: the slot can be told by its picture.
 
 ## 6. Improvements, ranked
 
@@ -104,7 +130,7 @@ Size: S is one file, M several, L an investigation first. None needs a new pack 
 | # | Improvement | Value | Size | Notes |
 |---|---|---|---|---|
 | 1 | Map motion, drag, numbers on the large map | high | M | section 3 |
-| 2 | Larger numbers and names | high | S | |
+| 2 | Larger numbers and names | high | S | numbers at 72 pixels, [section 2](#item-size-and-numbers) |
 | 3 | Low life or mana: the matching potion glows red or blue | high | S | life and mana are read already. A hint, it never drinks by itself |
 | 4 | Dark screen outside a game, black in cutscenes | high | S | section 4 |
 | 5 | Sharp pictures | high | M | section 2, **new pack** |
@@ -119,12 +145,22 @@ Size: S is one file, M several, L an investigation first. None needs a new pack 
 | 14 | Move and enlarge the map with two fingers | medium | L | enlarging our picture gets soft; the game would have to draw it larger |
 | 15 | Portal and ammunition change sides | low | S | when somebody asks |
 
-**Not recommended:** skills on the second screen (the hands are on the buttons, and twelve skills are there already); automatic drinking, a list of dropped items, monster immunities, run timers (not the classic game; at most an extra that is off at first).
+**Not recommended:** automatic drinking, a list of dropped items, monster immunities, run timers (not the classic game; at most an extra that is off at first).
+
+### No skills on the second screen
+
+**Decided by the owner on 2026-12-31,** after draft 4. What belongs there is needed rarely, needs no aim, and its state is worth a look. Potions, ammunition and the portal pass all three; attack skills pass none.
+
+| Looked at | For | Against |
+|---|---|---|
+| The six cells of the game's bar | nothing new, they are on the upper screen and under the thumbs | 26% of the map's height; a tap takes the thumb off stick or buttons in a fight, and glass can't be felt |
+| Both sets, only to look at | the set behind ZL becomes visible | 15% of the map's height, a look away from the fight, little use once the keys are known |
+| Lasting spells only (armor, shield, war cries) | shows what has run out, one tap casts it again | not classic, covers a strip of the map. The app can read whether a spell is active, not how long it still lasts |
 
 ## Order
 
-1. **Without a new pack:** 1 to 4 and 6 to 8, and the loading screen with the drawn gate. One test build.
-2. **One new pack for everything that needs one:** sharp pictures, the gate, and the original intro with the Cinematics button from [intro-and-cutscenes.md](intro-and-cutscenes.md). Not three packs.
+1. **Built. Without a new pack:** 1 to 4 and 6 to 8, and the loading screen with the drawn gate. One test build.
+2. **Built. One new pack for everything that needs one:** sharp pictures, the gate, and the original intro with the Cinematics button from [intro-and-cutscenes.md](intro-and-cutscenes.md). Not three packs.
 3. **One investigation:** 13. If the answer is no, write it down and stop.
 4. 9 to 12 afterwards, each with its own draft if it changes the layout.
 
@@ -153,10 +189,9 @@ The drafts were tested in Chrome: opening reaches 98% after 0.37 to 0.38 seconds
 
 ## Decisions for the owner
 
-Decided: **B, Lights out** (2026-12-31).
+Decided on 2026-12-31: **B, Lights out**; sharp pictures with larger numbers; no skills on the second screen.
 
 | Question | Recommendation |
 |---|---|
 | Numbers on the whole-screen map? | yes, built that way |
-| Sharpen the pictures with the network? | yes |
-| Look at the inventory on the second screen? | yes, after the first test build |
+| Look at the inventory on the second screen? | yes, after the test on the Thor |

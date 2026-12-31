@@ -8,6 +8,7 @@ Open the files in a browser. The bar on top switches between situations. Nothing
 | [companion-v2.html](companion-v2.html), **approved 2026-12-30** | second screen while playing | [companion.md](../plans/companion.md) |
 | [loading-v1.html](loading-v1.html), waits for the owner | loading screen: first start, every start, errors, one screen and two | [second-screen-round-2.md](../plans/second-screen-round-2.md) |
 | [companion-v3.html](companion-v3.html), **Lights out chosen 2026-12-31** | second screen: map motion, sharp pictures, two dark looks outside a game | [second-screen-round-2.md](../plans/second-screen-round-2.md) |
+| [companion-v4.html](companion-v4.html), **sharp pictures with larger numbers chosen, skills declined, 2026-12-31** | second screen: item sizes compared, three ideas for skill cells. The app moves each item further left of its number than the draft | [second-screen-round-2.md](../plans/second-screen-round-2.md#item-size-and-numbers) |
 | [setup-v1.html](setup-v1.html) | first idea: one setup page | replaced by launcher-v2 |
 | [companion-v1.html](companion-v1.html) | first idea: empty space without ammunition | replaced by companion-v2 |
 
@@ -18,7 +19,7 @@ Open the files in a browser. The bar on top switches between situations. Nothing
 - On two screens all controls are on the bottom one. Everything works by controller: arrows, Enter for A, Escape for B, P for +, or a real controller.
 - The ammunition slot stays at zero. Without a ranged weapon the potions and the portal are 20% larger.
 
-A link can open a state: `launcher-v2.html#dev=thor&at=missing`, `#page=build&p=0.55&fast=1` (`fast` stops all motion), `companion-v2.html#hero=none`, `loading-v1.html#dev=thor&at=copy&look=drawn&p=0.4&play=1`, `companion-v3.html#at=menu&idle=lights` (`idle` is `ember`, `lights` or `old`; `t=0.5&hold=1` stops the map half way).
+A link can open a state: `launcher-v2.html#dev=thor&at=missing`, `#page=build&p=0.55&fast=1` (`fast` stops all motion), `companion-v2.html#hero=none`, `loading-v1.html#dev=thor&at=copy&look=drawn&p=0.4&play=1`, `companion-v3.html#at=menu&idle=lights` (`idle` is `ember`, `lights` or `old`; `t=0.5&hold=1` stops the map half way), `companion-v4.html#view=screen&cap=2.5&num=72&skills=no` (`skills` is `no`, `six`, `both` or `buff`).
 
 ## The game's art
 
@@ -38,6 +39,10 @@ To see the real art, copy the files into a folder outside the repository, with a
 | `gate.jpg`, `bar`, `barframe` | `loading/loadingscreen_blank`, 10 frames of 800 pixels, 804 apart, saved 800 apart; `loadingbar`, `loadingbar_border` |
 | `gate0.jpg` to `gate9.jpg` | the ten frames of `gate.jpg` without their border, sharpened and enlarged to 1920×1080 |
 | `hp1-hd.png` and so on, `hp1-now.png` and so on | the potions, scrolls and quivers, sharpened, and as the app shows them today |
+| `hp1-new.png` and so on | the same, as the app's own pack builder makes them (`dm/android/tools/gen_item_pics.py`) |
+| `sk-….png` | `Spells/<class>/…SkillIcon`, 60 frames of 65 pixels, 68 apart |
+| `gamebar` | the game's bar, cut from a screenshot of the Thor |
+| `alegreya_sans_bold.ttf` | not from the game: the app's own font, `dm/android/app/src/main/res/font/` |
 | `padA`, `padB`, `padStart` | `controller/controllerbuttons/switch/buttonright`, `buttonbottom`, `buttonstart` |
 | `unit0` to `unit7` | `automap/units`, 8 frames of 34 pixels, 36 apart |
 | `map` | `automap/act5town/tiles`, 6 frames of 360 pixels, 364 apart, 3 per row |
