@@ -6,7 +6,7 @@ The assistant runs the commands, the owner walks the character and plays. `bench
 
 ## The new app, about 50 minutes
 
-On the Thor first, then the same on the Duo. Stop anywhere. **Thor, 2026-12-31:** parts 2, 4 and 8 passed ([figures](perf/2026-12-31-thor-play.md)). Open there: 1, 3, 5, 6, 7, and a real change of act.
+On the Thor first, then the same on the Duo. Stop anywhere. **Thor, 2026-12-31:** parts 2, 4 and 8 passed ([figures](perf/2026-12-31-thor-play.md)). Part 7 too: the table costs nothing ([figures](perf/2026-12-31-thor-driver-table.md)). Open there: 1, 3, 5, 6, and a real change of act.
 
 Before: battery over 50%. Use D2R Dev. **Export the saves there first:** Customize, Export.
 
@@ -18,7 +18,7 @@ Before: battery over 50%. Use D2R Dev. **Export the saves there first:** Customi
 | 4 | **Vibration Strength** ([plan](plans/vibration.md)) | the same fight with Strong, Medium, Light, Off; a valuable drop with Loot Vibration on | 4 min | each value plays a sample while choosing; four different strengths, Light can still be felt, Off is off |
 | 5 | **Classic rules** | a new character with everything as it is: no button, gate or helper that the original lacks. Then Custom, preset ENHANCED: they are there | 5 min | nothing extra is in the way, and existing characters load |
 | 6 | **Saves** | get an item, Home at once, end the app, start again. Bluetooth sound off and on during play | 4 min | the item is there once, the sound comes back |
-| 7 | **The table for graphics drivers** ([plan](plans/drivers.md)) | two apps, with and without it, same camp: `record table 90`, `record no-table 90` | 8 min | submit CPU time within its error. Only then custom drivers go on |
+| 7 | **The table for graphics drivers** ([plan](plans/drivers.md)) | two apps, with and without it, `bench.sh auto` for 60 s each, in the order with, without, without, with. Needs nobody at the device | 7 min | submit CPU time within its error. Only then custom drivers go on |
 | 8 | **Cutscenes** ([plan](plans/intro-and-cutscenes.md), with the two lines that start one) | the Act 2 film from the camp: listen, watch the lips and subtitles, tap, Home and back, then hold the screen; again with A held, and with other buttons | 4 min | sound and picture stay together to the end, no stutter, both ways skip, the character hasn't moved, the lower screen shows the title |
 | 9 | **Leaving out the cutscenes** ([plan](plans/cutscenes-off.md)). Last, because the films are gone afterwards | note the free space in Android's settings; Customize, Cutscenes, Leave Out; look again; start the Act 2 film with the two lines | 2 min | about 1.2 GB more free space, the game starts, and it goes on at once where the film was |
 
