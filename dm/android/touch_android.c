@@ -24,6 +24,7 @@ void dm_uiscreen_set_panel(int panel);
 void dm_tp_request(void);
 /* 绑定观测桥未接入时不捏造技能绑定；基础键位仍走共用状态机。 | Do not fabricate skill bindings if the observation bridge is absent; basic keys still use the shared state machine. */
 void dm_touch_game_set_scene(int game, uint64_t scene, uint64_t world) __attribute__((weak));
+uint32_t dm_padmode_rebuilds(void);   /* host/dm_padmode.c: how often the game has built its interface anew for the controller or the touch layout */
 
 typedef struct { int phase, slot; float x, y; double time; } touch_event;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
@@ -47,6 +48,7 @@ static uint32_t selected_point;
 static double stat_next, skill_add_at;
 static unsigned map_world_seq;
 static int map_world_pending;
+static int in_play; static uint32_t seen_rebuilds;   /* in_play: what dm_touch_game_set_scene was told last */
 static uint64_t epoch = 1, world = 1, pulse_epoch, pulse_sample, resume_sample;
 static double pulse_hold_start;
 static unsigned seen_world, seen_mouse, seen_tab, seen_use, seen_ident, seen_long, seen_item, seen_stack;
@@ -213,8 +215,17 @@ void dm_android_touch_uimsg(const char *cat, const char *act, const char *arg) {
     dm_tc_enable_targets(&tc, nav ? (dm_tc_nav_mask(nav_pad() && nav != 2 && !dm_tc_scene_dead()) | (nav == 3 ? 1u << DM_TC_MENU : 0u))
                                   : (((1u << DM_TC_COUNT) - 1) & ~(1u << DM_TC_MAP)));
     dm_uiscreen_set_panel(nav && !dm_tc_scene_dead() && !dm_tc_scene_dialog_only(&scene));
-    if (dm_touch_game_set_scene) dm_touch_game_set_scene(!nav, epoch, world);
+    in_play = !nav;
+    if (dm_touch_game_set_scene) dm_touch_game_set_scene(in_play, epoch, world);
     pthread_mutex_unlock(&lock);
+}
+/* The skill buttons are recognised by the addresses of the game's six skill widgets. A switch between controller and touch builds all of them anew, so they
+   have to be learned again, as on iOS (front_ios.m). Checked every frame: the count rises after the last interface message of the switch. */
+static void rebuilds_locked(void) {
+    uint32_t n = dm_padmode_rebuilds();
+    if (n == seen_rebuilds) return;
+    seen_rebuilds = n; ++world;
+    if (dm_touch_game_set_scene) dm_touch_game_set_scene(in_play, epoch, world);
 }
 static void sync_host(void) {
     dm_tc_set_panel_state(dm_ui_panel_state());
@@ -343,6 +354,7 @@ void dm_android_touch_step(uint64_t guest_now, uint64_t *buttons, int32_t *lx, i
     { int tier = dm_drop_haptic_take(), strength = tier ? dm_custom_get("rumble") : 0; if (strength) front_android_drop_haptic(tier, strength); }
     pthread_mutex_lock(&lock);
     init_locked();
+    rebuilds_locked();
     int next_swap = dm_custom_get("touch_swap_above");
     if (next_swap != swap_above) { swap_above = next_swap; resizing = cancel = 1; }
     if (cancel) { cancel_locked(); cancel = 0; }

@@ -22,10 +22,7 @@ skip() { skips+=("$1: $2"); }
 cpp() { "${CXX[@]}" "$T/$1.cpp" "${@:2}" -o "$O/$1" && "$O/$1"; }
 c() { clang -O1 -I. "$1" "${@:3}" -lm -o "$O/$2" && "$O/$2"; }
 java_test() { local P=; [[ "${*:2}" == */widget/* ]] && P=widget.; mkdir -p "$O/j$1" && "$JAVA_HOME/bin/javac" -encoding UTF-8 -d "$O/j$1" "${@:2}" "$A/tests/$1.java" && "$JAVA_HOME/bin/java" -cp "$O/j$1" "com.xiaoboluo.d2r.$P$1"; }
-touch_snapshot() {
-  local weak=(); [ "$(uname)" = Darwin ] && weak=(-Wl,-U,_dm_touch_game_set_scene)
-  c "$A/tests/test_touch_snapshot.c" touch ${weak[@]+"${weak[@]}"}
-}
+touch_snapshot() { c "$A/tests/test_touch_snapshot.c" touch; }
 touch_shared() { make -j4 -C dm/ios/tests test; }
 host() { python3 scripts/host_tests.py; }
 no_private_files() {
