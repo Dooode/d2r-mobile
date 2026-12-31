@@ -68,10 +68,12 @@ Drafts: [loading-v1.html](../drafts/loading-v1.html), [companion-v3.html](../dra
 
 For comparison: in the game's own bar on the upper screen a minor potion fills 61% of its cell. It is 2.6 mm high there and 5.9 mm here.
 
+**Changed by the owner the same day,** after a look at it: the items stand in the middle of their slots again, and the numbers are 54 pixels high again. Built on branch `android/row-centered` (18c9ce48, on top of `android/duo-fixes`), seen on the Duo, not merged yet. The size of the items stays.
+
 **Built** in `CompanionRow.java`, the numbers are constants at its top:
 
 - An item is at most 2.5 times as large as the game's own picture, 3 times in the larger slots without ammunition. Quiver, javelins and tome are at most 128 pixels high.
-- Numbers are 72 pixels high instead of 54. Each item stands left of its number, so nothing is covered. The number's room is fixed (three digits for ammunition, two for the portal, one for the belt), so the picture stands still while the number changes. Throwing knives and axes can still touch a number with three digits.
+- The number is 54 pixels high, in the lower right corner, with a dark edge. One digit covers nothing; three digits touch the lower edge of a quiver, knives or axes. The version in 24c94c3 had 72 pixels and the item to the left of its number.
 - The slots keep their 184 pixels, 11 mm. [Xbox guideline 107](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/107) asks for 15 mm on phones, so they must not get smaller.
 - The row must know how much larger the pack's pictures are than the game's (4). A test compares that with `sharpen.py`.
 
@@ -121,7 +123,7 @@ Compared with the guidelines of Nielsen Norman Group ([motion](https://www.nngro
 | Warns before it is too late | low life isn't shown | missing |
 | Dark and quiet when not needed | bright and cold | bad |
 
-The third draft had names at 36 and numbers at 54 pixels. Since 2026-12-31 the numbers are 72 pixels high, close to the guideline. The names stay at 36: the slot can be told by its picture.
+The third draft had names at 36 and numbers at 54 pixels. 72 pixels, close to the guideline, were built and tried on 2026-12-31; the owner prefers 54. The names stay at 36: the slot can be told by its picture.
 
 ## 6. Improvements, ranked
 
@@ -130,7 +132,7 @@ Size: S is one file, M several, L an investigation first. None needs a new pack 
 | # | Improvement | Value | Size | Notes |
 |---|---|---|---|---|
 | 1 | Map motion, drag, numbers on the large map | high | M | section 3 |
-| 2 | Larger numbers and names | high | S | numbers at 72 pixels, [section 2](#item-size-and-numbers) |
+| 2 | Larger numbers and names | high | S | numbers at 54 and names at 36 pixels, 72 was tried, [section 2](#item-size-and-numbers) |
 | 3 | Low life or mana: the matching potion glows red or blue | high | S | life and mana are read already. A hint, it never drinks by itself |
 | 4 | Dark screen outside a game, black in cutscenes | high | S | section 4 |
 | 5 | Sharp pictures | high | M | section 2, **new pack** |
