@@ -372,6 +372,7 @@ static const struct mach_header_64 *image_mh(void) {
 #define IMAGE_MH (&_mh_execute_header)
 #endif
 int dm_stamina_original(void) { return 0; }   // the code is signed here and cannot be changed at load time, so stamina stays unlimited and the page has no such row (touch_layout.py _CUSTOM_HIDDEN)
+int dm_intro_on(void) { return 0; }         // the same
 static void map_image(module_t *m, const char *dir) {
     (void)dir;
     char sx0[17], sx1[17], dm[17]; snprintf(sx0, sizeof sx0, "__dm%sx0", m->name); snprintf(sx1, sizeof sx1, "__dm%sx1", m->name); snprintf(dm, sizeof dm, "__DM%sW", m->name);
@@ -419,6 +420,22 @@ static void stamina_apply(module_t *m, const char *dir) {
     for (int i = 0; i < n; i++) *(uint32_t *)(m->base + w[i].off) = w[i].old;
     g_stamina_original = 1; LOG("耐力：按原版规则（自定义页关了无限耐力），写回原指令 %d 处", n);
 }
+// "Original Intro" on (Custom page, key intro): the start goes through the logos and the title screen again, as in the original. The rewriter has turned that branch
+// away (patch_nso.py, 0x8019ec), so the original one comes back. The way through the title screen also chooses online play, in three places (str of a 1 to main+0x2d7badc),
+// and then the game looks for a server, finds none and returns to the title. They store 0 = offline instead, like the direct start; the registers with the 1 stay, the menu's
+// messages need them. After upstream pull request 87 (SwonDev). Before the code pages become read-only, so the switch needs a restart. One mismatch: nothing is changed
+static int g_intro;
+int dm_intro_on(void) { return g_intro; }
+static void intro_apply(module_t *m) {
+    int dm_custom_get(const char *key); if (strcmp(m->name, "main") || !dm_custom_get("intro")) return;
+    static const struct { uint32_t at, is, to; } w[] = {
+        { 0x8019ec, 0x34fffee8, 0x34000f28 },    // cbz w8: to the logos instead of the direct way
+        { 0x801bd8, 0xb90add16, 0xb90add1f }, { 0x801a20, 0xb90add28, 0xb90add3f }, { 0x8019c4, 0xb90add09, 0xb90add1f } };   // str w22 / w8 / w9 -> str wzr
+    enum { N = sizeof w / sizeof *w };
+    for (int i = 0; i < N; i++) { uint64_t at = DA(w[i].at); if (at + 4 > m->text_end || *(uint32_t *)(m->base + at) != w[i].is) { LOG("【红】intro: %#x isn't what it should be, starting without it", w[i].at); return; } }
+    for (int i = 0; i < N; i++) *(uint32_t *)(m->base + DA(w[i].at)) = w[i].to;
+    g_intro = 1; LOG("intro: logos and title screen, offline");
+}
 
 // 拷入匿名页后立即封代码区（页 16 KB）：[0, text_end) 与补丁区只读+执行，此后对代码区的任何写入都会当场崩；
 // 之间（ro 与 data 同页只能一起）可写
@@ -431,7 +448,7 @@ static void map_image(module_t *m, const char *dir) {
     m->base = mmap(NULL, m->size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
     if (m->base == MAP_FAILED) die("%s mmap", m->name);
     memcpy(m->base, raw, sz); free(raw); install_key_page(m);
-    stamina_apply(m, dir);
+    stamina_apply(m, dir); intro_apply(m);
     uint64_t rx = (m->text_end + 0x3FFF) & ~0x3FFFull;
     if (mprotect(m->base, rx, PROT_READ | PROT_EXEC)) die("%s mprotect text", m->name);
     uint64_t po = m->patch_off & ~0x3FFFull;

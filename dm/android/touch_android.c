@@ -77,7 +77,9 @@ static void fe_event_locked(const touch_event *e) {
     }
     if (fe_drag) { if (e->phase == 1) dm_ui_drag_move(nx, ny); else fe_end_locked(); return; }
     if (e->phase == 3) { fe_end_locked(); return; }
-    dm_ui_touch(e->phase, nx, ny);
+    /* A tab takes no click, so a tap on one selects it directly, as in a game (tc.tab_tap_seq). The main menu's Options has tabs, as on the Mac (touch_mac.c) */
+    if (e->phase == 2 && dm_ui_item_at_now(nx, ny) == 2) { dm_ui_touch(3, nx, ny); dm_ui_tab_go(); }
+    else dm_ui_touch(e->phase, nx, ny);
     if (e->phase == 2) fe_slot = -1;
 }
 

@@ -171,6 +171,7 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
     private void paint() {
         boolean two = lower != null; FrameLayout host = two ? lower.host : controls; float w = host.getWidth(), h = host.getHeight();
         logo.setAbove(!two); logo.setVisibility(page == START || two && page != BUILD ? View.VISIBLE : View.INVISIBLE);
+        if (page == BUILD) gate.setPictures(new File(getFilesDir(), "dm/" + LoadingScreen.ART));
         gate.setAbove(!two); gate.setVisibility(page == BUILD ? View.VISIBLE : View.INVISIBLE);
         if (PackService.active()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (two) { controls.removeAllViews(); controls.setBackground(null); }

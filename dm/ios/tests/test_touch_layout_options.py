@@ -15,6 +15,11 @@ import dm_i18n
 
 ORIGINAL = '"name": "VideoOptionsPanel", "name": "OptionsTable"'
 table = {row[0] for row in dm_i18n.rows()}
+# A description is one line and ends before the row's checkbox or arrows. Letters that fit, from texts measured with the game's font
+FITS = {'zh': (30, 24), 'ko': (34, 29), 'latin': (60, 48)}   # row with a checkbox, row with arrows
+def too_long(key, arrows):
+    zh, en, es, mx, pt, ko = [r for r in dm_i18n.rows() if r[0] == key][0][1:7]
+    return [t for t, kind in ((zh, 'zh'), (ko, 'ko'), (en, 'latin'), (es, 'latin'), (mx, 'latin'), (pt, 'latin')) if len(t or '') > FITS[kind][arrows]]
 host_src = (root / 'host/dm_custom.c').read_text(encoding='utf-8')
 
 
@@ -68,11 +73,13 @@ def check(name, gone, pad=False, voice=False, **env):
                 assert ctl['type'] == 'CarouselWidget' and ctl['fields']['states'] == ['%sV%d' % (tk, j) for j in vals], (name, k)
                 want = ['%sV%d' % (tk, j) for j in vals] + ([tk + 'Desc'] if k in ('lang', 'voice', 'driver') else ['%sD%d' % (tk, j) for j in range(n)])
                 assert not [t for t in want if t not in table], (name, k)
+                assert not [t for w in want if not w.startswith(tk + 'V') for t in too_long(w, 1)], (name, k)
                 p, q = nodes['TouchCustom_%s_Prev' % k]['fields'], nodes['TouchCustom_%s_Next' % k]['fields']
                 assert p['onClickMessage'].endswith(':Left:TouchCustom_' + k) and q['onClickMessage'].endswith(':Right:TouchCustom_' + k), (name, k)
                 assert p['rect']['y'] == q['rect']['y'] == y and p['rect']['height'] == q['rect']['height'] == 180 and p['rect']['x'] + p['rect']['width'] == q['rect']['x'], (name, k)
             else:   # checkbox: a tap anywhere in the row counts, and only in this row
                 m = ctl['fields']['hitMargin']; assert ctl['type'] == 'ToggleButtonWidget' and tk + 'Desc' in table, (name, k)
+                assert not too_long(tk + 'Desc', 0), (name, k, too_long(tk + 'Desc', 0))
                 assert r['x'] - m['left'] == 0 and r['y'] - m['top'] >= y and r['y'] + r['height'] + m['bottom'] <= y + 180, (name, k)
             y += 180
     assert nodes['TouchCustomRows']['fields']['rect']['height'] == y, (name, y)
@@ -87,18 +94,19 @@ def check(name, gone, pad=False, voice=False, **env):
 
 count = check('Android', ('icloud', 'voice'), DM_OVERLAY_NO_ICLOUD='1')
 check('Android, controller', ('icloud', 'voice', 'touch_swap_above'), pad=True, DM_OVERLAY_NO_ICLOUD='1')
-check('Android, movies', ('icloud',), voice=True, DM_OVERLAY_NO_ICLOUD='1', MOVIE_FFMPEG='1')
-ANDROID = ('inf_stamina', 'second_screen', 'rumble', 'driver')
+check('Android, movies', ('icloud', 'voice'), DM_OVERLAY_NO_ICLOUD='1', MOVIE_FFMPEG='1')
+check('iOS, movies', ('inf_stamina', 'intro', 'second_screen', 'rumble', 'driver'), voice=True, MOVIE_FFMPEG='1')
+ANDROID = ('inf_stamina', 'intro', 'second_screen', 'rumble', 'driver')
 check('iOS', ANDROID + ('voice',))
 check('Mac', ANDROID + ('scale3d', 'voice'), DM_OVERLAY_MAC='1')
 for v in VARS: os.environ.pop(v, None)
 
 host = host_rows(False)
 assert [host[k][0] for k in ('touch_swap_above', 'bright', 'scale3d', 'cam', 'fps_cap', 'q3d')] == [0, 0, 1, 0, 2, 0]
-assert [host[k][0] for k in ('second_screen', 'rumble', 'driver')] == [1, 3, 0]
+assert [host[k][0] for k in ('second_screen', 'intro', 'rumble', 'driver')] == [1, 1, 3, 0]
 assert {k for k, v in host.items() if 'F_LATER' in v[2]} == {'driver'}, 'rows of the pack whose feature is not in the app yet'
 assert all(d == 0 for k, (d, n, f) in host.items() if 'F_PRESET' in f), 'the preset "Original" is the default: every extra is off'
 for sec, ks in layout._CUSTOM_PAGE[:3]:   # what the preset row promises: the first three sections, plus the two rows named in its description
     for k in ks: assert k == 'preset' or 'F_PRESET' in host[k][2], k
 assert {k for k, v in host.items() if 'F_PRESET' in v[2]} == {k for _, ks in layout._CUSTOM_PAGE[:3] for k in ks} - {'preset'} | {'map_mark', 'boss_pct'}
-print('PASS Custom page: %d rows on Android; keys, value counts, texts, touch areas and spacing agree with the host in 5 builds' % count)
+print('PASS Custom page: %d rows on Android; keys, value counts, texts, touch areas and spacing agree with the host in 6 builds' % count)

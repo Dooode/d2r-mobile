@@ -3,6 +3,7 @@ package com.xiaoboluo.d2r;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.BlendMode;
 import android.graphics.Canvas;
 import android.graphics.DashPathEffect;
@@ -11,21 +12,28 @@ import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
+import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
+import android.util.Log;
 import android.view.View;
+import java.io.File;
 import java.util.Random;
 
 // A gate in a stone wall with light behind it. It opens while the app copies or builds game files and while the game starts, and at the end the light fills
-// the screen. Drawn here, like the title: nothing of the game's art (docs/fork/drafts/loading-v1.html)
+// the screen. With an import pack it is the game's own gate, in ten pictures made from the player's files (dm/android/tools/gen_gate_pics.py). Before there is
+// a pack, and as the small gate over a page of text, it is drawn here, like the title: nothing of the game's art is in the app (docs/fork/drafts/loading-v1.html)
 final class GateView extends View {
     private static final float W = 190, H = 470;   // half the width of the opening, and its height
     private static final int FLAKES = 70;
+    static final int PICTURES = 10;                // gate0.png is closed, gate9.png wide open
+    private static final RectF FULL = new RectF(0, 0, 1920, 1080);
     private static final int[] STEPS = { 0xff262423, 0xff201e1d, 0xff1a1918, 0xff141312 };
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), light = new Paint(); private final Path arch = new Path(), ring = new Path(), leaf = new Path(), cloak = new Path(), folds = new Path();
     private final Matrix m = new Matrix(); private final float[] x = new float[FLAKES], y = new float[FLAKES], speed = new float[FLAKES], size = new float[FLAKES], swing = new float[FLAKES];
     private final Random random = new Random(5); private Bitmap wall; private boolean above, words, moving; private float open, goal, flood; private long last;
+    private File art; private File[] places = {}; private final Bitmap[] pictures = new Bitmap[PICTURES]; private final boolean[] asked = new boolean[PICTURES]; private final Paint over = new Paint(Paint.FILTER_BITMAP_FLAG);   // art: the folder of the pictures, null = drawn
 
     GateView(Context c) {
         super(c); setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO); light.setBlendMode(BlendMode.PLUS);
@@ -35,6 +43,15 @@ final class GateView extends View {
         cloak.cubicTo(-41, 142, -43, 118, -40, 88); cloak.cubicTo(-38, 66, -36, 50, -21, 44); cloak.cubicTo(-18, 39, -21, 34, -20, 25); cloak.cubicTo(-20, 12, -13, 1, 0, 0); cloak.close();
         for (float at : new float[] { -16, 0, 15 }) { folds.moveTo(at * .5f, 52); folds.quadTo(at, 110, at * 1.5f, 166); }
         for (int i = 0; i < FLAKES; i++) { x[i] = random.nextFloat(); y[i] = random.nextFloat(); speed[i] = .02f + random.nextFloat() * .05f; size[i] = 1.2f + random.nextFloat() * 3; swing[i] = random.nextFloat() * 6.3f; }
+    }
+    // Where the pictures may be. They stay the ones that are shown, as long as they can be read
+    void setPictures(File... places) { this.places = places; if (art == null) choose(null); }
+    private void choose(File gone) {
+        art = null; drop(0, -1); invalidate();
+        for (int i = 0; i < places.length; i++) {
+            if (places[i] == null || !new File(places[i], "gate" + (PICTURES - 1) + ".png").isFile()) continue;
+            if (places[i].equals(gone)) places[i] = null; else { art = places[i]; return; }
+        }
     }
     void setAbove(boolean above) { if (this.above != above) { this.above = above; wall = null; invalidate(); } }   // above = small, in the upper half: a page of text is under it
     void setWords(boolean words) { if (this.words != words) { this.words = words; invalidate(); } }                 // words = text over the lower edge, which gets darker for it
@@ -49,6 +66,7 @@ final class GateView extends View {
         int w = getWidth(), h = getHeight(); if (w == 0 || h == 0) return;
         boolean live = moving && ValueAnimator.areAnimatorsEnabled(); long now = SystemClock.uptimeMillis(); float dt = last == 0 ? 0 : Math.min(.1f, (now - last) / 1000f); last = now;
         if (live) open += (goal - open) * (1 - (float) Math.exp(-3 * dt));
+        if (art != null && !above) { picture(c, w, h, live, dt); if (live && isShown()) postInvalidateDelayed(33); return; }
         float o = open, k = Math.max(w / 1920f, h / 1080f), near = above ? 1 : 1.005f + .045f * o;   // very slowly towards the light
         if (wall == null) wall = wall(w, h, Math.min(w / 1920f, h / 1080f));
         c.save(); c.translate(w / 2f, h / 2f); c.scale(near, near); c.translate(-w / 2f, -h / 2f); c.drawBitmap(wall, 0, 0, null);
@@ -57,14 +75,37 @@ final class GateView extends View {
         else { glow(c, 960, 560, 900, 640, 0xff781e, .5f * o); glow(c, 960, 640, 560, 520, 0xffaa46, .42f * o); c.translate(960, 120); c.scale(1.62f, 1.62f); }
         gate(c, o); c.restore();
         c.save(); c.translate(w / 2f, h / 2f); c.scale(k, k); c.translate(-960, -540);
-        if (live && !above) dust(c, o, dt);
+        if (live && !above) dust(c, 0, o, dt);
         m.setScale(1440, 864); m.postTranslate(922, 486); RadialGradient edge = new RadialGradient(0, 0, 1, new int[] { 0, 0, 0xb8000000 }, new float[] { 0, .55f, 1 }, Shader.TileMode.CLAMP); edge.setLocalMatrix(m);
-        fill(c, edge, 0, 255);
-        if (words) fill(c, new LinearGradient(0, 850, 0, 1010, 0x00000000, 0xd6000000, Shader.TileMode.CLAMP), 850, 255);
-        if (flood > 0) { m.setScale(1152, 972); m.postTranslate(979, 454); RadialGradient all = new RadialGradient(0, 0, 1, new int[] { 0xfffffbe8, 0xf0ffd678, 0xc0be5a0a }, new float[] { 0, .45f, 1 }, Shader.TileMode.CLAMP); all.setLocalMatrix(m); fill(c, all, 0, Math.round(255 * Math.min(1, flood))); }
+        fill(c, edge, 0, 255); front(c, 979);
         c.restore();
         if (live && isShown()) postInvalidateDelayed(33);
     }
+    // Darker behind the words, and the light that fills the screen at the end. x: where the light is
+    private void front(Canvas c, float x) {
+        if (words) fill(c, new LinearGradient(0, 850, 0, 1010, 0x00000000, 0xd6000000, Shader.TileMode.CLAMP), 850, 255);
+        if (flood > 0) { m.setScale(1152, 972); m.postTranslate(x, 454); RadialGradient all = new RadialGradient(0, 0, 1, new int[] { 0xfffffbe8, 0xf0ffd678, 0xc0be5a0a }, new float[] { 0, .45f, 1 }, Shader.TileMode.CLAMP); all.setLocalMatrix(m); fill(c, all, 0, Math.round(255 * Math.min(1, flood))); }
+    }
+
+    // ---- The game's pictures: one fades into the next. Three of the ten are in memory at a time ----
+    private static final float LIGHT_X = 1075, LIGHT_Y = 454;
+    private void picture(Canvas c, int w, int h, boolean live, float dt) {
+        float o = open, k = Math.max(w / 1920f, h / 1080f), near = 1.005f + .045f * o, at = o * (PICTURES - 1); int one = Math.min(PICTURES - 2, (int) at);
+        drop(one, one + 2); for (int i = one; i < Math.min(PICTURES, one + 3); i++) read(i);
+        c.drawColor(0xff000000); c.save(); c.translate(w / 2f, h / 2f); c.scale(k, k); c.translate(-960, -540);
+        c.save(); c.translate(LIGHT_X, LIGHT_Y); c.scale(near, near); c.translate(-LIGHT_X, -LIGHT_Y);   // very slowly towards the light
+        if (pictures[one] != null) { over.setAlpha(255); c.drawBitmap(pictures[one], null, FULL, over); }
+        if (pictures[one + 1] != null) { over.setAlpha(pictures[one] == null ? 255 : Math.round(255 * (at - one))); c.drawBitmap(pictures[one + 1], null, FULL, over); }
+        c.restore(); if (live) dust(c, LIGHT_X - 979, o, dt); front(c, LIGHT_X); c.restore();
+    }
+    private void read(int i) {
+        if (asked[i]) return; asked[i] = true; File from = art;
+        new Thread(() -> { Bitmap b = BitmapFactory.decodeFile(new File(from, "gate" + i + ".png").getPath()); post(() -> {
+            if (!from.equals(art) || !asked[i]) return;
+            if (b == null) { Log.w("dm", "gate picture " + i + " can't be read in " + from); choose(from); } else { pictures[i] = b; invalidate(); } }); }, "gate").start();
+    }
+    private void drop(int from, int to) { for (int i = 0; i < PICTURES; i++) if (i < from || i > to) { pictures[i] = null; asked[i] = false; } }
+
     private void fill(Canvas c, Shader s, float from, int alpha) { p.setStyle(Paint.Style.FILL); p.setColor(0xff000000); p.setAlpha(alpha); p.setShader(s); c.drawRect(-960, from, 2880, 1620, p); p.setShader(null); p.setAlpha(255); }
 
     // The part that never changes: blocks of stone
@@ -116,12 +157,12 @@ final class GateView extends View {
         c.restore(); p.setStrokeWidth(3); p.setColor(0xffcd78 | Math.round(255 * (.12f + .8f * o)) << 24); c.drawLine(free, back, free, H - back * .6f, p);
     }
     // Few and slow, only where the light is
-    private void dust(Canvas c, float o, float dt) {
+    private void dust(Canvas c, float aside, float o, float dt) {
         light.setShader(null);
         for (int i = 0; i < FLAKES; i++) {
             y[i] -= speed[i] * dt; swing[i] += dt; if (y[i] < 0) { y[i] = 1; x[i] = random.nextFloat(); }
             float at = 520 + x[i] * 840 + (float) Math.sin(swing[i]) * 18, high = 120 + y[i] * 880, near = 1 - (float) Math.hypot((at - 980) / 600, (high - 540) / 660);
-            if (near > 0) { light.setColor(0xffffcd78); light.setAlpha(Math.round(255 * near * o * .8f)); c.drawCircle(at, high, size[i], light); }
+            if (near > 0) { light.setColor(0xffffcd78); light.setAlpha(Math.round(255 * near * o * .8f)); c.drawCircle(at + aside, high, size[i], light); }
         }
     }
     private void glow(Canvas c, float x, float y, float rx, float ry, int color, float strength) {

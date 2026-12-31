@@ -20,14 +20,15 @@ def load(name):
 
 stage = load('stage_touch_assets')
 pics = load('gen_item_pics')
+gate_pics = load('gen_gate_pics')
 strings = load('gen_strings')
 
 
 class AssetContract(unittest.TestCase):
     def test_complete_payload_and_tamper(self):
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp); native = root / 'art'; hud = root / 'hud'; items = root / 'items'; overlay = root / 'overlay'
-            native.mkdir(); hud.mkdir(); items.mkdir(); (overlay / 'data').mkdir(parents=True)
+            root = Path(temp); native = root / 'art'; hud = root / 'hud'; items = root / 'items'; gate = root / 'gate'; overlay = root / 'overlay'
+            native.mkdir(); hud.mkdir(); items.mkdir(); gate.mkdir(); (overlay / 'data').mkdir(parents=True)
             for name in [f'dm_native_skill_{i}.png' for i in range(9)] + ['dm_native_circle.png', 'dm_native_map.png', 'dm_native_menu.png']:
                 (native / name).write_bytes(b'synthetic-art')
             # 技能钮的银色剪影 sil_*（gen_hud_v4.py 出）也是 HUD 必备件 | The skill buttons' silver silhouettes sil_* (from gen_hud_v4.py) are required HUD files too
@@ -41,22 +42,30 @@ class AssetContract(unittest.TestCase):
                 (overlay / name).write_bytes(b'synthetic-overlay')
             for code in pics.CODES:
                 (items / (code + '.png')).write_bytes(b'synthetic-item')
+            for name in gate_pics.NAMES:
+                (gate / name).write_bytes(b'synthetic-gate')
             (hud / 'glyph.png').unlink()
             with self.assertRaisesRegex(ValueError, 'missing or unsafe HUD asset'):
-                stage.stage(native, hud, items, overlay)
+                stage.stage(native, hud, items, gate, overlay)
             self.assertFalse((overlay / 'touchart').exists())
             (hud / 'glyph.png').write_bytes(b'synthetic-hud')
             (items / 'tbk.png').unlink()
             with self.assertRaisesRegex(ValueError, 'missing or unsafe item picture: tbk'):
-                stage.stage(native, hud, items, overlay)
+                stage.stage(native, hud, items, gate, overlay)
             self.assertFalse((overlay / 'touchart').exists())
             (items / 'tbk.png').write_bytes(b'synthetic-item')
-            stage.stage(native, hud, items, overlay)
+            (gate / 'gate9.png').unlink()
+            with self.assertRaisesRegex(ValueError, 'missing or unsafe gate picture: gate9'):
+                stage.stage(native, hud, items, gate, overlay)
+            self.assertFalse((overlay / 'touchart').exists())
+            (gate / 'gate9.png').write_bytes(b'synthetic-gate')
+            stage.stage(native, hud, items, gate, overlay)
             fingerprint = stage.overlay_contract.source_fingerprint(Path(__file__).resolve().parents[3])
             entries = stage.overlay_contract.verify_manifest(overlay, fingerprint)
             self.assertIn('touchart/dm_native_skill_8.png', entries)
             self.assertIn('hud_v4_ui/glyph.png', entries)
             self.assertIn('itemart/hp5.png', entries)
+            self.assertIn('gateart/gate0.png', entries)
             self.assertIn('hud_v4_ui/sil_dm_native_skill_8.png', entries)
             # 技能钮底座取自仓库（ControlArt/dm_mobile_socket.png），同样进 manifest | The skill-button socket comes from the repository (ControlArt/dm_mobile_socket.png) and is in the manifest too
             self.assertIn('touchart/dm_mobile_socket.png', entries)
@@ -82,6 +91,14 @@ class AssetContract(unittest.TestCase):
         self.assertEqual(tuple(re.findall(r'"([a-z0-9]+)"', kinds)), pics.AMMO)
         for code in re.findall(r'\? "([a-z0-9]{3})" : "([a-z0-9]{3})"', row)[0]:
             self.assertIn(code, pics.CODES)
+
+    def test_gate_pictures(self):
+        """The app counts on as many pictures as are made, and on their form."""
+        view = (TOOLS.parent / 'app/src/main/java/com/xiaoboluo/d2r/GateView.java').read_text(encoding='utf-8')
+        self.assertEqual(int(re.search(r'int PICTURES = (\d+)', view)[1]), gate_pics.COUNT)
+        self.assertEqual(gate_pics.NAMES[0], 'gate0.png')
+        x, y, right, bottom = gate_pics.INSIDE; self.assertAlmostEqual((right - x) / (bottom - y), 16 / 9, delta=.01)
+        self.assertTrue(0 < x < right < gate_pics.SIZE[0] and 0 < y < bottom < gate_pics.SIZE[1])
 
     def test_hud_strings_available_in_all_languages(self):
         with tempfile.TemporaryDirectory() as temp:

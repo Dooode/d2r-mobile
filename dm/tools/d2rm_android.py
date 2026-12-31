@@ -347,11 +347,13 @@ def main():
     def overlay():
         # 安卓没有 iCloud（自定义页那一行只有 iOS / Mac 的 cloud_ios.m 读）：DM_OVERLAY_NO_ICLOUD=1 让 touch_layout.py 不出这一行
         # Android has no iCloud (only iOS / Mac cloud_ios.m reads that Custom page row): DM_OVERLAY_NO_ICLOUD=1 makes touch_layout.py leave the row out
-        run([PY, os.path.join(IOS, 'tools', 'gen_romfs_overlay.py'), romfs, os.path.join(stage, 'overlay')], cwd=IOS, env=dict(art_env, **({'DM_OVERLAY_NO_ICLOUD': '1'} if T == 'android' else {})), log=os.path.join(stage, 'gen_overlay.log'), what='生成覆盖层')
+        # Android plays the films with its own decoder (hle_movie.c): MOVIE_FFMPEG=1 keeps the game's Cinematics button, main menu and "hold to skip" text
+        run([PY, os.path.join(IOS, 'tools', 'gen_romfs_overlay.py'), romfs, os.path.join(stage, 'overlay')], cwd=IOS, env=dict(art_env, **({'DM_OVERLAY_NO_ICLOUD': '1', 'MOVIE_FFMPEG': '1'} if T == 'android' else {})), log=os.path.join(stage, 'gen_overlay.log'), what='生成覆盖层')
         sys.path.insert(0, os.path.join(DM, 'android', 'tools')); import stage_touch_assets
         hud = os.path.join(art, 'NativeHUD', 'v4', 'hud_v4_ui')
         items = os.path.join(gen, 'ItemArt'); run([PY, os.path.join(DM, 'android', 'tools', 'gen_item_pics.py'), romfs, items], what='item pictures for the second screen')
-        stage_touch_assets.stage(os.path.join(gen, 'TouchArt'), hud, items, os.path.join(stage, 'overlay'))
+        gate = os.path.join(gen, 'GateArt'); run([PY, os.path.join(DM, 'android', 'tools', 'gen_gate_pics.py'), romfs, gate], what='gate pictures for the loading screen')
+        stage_touch_assets.stage(os.path.join(gen, 'TouchArt'), hud, items, gate, os.path.join(stage, 'overlay'))
         if T == 'ohos':   # 鸿蒙前端从 ui-art/ 取技能键标签与技能剪影（剪影是彩色原图，银灰在绘制时做，同 iOS） | the HarmonyOS front end takes the skill-button labels and skill silhouettes from ui-art/ (the silhouettes are the colour originals; the silver is applied when drawing, as on iOS)
             os.makedirs(os.path.join(stage, 'ui-art'))
             for n in ['lbl_main.png'] + ['lbl_f%d.png' % i for i in range(1, 9)] + ['sil_dm_native_skill_%d.png' % i for i in range(9)]:

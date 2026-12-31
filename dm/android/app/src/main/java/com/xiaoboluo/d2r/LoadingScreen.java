@@ -21,6 +21,7 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.io.File;
 
 // What the player sees from Play until the game's own menu: a gate that opens (GateView), and in words what is going on. It lies over the game, which starts
 // under it. Also when something goes wrong: what it is, what helps, and buttons for touch and controller. On a device with two screens the gate is on the
@@ -31,6 +32,7 @@ final class LoadingScreen {
     private static final int COPY = 0, START = 1, ERROR = 2, LEAVING = 3, TICK_MS = 100, LEAVE_MS = 750;
     private static final long ANYWAY_MS = 60000;   // after its first picture. Whatever the game waits for then, the player has to see it
     private static final String USUAL = "usual";
+    static final String ART = "overlay/gateart";   // in an import pack (stage_touch_assets.py)
 
     final FrameLayout view; private final Activity a; private final GateView gate; private final FrameLayout over; private final Game game; private final Runnable gone; private final SharedPreferences kept;
     private Lower lower; private Display there; private boolean visible;
@@ -48,6 +50,9 @@ final class LoadingScreen {
         if (fade && ValueAnimator.areAnimatorsEnabled()) { gate.setAlpha(0); gate.animate().alpha(1).setDuration(300); over.setAlpha(0); over.animate().alpha(1).setDuration(300); }
         start();
     }
+
+    // The game's own gate, when an import pack has it: in the folder that is copied now, or in the app. Without one the gate is drawn
+    void pictures(GameFolder folder) { gate.setPictures(folder == null || folder.pack == null ? null : new File(folder.pack.dir, ART), new File(a.getFilesDir(), "dm/" + ART)); }
 
     // ---- What is going on ----
     void start() { if (state == START || state == LEAVING) return; further = state == COPY; set(START, a.getString(R.string.dmLoadStart), ""); black = 0; paused = slow = false; }

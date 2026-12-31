@@ -182,6 +182,9 @@ _BLISS = ('        { "type": "Widget", "name": "TouchBlissWidget", "children": [
           '                "toggledFrame": 4, "toggledPressedFrame": 5, "toggledHoveredFrame": 6,\n                "onClickMessage": "PanelManager:ClosePanel:TouchBliss",\n            }\n        },\n        ] },\n'
           '        { "type": "TextBoxWidget", "name": "TouchBlissTitle", "fields": { "rect": { "x": %d, "y": 1322, "width": 690, "height": 60 }, "text": "@dmBlissTitle", "style": "$StyleCharacterModeSelectTitle" } },\n'
           '        { "type": "TextBoxWidget", "name": "TouchBlissDesc", "fields": { "rect": { "x": %d, "y": 1400, "width": 3000, "height": 120 }, "text": "@dmBlissDesc", "style": "$StyleCharacterModeSelectDescription" } },\n') % (FAR_RIGHT - 1551, FAR_RIGHT - 1451, FAR_RIGHT - 1451)
+# The Cinematics window (packs that play the films): the controller layout closes it with a button only. The original close button of the mouse layout, as it is there
+INSERT['controller/console/cinematicsmodalhd.json'] = (r'\{\s*"type"\s*:\s*"RectangleWidget"\s*,\s*"name"\s*:\s*"LegendBackground"',
+          '        { "type": "ButtonWidget", "name": "Close", "fields": { "rect": { "x": 1075, "y": 9 }, "filename": "PANEL\\\\closebtn_4x", "onClickMessage": "Cinematics:Close", "sound": "cursor_close_window_hd", "hoveredFrame": 3 } },\n')
 INSERT['controller/console/characteroptionspanelhd.json'] = (r'\{\s*"type"\s*:\s*"ButtonLegendWidget"\s*,\s*"name"\s*:\s*"CharacterOptionsLegend"', _BLISS)
 def pad_bliss(s):   # 手柄版建角模式页（原版布局原样）+ 「极乐世界」那一行（同触屏版定稿的那一行）+ 勾选框左边一个原版 Y 键帽（Switch 手柄左键）： | Controller-version character-creation mode page (original layout unchanged) + the "Elysium" row (the same row as finalized for the touch version) + an original Y keycap to the left of the checkbox (the left face button on a Switch controller):
     # 这一页原版只有写死的几行、没有自由光标，做不成「移上去按 A」，按 Y 勾 / 取消（dm_cursor.c；做不成可聚焦的一行就用快捷键，哪个键都行）
@@ -1206,18 +1209,18 @@ _CUSTOM_PAGE = (
     ('SecRules', ('preset', 'endgame', 'inf_stamina', 'free_ident', 'free_tp', 'free_respec', 'town_wp', 'shop_refresh', 'quick_restart', 'runeword')),
     ('SecAuto', ('auto_mana', 'merc_pot', 'pot_pick', 'gem_pick', 'stash_sort', 'auto_buff')),
     ('SecLoot', ('loot_filter', 'drop_light', 'drop_haptic', 'store_btn', 'item_notes')),
-    ('SecUi', ('map_mark', 'boss_pct', 'second_screen', 'rumble', 'touch_swap_above', 'icloud')),
+    ('SecUi', ('map_mark', 'boss_pct', 'intro', 'second_screen', 'rumble', 'touch_swap_above', 'icloud')),
     ('SecGfx', ('cam', 'bright', 'scale3d', 'q3d', 'fps_cap', 'driver')),
     ('SecLang', ('lang', 'voice')),
 )
 _CUSTOM_CHOICES = {'preset': 3, 'rumble': 4, 'touch_swap_above': 2, 'cam': 3, 'bright': 3, 'scale3d': 3, 'fps_cap': 4, 'driver': 2, 'lang': 5, 'voice': 2}   # number of values; every other row is on/off
 _LANG_VALUES = (0, 1, 2, 4, 5)   # as stored, in the order of dm_custom.c k_lang. 3 was Russian (docs/fork/plans/remove-russian.md); the numbers are in players' files and stay
 # Rows that would do nothing are left out: iCloud exists only on iOS / Mac, original stamina only on Android (elsewhere the game program is signed and cannot be changed at load,
-# loader.c stamina_apply), the Mac host ignores the 3D scale, voices need the movie decoder, and the skill set switch is a touch button. The second screen, the vibration strength and
-# the choice of a graphics driver are Android's. The app takes a row out of the page when it can do nothing on this device, or when its feature comes with a later version (dm_custom.c left_out).
+# loader.c stamina_apply; the original intro is the same, intro_apply), the Mac host ignores the 3D scale, and the skill set switch is a touch button. Voices need the movie decoder; Android
+# has one, but there the voices follow the language as in the original. The second screen, the vibration strength and the choice of a graphics driver are Android's. The app takes a row out of the page when it can do nothing on this device, or when its feature comes with a later version (dm_custom.c left_out).
 def _custom_hidden(pad):
     android = os.environ.get('DM_OVERLAY_NO_ICLOUD') == '1'   # set by d2rm_android.py
-    return ({'icloud'} if android else {'inf_stamina', 'second_screen', 'rumble', 'driver'}) | ({'scale3d'} if os.environ.get('DM_OVERLAY_MAC') else set()) | (set() if os.environ.get('MOVIE_FFMPEG') == '1' else {'voice'}) | ({'touch_swap_above'} if pad else set())
+    return ({'icloud', 'voice'} if android else {'inf_stamina', 'intro', 'second_screen', 'rumble', 'driver'}) | ({'scale3d'} if os.environ.get('DM_OVERLAY_MAC') else set()) | (set() if os.environ.get('MOVIE_FFMPEG') == '1' else {'voice'}) | ({'touch_swap_above'} if pad else set())
 _CUSTOM_LINE_H = 180   # every row and section title, as on the other option pages
 _CUSTOM_W = 1720
 def _custom_key(key): return 'dmCustom' + ''.join(w.capitalize() for w in key.split('_'))   # auto_mana -> dmCustomAutoMana (@key stops at an underscore)

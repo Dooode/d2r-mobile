@@ -523,6 +523,9 @@ static _Atomic int g_fe_del_open, g_del_q, g_del_hold;   // 模式页 / 确认�
 // The hire-list row being held: the row index and time are recorded at the press, and the focus is moved when due (ui_hire_focus_pump); voided if it turns into a tap or a scroll in the meantime (see hire_row)
 static _Atomic uint64_t g_hire_arm, g_hire_arm_ns;
 int dm_restart_busy(void);   // 一键重开进行中（定义在下面）：界面触点一律丢掉 | One-key restart in progress (defined below): all UI touch points are dropped
+// The original start (dm_custom.c "intro"): the pages that a player sees once, before the first main menu (brightness, picture size, colours), take a button only.
+// Their "Continue" is a button hint in the middle near the bottom edge: a finger there is the confirm button
+static _Atomic int g_fe_first, g_fe_first_tap, g_fe_first_film;   // such a page is open; it was tapped there; the opening film ran, so the game has just noted that this is over
 void dm_ui_touch(int phase, float nx, float ny) { if (phase != 3 && dm_restart_busy()) return;   // phase：0 按下 1 移动 2 抬起 3 作废（按下后改成了滚动：这次不点）；nx / ny = 出图画面归一化坐标 [0,1] | phase: 0 down, 1 move, 2 up, 3 cancelled (turned into a scroll after the press: no click this time); nx / ny = coordinates normalized to the rendered picture [0,1]
     if (phase == 3) { atomic_store(&g_ut_phase, 0); atomic_store(&g_del_q, 0); atomic_store(&g_del_hold, 0); return; }
     if (phase != 1) DM_LAT("ui_touch %d", phase);
@@ -532,6 +535,7 @@ void dm_ui_touch(int phase, float nx, float ny) { if (phase != 3 && dm_restart_b
     // 「选择游戏模式」页只有标准 / 专家两块牌子（布局 y 899–1259 / 2160，覆盖层已挪走天梯行与键位提示）：点牌子那一行以外 = 返回职业选择
     // The 「选择游戏模式」(Select game modes) page has only the two plaques standard / hardcore (layout y 899–1259 / 2160; the overlay has already moved away the ladder row and the key hints): tapping outside the plaque row = back to class selection
     if (phase == 2 && atomic_load(&g_ut_phase) == 1 && atomic_load(&g_fe_opt_open) && !atomic_load(&g_fe_confirm_open) && (ny < 899 / 2160.0f || ny > 1259 / 2160.0f) && !(bliss_row() && ny > BLISS_Y0 / 2160.0f && ny < BLISS_Y1 / 2160.0f)) { atomic_store(&g_ut_phase, 0); atomic_store(&g_fe_back, 1); return; }   // 牌子下面那一行是「极乐世界」勾选项，不算返回 | The row below the plaques is the 「极乐世界」(Elysium) checkbox and does not count as back
+    if (phase == 2 && atomic_load(&g_ut_phase) == 1 && atomic_load(&g_fe_first) && ny > .8f && nx > .3f && nx < .7f) { atomic_store(&g_ut_phase, 0); atomic_store(&g_fe_first_tap, 1); return; }
     if (phase == 2 && atomic_load(&g_fe_opt_open) && !atomic_load(&g_fe_confirm_open)) atomic_store(&g_fe_opt_side, nx >= 0.5f);
     if (phase == 2 && (atomic_exchange(&g_del_hold, 0) | atomic_exchange(&g_del_q, 0))) { atomic_store(&g_ut_phase, 0); return; }
     if (phase == 0 && atomic_load(&g_fe_del_open)) atomic_store(&g_del_q, 1);
@@ -3199,6 +3203,9 @@ void dm_ui_on_uimsg(const char *cat, const char *act, const char *arg) {
     if ((!strcmp(cat, "PanelManager") && (!strcmp(act, "UnloadAll") || (!strcmp(arg, "MainMenuPanel") && !strcmp(act, "UnloadPanel")))) || (!strcmp(cat, "FrontEndNavigation") && (!strcmp(act, "ToGame") || !strcmp(act, "ToCharacterCreate")))) atomic_store(&g_fe_ribbon, 0);
     if (!strcmp(cat, "PanelManager") && !strcmp(arg, "CharacterSelectPanel") && !strcmp(act, "OpenPanel") && atomic_exchange(&g_fe_bliss, 0)) { LOG("前端路径：回到选角页，极乐世界勾选清掉"); dm_elysium_arm(0); }   // 取消建角：这次的勾不带到下一次 | character creation cancelled: this time's checkmark is not carried over to the next time
     if (!strcmp(cat, "PanelManager") && !strcmp(arg, "CharacterSelectPanel")) { if (!strcmp(act, "OpenPanel")) atomic_store(&g_fe_list, 1); else if (!strcmp(act, "ClosePanel") || !strcmp(act, "UnloadPanel")) atomic_store(&g_fe_list, 0); }
+    if (!strcmp(cat, "PanelManager") && strstr(arg, "CalibrationPanel")) atomic_store(&g_fe_first, !strcmp(act, "OpenPanel") && !atomic_load(&g_fe_ribbon) && !dm_uiscreen_ingame());   // the options open the same pages, with other hints
+    if (!strcmp(cat, "LogoMenu") && !strcmp(act, "PlayIntro")) atomic_store(&g_fe_first_film, 1);
+    if (!strcmp(cat, "FrontEndNavigation") && !strcmp(act, "ToFrontEnd") && atomic_load(&g_fe_first_film) == 1) atomic_store(&g_fe_first_film, 2);
     if (strcmp(cat, "PanelManager") || strcmp(act, "OpenPanel")) return;
     if (!strcmp(arg, "TutorialTooltip")) atomic_store(&g_fe_skip_tut, 1);
     else if (!strcmp(arg, "MainMenuButtonRibbon")) atomic_store(&g_fe_menu, 1);
@@ -3394,6 +3401,10 @@ void dm_ui_frontend_pump(void) {   // 取手柄处调；各动作之间隔开几
       else ck = 0; }
     // 带按键脚本的用例走自己的键序（真值对照用），不插手；DM_FE_AUTO=1 强制开、=0 强制关（画面闸门的「选角页」对照的是原版主菜单那一拍，不带键序）
     // Cases with a key script follow their own key sequence (for ground truth comparison), no interference; DM_FE_AUTO=1 forces on, =0 forces off (the screenshot gate's "character select page" compares against the original game's main menu tick, without a key sequence)
+    if (atomic_exchange(&g_fe_first_tap, 0)) { fe_key(DM_BTN_A); next = fr + 8; LOG("front end: tap on Continue of a first-start page → A"); return; }
+    // The game notes "First Time" after these pages and the film, but writes its settings only later, when an online game would have logged in. Offline that never
+    // comes, and the pages would be back at every start: its own function writes them now (main+0xdf4710, argument 0 as its other callers in the front end)
+    if (atomic_load(&g_fe_first_film) == 2) { atomic_store(&g_fe_first_film, 0); module_t *m = main_module(); if (m) { int r = ((int (*)(int))(m->base + DA(0xdf4710)))(0); LOG("front end: the first start is over, settings written (%d)", r); } }
     static int fa = -1; if (fa < 0) { const char *e = getenv("DM_FE_AUTO"); fa = e ? atoi(e) != 0 : !getenv("DM_KEYS"); }
     if (!fa) return;
     // 手柄模式走原版自己的前端流程：下面这些「替玩家按键」都是给触屏定的，手柄模式下一律不做——

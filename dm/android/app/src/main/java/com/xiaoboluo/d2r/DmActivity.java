@@ -86,6 +86,7 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
 
     private static WeakReference<DmActivity> current = new WeakReference<>(null);
     private static volatile int bootFailure;
+    private static final int ENDED = -8;   // not a failure: "Exit Diablo II" in the game's main menu (jni_android.c dm_game_ended)
     private AlertDialog inputDialog;
 
     private SurfaceView view;
@@ -337,7 +338,7 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
         // The launch screens hold the lock while they export or import saves
         if (!GameLock.take(getFilesDir())) { view.removeCallbacks(retry); view.postDelayed(retry, 200); return; }
         File earlier = new File(Environment.getExternalStorageDirectory(), "Download/S2X/D2R Mobile");
-        if (!libraryLoaded) folder = Storages.find(this);
+        if (!libraryLoaded) { folder = Storages.find(this); if (loading != null) loading.pictures(folder); }
         if (!libraryLoaded && !savesTransferred) {
             savesTransferred = true; File home = Storages.home(folder);
             transferSaves(home);
@@ -435,7 +436,7 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     private void cover() {
         if (loading != null) return;
         loading = new LoadingScreen(this, () -> started ? nativeFront() : 0, started, () -> { loading = null; updateCompanion(); });
-        root.addView(loading.view, new FrameLayout.LayoutParams(-1, -1)); updateLoading();
+        loading.pictures(folder); root.addView(loading.view, new FrameLayout.LayoutParams(-1, -1)); updateLoading();
     }
     private void updateLoading() { if (loading != null) loading.screens(LaunchActivity.lowerDisplay(displays), visible); }
 
@@ -453,6 +454,7 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     private static void showNativeFailure(int code) {
         bootFailure = code;
         DmActivity activity = current.get();
+        if (code == ENDED && (activity == null || activity.isDestroyed())) android.os.Process.killProcess(android.os.Process.myPid());
         if (activity != null) activity.runOnUiThread(() -> {
             if (!activity.isDestroyed()) activity.showBootFailure();
         });
@@ -460,6 +462,7 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
 
     private void showBootFailure() {
         releaseTouches();
+        if (bootFailure == ENDED) { failed = true; finishAndRemoveTask(); return; }   // onDestroy ends the process
         showStartError(getString(bootFailure == -6 ? R.string.dmAndroidGraphicsFailed : R.string.dmAndroidHostStopped));
     }
 

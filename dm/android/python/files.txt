@@ -1,6 +1,7 @@
 # The repository files a pack build reads, for make_bundle.sh: files or folders as git knows them. Found by watching what a build opens.
 # When a script needs another file, the build from a bundle fails with its name: add it here.
 dm/PRODUCT
+dm/android/tools/gen_gate_pics.py
 dm/android/tools/gen_item_pics.py
 dm/android/tools/sharpen
 dm/android/tools/stage_touch_assets.py

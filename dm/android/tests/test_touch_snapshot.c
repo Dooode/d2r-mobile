@@ -94,13 +94,16 @@ void dm_stat_add(int stat,int n) { (void)stat; (void)n; unexpected_host_call(__f
 void dm_skill_add_selected(void) { unexpected_host_call(__func__); }
 
 void dm_cursor_set_screen(float x, float y, float w, float h) { (void)x; (void)y; (void)w; (void)h; unexpected_host_call(__func__); }
-void dm_ui_touch(int phase, float x, float y) { (void)phase; (void)x; (void)y; unexpected_host_call(__func__); }
+/* Taps in the main menu (test_android_front_end_tab): under is what lies under the finger, did collects the calls: digits are dm_ui_touch phases, t is dm_ui_tab_go */
+static int menu_taps, under; static char did[16];
+static void menu_did(const char *what, const char *name) { if (!menu_taps) unexpected_host_call(name); else strncat(did, what, sizeof did - 1 - strlen(did)); }
+void dm_ui_touch(int phase, float x, float y) { (void)x; (void)y; menu_did((const char *[]){"0","1","2","3"}[phase & 3], __func__); }
 int dm_ui_fe_drag_ok(void) { unexpected_host_call(__func__); return 0; }
 void dm_ui_drag_begin(int kind, float x, float y, float tolerance) { (void)kind; (void)x; (void)y; (void)tolerance; unexpected_host_call(__func__); }
 void dm_ui_drag_move(float x, float y) { (void)x; (void)y; unexpected_host_call(__func__); }
 void dm_ui_drag_end(void) { unexpected_host_call(__func__); }
 void dm_ui_drag_lift(float y) { (void)y; unexpected_host_call(__func__); }
-int dm_ui_item_at_now(float x, float y) { (void)x; (void)y; unexpected_host_call(__func__); return 0; }
+int dm_ui_item_at_now(float x, float y) { (void)x; (void)y; menu_did("", __func__); return under; }
 int dm_ui_drop_at_now(float x, float lifted, float finger) { (void)x; (void)lifted; (void)finger; unexpected_host_call(__func__); return 0; }
 int dm_ui_drop_bag(void) { unexpected_host_call(__func__); return 0; }
 int dm_ui_drop_point(float *x, float *y) { (void)x; (void)y; unexpected_host_call(__func__); return 0; }
@@ -114,7 +117,7 @@ void dm_ui_world_tap(float ux, float uy, float wx, float wy) {
 void dm_ui_stack_take_at(float x, float y) { (void)x; (void)y; unexpected_host_call(__func__); }
 void dm_ui_stack_cube_at(float x, float y) { (void)x; (void)y; unexpected_host_call(__func__); }
 void dm_ui_shop_buy_at(float x, float y) { (void)x; (void)y; unexpected_host_call(__func__); }
-void dm_ui_tab_go(void) { unexpected_host_call(__func__); }
+void dm_ui_tab_go(void) { menu_did("t", __func__); }
 void dm_ui_use_item(void) { unexpected_host_call(__func__); }
 void dm_ui_identify_hovered(void) { unexpected_host_call(__func__); }
 void dm_ui_long_press(void) { unexpected_host_call(__func__); }
@@ -376,6 +379,15 @@ static void test_android_cutscene(void) {
 
 /* 同一批内取消不能把旧按下沿带给游戏；另一手指的快按仍有效。
    Cancellation in a batch must revoke the old edge without discarding another finger's quick tap. */
+/* The Options of the main menu have tabs, which take no click: a tap on one selects it, any other tap is a click */
+static void test_android_front_end_tab(void) {
+    for (int k = 0; k < 2; ++k) {
+        fixture(1); frontend = menu_taps = 1; did[0] = 0; under = k ? 2 : 0;
+        dm_android_touch_event(0, 0, 500, 60); dm_android_touch_event(2, 0, 500, 60);
+        queue_sample(); menu_taps = 0;
+        REQUIRE(!strcmp(did, k ? "03t" : "02")); REQUIRE(fe_slot == -1);
+    }
+}
 static void test_android_cancelled_latch(void) {
     fixture(0);
     dm_tc_target main=tc.layout.target[DM_TC_MAIN], map=tc.layout.target[DM_TC_MAP];
@@ -510,6 +522,7 @@ int main(void) {
     run_case("android_queue_ten_short_taps", test_android_queue_ten_short_taps);
     run_case("android_focus_cancel", test_android_focus_cancel);
     run_case("android_cutscene", test_android_cutscene);
+    run_case("android_front_end_tab", test_android_front_end_tab);
     run_case("android_cancelled_latch", test_android_cancelled_latch);
     run_case("android_swap_release_cancel", test_android_swap_release_cancel);
     run_case("android_panel_observation", test_android_panel_observation);

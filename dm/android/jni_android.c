@@ -131,6 +131,8 @@ static int link_romfs(const char *romfs) {
     return n;
 }
 
+// The game has ended by itself (main.c). Its saves are written by then, as it leaves the character first. DmActivity closes the app and this process; until then, wait
+void dm_game_ended(void) { front_android_boot_failed(-8); for (;;) pause(); }
 static void *host_thread(void *arg) {
     (void)arg;
     char out[1200]; snprintf(out, sizeof out, "%s/out", g_runtime);

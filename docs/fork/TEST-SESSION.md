@@ -31,11 +31,14 @@ Before: battery over 50%. Use D2R Dev. **Export the saves there first:** Customi
 | 12 | **Low life, death, level** | let monsters hit; drink; die once in the D2R Dev game; gain experience | 4 min | the right potion glows and stops after drinking, the slots go dark and come back, the line grows |
 | 13 | **Dark look and tick** | main menu, enter and leave a game, the Act 2 film; Vibration Strength Off, then Light | 3 min | nothing jumps, black during the film, one tick for each touch, none with Off. Are 54-pixel numbers large enough at arm's length? |
 
-**In a third app, `android/sharp-pictures`.** It needs new game files, so do part 1 with it, or copy a pack from the computer whose code begins with `1c548fb2`:
+**In a third app, `android/sharp-pictures`.** It needs new game files, so do part 1 with it, or copy a pack from the computer whose code begins with `ef00e725`:
 
 | # | What | How | Time | Passes when |
 |---|---|---|---|---|
 | 14 | **Sharp item pictures** | part 1 with this app; then look at belt, arrows and town portal in camp | 8 min | the build takes at most a minute longer than before and gets no hotter; the bottles have clean edges at arm's length |
+| 15 | **The original start** ([plan](plans/intro-and-cutscenes.md)), in airplane mode | first start after installing: watch the first logo, tap the second away, tap the title, the three pages, hold to skip the film. Exit Diablo II, start again: tap, tap, tap. Then the same with the controller only (the first press only switches from touch). At last Custom, Original Intro off, start again | 8 min | never a connection box; sound and picture of the logos together; the three pages only once; Exit closes the game without an error; off = straight to the menu |
+| 16 | **The game's gate** | watch it while starting, on both screens | 1 min | the pictures blend without a jump and are sharp enough; the logo follows without black in between |
+| 17 | **Cinematics** in the main menu | open, close with X and with B, play the opening film, hold to skip; Options, tap every tab | 2 min | as on a PC |
 
 Not in the app yet: choosing a driver. For the apps of parts 1 to 13, part 1 can be left out with a pack from the computer; its code has to begin with `e635d4bf`.
 
