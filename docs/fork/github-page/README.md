@@ -1,28 +1,4 @@
-<!--
-  Front page of the fork. It replaces /README.md on the day of the first release, so its links start from there.
-
-  BEFORE PUBLISHING. Every line below has to be true on that day, on the AYN Thor Max, the Retroid Pocket Duo
-  and the AYN Odin 3 Max. Otherwise take the sentence out.
-
-  [ ] Graphics driver: adding, using, removing and going back to the device's own works on all three.
-      Fill in the Turnip column. No "TBD" may be left on this page and in docs/SETUP.md
-  [ ] Building game files on the device: done once by the app itself on each device. Until then it ran only in an emulator
-  [ ] "The classic game": compared side by side with a PC or Switch (docs/fork/plans/classic-by-default.md)
-  [ ] SD card: played from one
-  [ ] The Odin has one screen: launch screens and game checked there. Fill in its frame rate
-  [ ] Installs beside d2r-mobile: the release has its own application ID (docs/fork/PUSHING.md, Releases)
-  [ ] Pictures: upload them to a release named "assets", like the original project. They show the game, so they
-      never go into the repository. Names: two-screens.jpg, touch.jpg, graphics-driver.jpg
-  [ ] SETUP.md from this folder moves to docs/SETUP.md
-  [ ] The original front page moves to docs/UPSTREAM.md, so that iPhone, Mac and HarmonyOS readers still find it.
-      LEGACY_DEVICES.md, MAC.md and OLDER_SYSTEMS.md link to its list of devices. README.es.md and README.zh-CN.md
-      describe the original too: link them from there
-  [ ] The form for problems (.github/ISSUE_TEMPLATE/problem.yml) opens, and its link to docs/SETUP.md on main works.
-      Issues are off in a new fork: Settings, General, Features, Issues
-  [ ] Keep the heading "Get started": the button Open Guide in the app leads to it
-
-  Then delete this comment.
--->
+<!-- Looked at for app version 2.3.8. With every release: the steps in docs/fork/PUSHING.md, "Every release", then the new number here. scripts/page_check.py compares it with the app -->
 
 # D2R Mobile for Android handhelds
 
@@ -54,11 +30,11 @@ The game's own code runs directly on your device's processor. No emulator, no st
 
 ## Devices
 
-| Tested on | Screens | Frame rate | Turnip driver that works |
+| Tested on | Screens | Frame rate | Graphics driver |
 |---|---|---|---|
-| **AYN Thor Max** | 2 | 60 fps | 26.0.0 R8 |
-| **Retroid Pocket Duo** | 2 | 50 to 57 fps in camp | TBD |
-| **AYN Odin 3 Max** | 1 | TBD | TBD |
+| **AYN Thor Max** | 2 | 60 fps | its own, or Turnip 26.0.0 R8 |
+| **Retroid Pocket Duo** | 2 | 50 to 57 fps in camp | its own |
+| **AYN Odin 3 Max** | 1 | 60 fps | Turnip Gen8 V41 |
 
 Other devices may work too. They need a 64-bit ARM processor, Android 12 or later, Vulkan 1.1 and about 7 GB of free space.
 
@@ -83,7 +59,7 @@ Contributors have added Greater Rifts, Boss Rush, automatic potions, a loot filt
 
 **Can I bring saves from d2r-mobile or a PC?** Yes. Importing adds characters and never replaces one. This app installs beside d2r-mobile and leaves its saves alone.
 
-**Which graphics driver should I use?** Start with your device's own. Try Turnip if you see errors in the picture or want more headroom. Versions differ a lot: on the Thor Max, 26.0.0 R8 works well and 27.0.0-R2 shows wrong colors. [More about drivers](docs/SETUP.md#graphics-driver)
+**Which graphics driver should I use?** Start with your device's own. Try Turnip if you see errors in the picture or want more headroom. Versions differ a lot: on the Thor Max, 26.0.0 R8 works well and 27.0.0-R2 shows wrong colors. On the Duo, stay with its own. [More about drivers](docs/SETUP.md#graphics-driver)
 
 **Does it get hot?** It can, in long fights. Turn the fan up, or set Framerate Cap to 40 or 30.
 
