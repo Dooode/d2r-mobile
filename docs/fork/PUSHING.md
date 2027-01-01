@@ -107,7 +107,7 @@ Nobody but upstream has upstream's signing key, so an APK from this fork can nev
 4. **Pictures.** If a screen in them has changed, take new ones and replace the files in the release `assets`. Test characters only.
 5. **Say that you looked:** put the new version into the first line of the page. The page stays at about 800 words.
 6. `scripts/check.sh --strict --apk`, then the [handoff](#3-each-time) as always.
-7. **Release notes:** the same points as in step 2, what to do about the game files, and the devices it was tested on.
+7. **The release on GitHub** has the APK attached, always under the same file name, and isn't marked as a pre-release: only then does `releases/latest` find it. **Release notes:** the same points as in step 2, what to do about the game files, and the devices it was tested on.
 8. **After publishing,** open the page on GitHub once: links, pictures, download, form.
 
 A release without anything new for players still needs steps 1, 5 and 8.
