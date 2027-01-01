@@ -6,7 +6,7 @@
 
 ## State
 
-Everything is built. Steps 1 to 3 are on `android/next`, without a new pack. Steps 4 to 6 are on `android/sharp-pictures` and **need new game files**, the same ones as the sharp pictures (2026-12-31). `dm/PRODUCT` is unchanged.
+Everything is built. Steps 1 to 3 need no new pack. Steps 4 to 6 **need new game files**, the same ones as the sharp pictures (2026-12-31). `dm/PRODUCT` is unchanged.
 
 ### The original start (steps 4 to 6)
 

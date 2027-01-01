@@ -2,7 +2,7 @@
 
 **Why first:** these are faults in the app as it is today, not new features. They were found on 2026-12-30 while comparing with [D2R-Rakanishu](../RAKANISHU.md), and upstream has them too. None needs a new pack.
 
-**State on 2026-12-30:** all four are fixed on branch `android/save-and-sound`, based on `android/pr-349`. `scripts/check.sh --apk` passes with nothing skipped. Found by reading the code; **neither the faults nor the fixes have been seen on a device yet**.
+**State on 2026-12-30:** all four are fixed on branch `android/save-and-sound`, based on `android/pr-349`. `scripts/check.sh --apk` passes with nothing skipped. Found by reading the code. **On the Thor, 2026-12-30, 14:04:** Home during a game saved the character in 0.26 and 0.32 s. In the main menu after a game the first version waited 5 seconds; corrected in f45c130, that one case is still to be repeated. Sound after a lost output, direction pad and the log's size are not tested on a device yet. The guard saw 80 °C for a moment both times the game was left or reopened, with the fan at full speed, and paused it.
 
 | Fault | Cause | What the player sees |
 |---|---|---|

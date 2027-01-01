@@ -6,15 +6,32 @@
 
 # D2R Mobile for Android handhelds
 
-**Diablo II: Resurrected, running natively on your Android handheld. On two screens, if you have them.**
+**The classic Diablo II: Resurrected, running natively on your Android handheld. On two screens, if you have them.**
 
-The game's own code runs directly on your device's processor, with graphics on Vulkan. No emulator, no streaming, no account, no internet connection. Bring your own copy of the game, and play it from the first town to the endgame.
+The game's own code runs directly on your device's processor, with graphics on Vulkan. No emulator, no streaming, no account, no internet connection. Bring your own copy of the game, and play it the way it was made. Extras from the community are there when you want them.
 
 <!-- picture: the game on the top screen of a Thor, the companion below -->
 
 > **No game files here.** This project contains none, links to none and never will. You need your own copy of the Nintendo Switch version with the Reign of the Warlock expansion, version 1.0.34 or 1.0.35.
 
-Built on [**d2r-mobile by jhaizhou-ops**](https://github.com/jhaizhou-ops/d2r-mobile). The engine, the touch controls and the endgame modes come from that project and its contributors. We took it to Android handhelds.
+Built on [**d2r-mobile by jhaizhou-ops**](https://github.com/jhaizhou-ops/d2r-mobile). The engine, the touch controls and the extras come from that project and its contributors. We took it to Android handhelds and put the classic game first.
+
+## The classic game first
+
+<!-- update: classic by default. Keep the word "classic" only if the comparison with a PC or Switch in its plan has passed -->
+
+Install it, press Play, and you get the original: its rules, its drops, its pace. Nothing plays for you, and nothing is easier. One thing is always larger: the stash, with more pages and its own places for gems, runes and collected items.
+
+**Extras, by choice.** Contributors have built a lot on top of the game. It is all here, switched off, under Options → Custom. Turn on one thing or everything at once:
+
+| | |
+|---|---|
+| **Endgame** | Greater Rifts, Boss Rush, Elysium mode, Kill Board |
+| **Less walking and carrying** | Unlimited Stamina, free Identify and Town Portal, unlimited respecs, start near the waypoint, vendor restock, Quick Restart |
+| **Helpers** | Automatic potions, buffs and pickup, loot filter, light beams, Runeword Helper, automap markers |
+| **Views** | Over-the-shoulder and first-person camera, brighter dungeons |
+
+[Every extra, and who built it](docs/fork/FEATURES.md) <!-- written in the same update -->
 
 ## What is different here
 
@@ -25,8 +42,6 @@ Built on [**d2r-mobile by jhaizhou-ops**](https://github.com/jhaizhou-ops/d2r-mo
 **Set up on the device.** <!-- update: launch screens --> Pick your game folder on internal storage or an SD card, by touch or controller. Export and import your saves with one tap.
 
 **No computer needed.** <!-- update: on-device build --> The app turns your own game files into what it needs, right on the handheld.
-
-**Options that make sense.** <!-- update: Custom tab --> Everything that differs from the original game has its own switch, in the game's own menu. Play it enhanced, or exactly as it was.
 
 **Closer to the original.** <!-- update: intro and cutscenes --> The logos, the title screen and the cutscenes between acts are back. The online check is not.
 

@@ -21,8 +21,8 @@ temp() { adb shell dumpsys battery < /dev/null | awk '/temperature/{printf "%.1f
 charging() { adb shell dumpsys battery < /dev/null | grep -q 'powered: true' && echo yes || echo no; }
 # A command left running on the device from an earlier measurement takes a core and spoils everything after it (perf/2026-12-30-pr349-thor.md): any shell command with over 20 s of CPU time
 leftover() { local l; l=$(adb shell ps -A -o USER,PID,TIME,ARGS < /dev/null | awk '$1 == "shell" && $4 !~ /adbd/ && !/cool-guard/ && $3 > "00:00:20"'); [ -z "$l" ] || { echo "still running on the device, stop it first (adb shell kill <second column>):"; echo "$l"; exit 1; }; }
-GL=$DM_ROOT/runs/bench/cool.log
-guard() { mkdir -p "${GL%/*}"; local i; if scripts/cool.sh check; then return; fi; rm -f "$GL"; FAN_AT=0 nohup scripts/cool.sh 90 > "$GL" 2>&1 & for i in $(seq 20); do ! grep -q '^guarding' "$GL" 2>/dev/null || return 0; sleep 0.5; done; echo "the temperature guard doesn't start:"; cat "$GL"; exit 1; }
+GL=$DM_ROOT/runs/bench/cool-${ANDROID_SERIAL:-device}.log   # written by cool.sh, also when it was started by hand
+guard() { mkdir -p "${GL%/*}"; local i; if scripts/cool.sh check; then return; fi; rm -f "$GL"; FAN_AT=0 nohup scripts/cool.sh 90 > /dev/null 2>&1 & for i in $(seq 20); do ! grep -q '^guarding' "$GL" 2>/dev/null || return 0; sleep 0.5; done; echo "the temperature guard doesn't start:"; cat "$GL"; exit 1; }
 cooled() { local i; for i in $(seq 90); do [ "$(tail -1 "$GL" | awk '{ print $2 + 0 }')" -ge "$1" ] || return 0; sleep 1; done; echo "still not below $1 C"; exit 1; }
 clean() { in_app "rm -f $D/gfx-ab-toggle $D/gfx-ab-target $D/gfx-pin-cpu $D/android-debug.env"; }
 

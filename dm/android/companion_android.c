@@ -70,11 +70,11 @@ static int in_game(void) { return dm_uiscreen_ingame() && !dm_movie_on(); }
 // -1 = outside a game, -2 = during a cutscene, otherwise the number of map pictures shown so far
 JNIEXPORT jint JNICALL Java_com_xiaoboluo_d2r_CompanionPresentation_nativeState(JNIEnv *env, jclass cls) { (void)env; (void)cls; return dm_movie_on() ? -2 : in_game() ? atomic_load(&g_shown) : -1; }
 // The row under the map: belt codes, how many in each column, ammunition kind and number, tome, number of portals, "Free Town Portal", the columns that
-// help against low life and low mana (1 to 4, 0 = none), dead, level, thousandths of the way to the next one.
+// help against low life and low mana (1 to 4, 0 = none), dead, level, thousandths of the way to the next one (-1 = "Experience Bar" is off in the Custom tab).
 // False = not in a game, and the numbers stay as they are
 JNIEXPORT jboolean JNICALL Java_com_xiaoboluo_d2r_CompanionPresentation_nativeRow(JNIEnv *env, jclass cls, jintArray out) {
     (void)cls; dm_row r; int free_tp; if (!dm_companion_row(&r, &free_tp)) return JNI_FALSE;
-    const jint v[18] = { (jint)r.belt[0], (jint)r.belt[1], (jint)r.belt[2], (jint)r.belt[3], r.belt_n[0], r.belt_n[1], r.belt_n[2], r.belt_n[3], r.ammo, r.ammo_n, r.tome, r.portals, free_tp, r.life, r.mana, r.dead, r.level, r.exp };
+    const jint v[18] = { (jint)r.belt[0], (jint)r.belt[1], (jint)r.belt[2], (jint)r.belt[3], r.belt_n[0], r.belt_n[1], r.belt_n[2], r.belt_n[3], r.ammo, r.ammo_n, r.tome, r.portals, free_tp, r.life, r.mana, r.dead, r.level, dm_custom_get("xp_bar") ? r.exp : -1 };
     (*env)->SetIntArrayRegion(env, out, 0, 18, v); return JNI_TRUE;
 }
 JNIEXPORT void JNICALL Java_com_xiaoboluo_d2r_CompanionPresentation_nativeDrink(JNIEnv *env, jclass cls, jint column) { (void)env; (void)cls; if (in_game()) dm_belt_use(column, 0); }

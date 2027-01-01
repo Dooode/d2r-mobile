@@ -2,7 +2,7 @@
 
 Goal: a steady frame rate on the Retroid Pocket Duo and the AYN Thor Max. Steady matters more than high: 40 fps without drops plays better than 50 to 60.
 
-**What we know so far.** The Thor Max is limited by its GPU in heavy scenes: about 49 fps at 3D scale 0.75 with the GPU at full clock, while the CPU needs only 7 ms per frame ([figures](perf/2026-12-29-pr352-thor.md)). In the camp and the Blood Moor it holds 60 fps with 12 ms of GPU time, so 60 is the setting for the Thor. So GPU time and resolution decide in the heavy scenes, and probably on the Duo's smaller Adreno 722 too. The Duo hasn't been measured yet.
+**What we know so far.** The Thor Max is limited by its GPU in heavy scenes: about 49 fps at 3D scale 0.75 with the GPU at full clock, while the CPU needs only 7 ms per frame ([figures](perf/2026-12-29-pr352-thor.md)). In the camp and the Blood Moor it holds 60 fps with 12 ms of GPU time, so 60 is the setting for the Thor. So GPU time and resolution decide in the heavy scenes. On the Duo's smaller Adreno 722 they decide in the camp already: about 50 fps at 0.75, 16.9 ms of GPU time, 84% of the frame ([figures](perf/2026-12-31-duo.md)). A fight hasn't been measured there.
 
 ## Rules for every step
 

@@ -17,7 +17,7 @@
 ## Design
 
 - **Customize screen:** SYSTEM or CUSTOM, and with CUSTOM a ZIP file picked in Android's own file picker. It is checked (size, file count, names, `meta.json`) and unpacked to app storage, because Android refuses to load a driver from shared storage.
-- **Custom tab:** a row "Graphics Driver" opens a list of the ZIP files in `Diablo 2 Mobile/Drivers`. It takes effect at the next start. The page comes from the pack and can't list files itself. **This row forces a new pack.**
+- **Custom tab:** a row "Graphics Driver" with SYSTEM and CUSTOM, because the page comes from the pack and can't list files itself. The choice among several drivers is on the Customize screen. The row is in the pack already (key `driver`, 0 or 1) and hidden: take `F_LATER` away in `dm_custom.c` to show it, no new pack is needed. It takes effect at the next start. A hidden row isn't saved either.
 - **A bad driver can't lock the player out.** Loading fails: the system driver starts at once. The game crashes: a note written before loading is still there at the next start, so the system driver is used and the start screen says so. The note goes away after 300 frames of the 3D scene. One such start is enough: Rakanishu waits for two, and doesn't count a start that the player ended, so a frozen picture never blocks the driver there. Ours counts every start that ends before 300 frames, except when Android closed the app for memory. Loading also counts as failed when `vkCreateDevice` fails.
 - **Separate caches per driver** for finished pipelines and for the lists of pipelines that crashed a driver (`gfx-pipe-skip`, `-suspect`, `-inflight`). Rakanishu shares them, so effects that crash one driver stay hidden on the other. The warm-up list is shared.
 
@@ -103,7 +103,7 @@ Not tried: other acts, long play with Turnip, Turnip on the Duo, anything on the
 2. Caches per driver.
 3. The forwarders alone, with the system driver, and measure them with `perf-bench`. **Stop here if they cost frame time on either device.**
 4. ~~Take the rest of the loader, the ZIP checks and the guard, with the changes above. The licence texts go to `res/raw`.~~ Built.
-5. ~~Rows on the Customize screen~~, built. Then the Custom tab row with the next pack. It would only repeat what Customize does, and it takes effect at the next start anyway, so it can wait.
+5. ~~Rows on the Customize screen~~, built. Then the Custom tab row, if at all: it would only repeat what Customize does, and it takes effect at the next start anyway.
 
 Not used from Rakanishu 1.1.0: `DriverLibrary.java`, `DriverStore.java` and `DriverPage.java`. Our page uses `Drivers.java`.
 
