@@ -108,7 +108,7 @@ After each merge: `git fetch origin`, then start the next branch from `origin/ma
 
 4. **Pictures.** If a screen in them has changed, take new ones and replace the files in the release `assets`. Test characters only.
 5. **Say that you looked:** put the new version into the first line of the page. The page stays at about 800 words.
-6. `scripts/check.sh --strict --apk`, then the [handoff](#3-each-time) as always. **The app goes with it, unsigned:** `dm/android/python/make_bundle.sh app <folder>`, then `dm/android/tools/shell_apk.sh unsigned -PdmBuilder=<folder>/parts`. Put it into the handoff folder as `D2RMobile-android-unsigned.apk`, with `scripts/sign_release.sh`, `apksigner.jar` from the Android build tools, the release notes and the pictures. On the other computer **the owner** signs it, and installs that very file on a device before it is published:
+6. `scripts/check.sh --strict --apk`, then the [handoff](#3-each-time) as always. **The app goes with it, unsigned:** `dm/android/python/make_bundle.sh app <folder>`, then `dm/android/tools/shell_apk.sh unsigned -PdmBuilder=<folder>/parts`. Put it into the handoff folder as `D2RMobile-android-unsigned.apk`, with `scripts/sign_release.sh`, `apksigner.jar` from the Android build tools, the release notes and the pictures. `RELEASE-WITH-QWEN.md` in that folder has the remaining steps for the owner and a small local model, one prompt per step; change the version number in it. On the other computer **the owner** signs it, and installs that very file on a device before it is published:
    ```bash
    handoff/sign_release.sh handoff/D2RMobile-android-unsigned.apk handoff/apksigner.jar
    ```

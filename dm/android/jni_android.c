@@ -14,6 +14,8 @@
 //   <internal dir>/save, temp        saves and temporary files
 #include "../host/dm.h"
 #include "../host/dm_input.h"
+#include "../host/dm_idle.h"
+#include "../host/dm_front.h"
 #include "../host/front.h"
 #include "../host/hle.h"
 #include <android/log.h>
@@ -49,8 +51,6 @@ static FILE *g_logf;
 
 #ifdef DM_ANDROID_DEBUG_ENV
 #include "debug_env.h"
-#include "../host/dm_idle.h"
-#include "../host/dm_front.h"
 /* 专用调试文件只供性能A/B，不读取游戏通用env，也不开放同步等危险键。
  * This dedicated performance A/B file is separate from the game's general env and never exposes synchronization keys. */
 static void debug_environment(void) {

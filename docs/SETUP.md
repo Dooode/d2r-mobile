@@ -29,8 +29,8 @@ Computers often hide `.build.config`, because its name starts with a dot. Make s
 
 1. On the handheld, create the folder `Download/Diablo 2 Mobile`, on internal storage or on the SD card. Copy `ExeFS` and `RomFS` into it.
 2. Download the APK from the [releases page](../../../releases/latest) and open it. Android may ask you to allow installing unknown apps.
-3. Open the app and choose **Allow Access**. The app reads the game files from your storage.
-4. The app finds the folder and says **Game files can be built**. If your folder is somewhere else, use **Choose Folder**.
+3. Open the app. Choose **Get Game Files**, and **Choose Folder** under **Nintendo Switch Files**. The app asks for access to your storage first: choose **Continue**, allow it on Android's page, and go back to the app.
+4. The app finds the folder in `Download` by itself and checks it. If your folder is somewhere else, show it in the window that opens.
 5. Connect the charger and choose **Build Game Files**. It takes several minutes. The app pauses by itself when the device gets hot, and continues where it was after a stop.
 6. When it says **Game Files Ready**, press Play.
 
