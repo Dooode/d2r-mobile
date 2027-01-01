@@ -9,7 +9,8 @@ Open the files in a browser. The bar on top switches between situations. Nothing
 | [loading-v1.html](loading-v1.html), waits for the owner | loading screen: first start, every start, errors, one screen and two | [second-screen-round-2.md](../plans/second-screen-round-2.md) |
 | [companion-v3.html](companion-v3.html), **Lights out chosen 2026-12-31** | second screen: map motion, sharp pictures, two dark looks outside a game | [second-screen-round-2.md](../plans/second-screen-round-2.md) |
 | [companion-v4.html](companion-v4.html), **sharp pictures with larger numbers chosen, skills declined, 2026-12-31** | second screen: item sizes compared, three ideas for skill cells. The app moves each item further left of its number than the draft | [second-screen-round-2.md](../plans/second-screen-round-2.md#item-size-and-numbers) |
-| [update-v1.html](update-v1.html), **approved 2027-01-01** | updating from inside the app: all eight screens in every situation, one screen and two, five languages. Can be clicked through from the new version to the finished update | [in-app-update.md](../plans/in-app-update.md#the-screens) |
+| [update-v2.html](update-v2.html), **approved 2027-01-01** | updating from inside the app: all eight screens in every situation, one screen and two, five languages. Can be clicked through from the new version to the finished update | [in-app-update.md](../plans/in-app-update.md#the-screens) |
+| [update-v1.html](update-v1.html) | the same, but it counts on the notification when the restart isn't allowed | replaced by update-v2 |
 | [setup-v1.html](setup-v1.html) | first idea: one setup page | replaced by launcher-v2 |
 | [companion-v1.html](companion-v1.html) | first idea: empty space without ammunition | replaced by companion-v2 |
 
@@ -20,7 +21,7 @@ Open the files in a browser. The bar on top switches between situations. Nothing
 - On two screens all controls are on the bottom one. Everything works by controller: arrows, Enter for A, Escape for B, P for +, or a real controller.
 - The ammunition slot stays at zero. Without a ranged weapon the potions and the portal are 20% larger.
 
-A link can open a state: `launcher-v2.html#dev=thor&at=missing`, `#page=build&p=0.55&fast=1` (`fast` stops all motion), `companion-v2.html#hero=none`, `loading-v1.html#dev=thor&at=copy&look=drawn&p=0.4&play=1`, `companion-v3.html#at=menu&idle=lights` (`idle` is `ember`, `lights` or `old`; `t=0.5&hold=1` stops the map half way), `companion-v4.html#view=screen&cap=2.5&num=72&skills=no` (`skills` is `no`, `six`, `both` or `buff`), `update-v1.html#dev=thor&lang=es&at=news&v=again&pad=1` (`pad=1` shows what a controller has selected, `re=0` is without the second switch).
+A link can open a state: `launcher-v2.html#dev=thor&at=missing`, `#page=build&p=0.55&fast=1` (`fast` stops all motion), `companion-v2.html#hero=none`, `loading-v1.html#dev=thor&at=copy&look=drawn&p=0.4&play=1`, `companion-v3.html#at=menu&idle=lights` (`idle` is `ember`, `lights` or `old`; `t=0.5&hold=1` stops the map half way), `companion-v4.html#view=screen&cap=2.5&num=72&skills=no` (`skills` is `no`, `six`, `both` or `buff`), `update-v2.html#dev=thor&lang=es&at=news&v=again&pad=1` (`pad=1` shows what a controller has selected, `re=0` is without the second switch).
 
 ## The game's art
 

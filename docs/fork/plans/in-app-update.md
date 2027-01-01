@@ -19,7 +19,7 @@ A test app of 12 KB that replaces itself with a newer version, in emulators with
 
 - **Two updates within about 30 seconds:** Android asks for the second one. Nobody will see that, except in tests.
 - **Without the second permission the notification works:** it comes up by itself after the update, and a tap on it opens the app. Android asks once whether the app may show notifications.
-- **On the Odin the notification did not come up,** because Do Not Disturb is on there. Android had it (importance high), but the player sees only the home screen, and a launcher in full screen hides the status bar too. So without the second permission the text before the update must not count on the notification: **"The app closes now. Open it again afterwards."** The notification is an extra.
+- **On the Odin the notification did not come up,** because Do Not Disturb is on there. Android had it (importance high), but the player sees only the home screen, and a launcher in full screen hides the status bar too. So without the second permission the app says **"The app closes now. Open it again afterwards."** The notification is an extra. Decided by the owner the same day.
 - **On the Odin the restart came 0.2 seconds after the installation,** twice out of two.
 - **Android's pages on the Odin** have the same two names and the same build as plain Android. Its list for the second permission is long and sorted by name.
 - **Not tried:** the Duo's and the Thor's own Android, an app of 44 MB, a tap on the notification on the Odin. Nothing is known yet about Google Play Protect.
@@ -39,7 +39,7 @@ A test app of 12 KB that replaces itself with a newer version, in emulators with
 
 ## The screens
 
-Drawn in [update-v1.html](../drafts/update-v1.html), **approved by the owner 2027-01-01.** In the look of the launch screens, for one screen and two, touch and controller, in all five languages. Every row answers a question that was open.
+Drawn in [update-v2.html](../drafts/update-v2.html), **approved by the owner 2027-01-01.** Version 2 differs from version 1 only in what it says to players who don't allow the restart. In the look of the launch screens, for one screen and two, touch and controller, in all five languages. Every row answers a question that was open.
 
 | # | Screen | Decided |
 |---|---|---|
@@ -59,7 +59,7 @@ Drawn in [update-v1.html](../drafts/update-v1.html), **approved by the owner 202
 - **For the second switch Android shows a list of all apps,** and the player has to find the game in it. An app can't change that since Android 11 ([Google](https://developer.android.com/about/versions/11/privacy/permissions#system-alert-window-changes)).
 - **The names of Android's switches** in the five languages are still to be compared with the devices.
 
-Checked on a computer: 705 combinations of screen, situation, device and language, with nothing cut off or overlapping; the way through an update by controller only and by touch.
+Checked on a computer: 720 combinations of screen, situation, device and language, with nothing cut off or overlapping; the way through an update by controller only and by touch.
 
 **Never during play.** No window, no sound, no download while a character is in a world.
 
