@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>In-app update draft, version 1</title>
+<!--
+  Design draft only, no game files inside. Plan: ../plans/in-app-update.md. How to use the drafts: README.md here.
+  Sizes, colors, stone, frames and buttons are those of the app (LaunchLook.java, LaunchPages.java), in stage units of a screen 1080 high.
+  The example texts of version 1.1 are made up. Everything can be clicked through, from the new version to the finished update.
+-->
+<style>
+  /* The app's own font, from this repository or from a folder "art" beside this file */
+  @font-face { font-family: Launch; font-weight: 400; src: url("../../../dm/android/app/src/main/res/font/alegreya_sans_medium.ttf"), url("art/alegreya_sans_medium.ttf"); }
+  @font-face { font-family: Launch; font-weight: 700; src: url("../../../dm/android/app/src/main/res/font/alegreya_sans_bold.ttf"), url("art/alegreya_sans_bold.ttf"); }
+  :root { --label: #fff6e3; --title: #c7b377; --note: #ada894; --warn: #ffa800; --focus: #ffe8a0; --good: #96c46e; --off: #86837b; --ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: #17181b; color: #e8e8ea; font-family: var(--ui); }
+  body { display: flex; flex-direction: column; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+
+  /* Draft toolbar, not part of the design */
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; padding: 9px 16px; font-size: 14px; background: #222429; border-bottom: 1px solid #34373e; }
+  .bar fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0; border: 0; }
+  .bar legend { float: left; margin-right: 6px; color: #b4b7be; }
+  .bar button { padding: 5px 10px; border: 1px solid #4a4e57; border-radius: 6px; }
+  .bar button[aria-pressed="true"] { background: #e8e8ea; color: #17181b; border-color: #e8e8ea; }
+  .bar button:disabled { opacity: .4; cursor: default; }
+  .bar button:focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+  .bar .wide { flex-basis: 100%; }
+  .bar p { margin: 0; color: #d3d5da; flex-basis: 100%; line-height: 20px; min-height: 40px; } .bar p b { color: #fff; }
+
+  .fit { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+  .device { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .screen { position: absolute; overflow: hidden; background: #000; color: var(--label); font-family: Launch, "Noto Sans CJK SC", "PingFang SC", "Apple SD Gothic Neo", sans-serif; font-feature-settings: "lnum"; }
+  .cap { position: absolute; font: 26px/34px var(--ui); color: #8d9098; white-space: nowrap; }
+
+  /* The stone of the app: plate for pages, wall behind the title */
+  .plate, .wall { position: absolute; inset: 0; }
+  .plate { background: linear-gradient(rgb(0 0 0 / .55), rgb(0 0 0 / .8)), var(--stone) 0 0 / 600px, #121212; }
+  .wall { background: radial-gradient(900px 620px at 1580px 480px, rgb(91 103 136 / .24), transparent), radial-gradient(1100px 480px at 660px 600px, rgb(96 100 104 / .14), transparent), linear-gradient(rgb(0 0 0 / .6), rgb(0 0 0 / .8)), var(--stone) 0 0 / 64px, var(--stone) 0 0 / 150px, var(--stone) 0 0 / 600px, #121212; }
+  .wall canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .logo { position: absolute; left: 380px; top: 350px; width: 1160px; height: 313px; filter: drop-shadow(0 7px 10px #000) drop-shadow(0 0 34px rgb(196 208 230 / .3)); }
+  .above .logo { left: 496px; top: 224px; width: 928px; height: 250px; }
+
+  .stage { position: absolute; inset: 0; }
+  .stage * { text-shadow: 0 2px 3px #000; }
+  .t { line-height: 1.39; text-align: center; white-space: pre-line; } .t.l { text-align: left; } .t.r { text-align: right; } .b { font-weight: 700; }
+  .one-line { white-space: nowrap; display: flex; align-items: center; justify-content: center; } .one-line.l { justify-content: flex-start; } .one-line.r { justify-content: flex-end; }
+  .frame { background: radial-gradient(farthest-corner, transparent 55%, rgb(0 0 0 / .69)), var(--stone) 0 0 / 460px, #121213; border: 12px solid #3f3c37; box-shadow: 0 0 0 2px #000, inset 0 0 0 3px #000, inset 0 0 0 5px #5d5647; outline: 2px solid #55514a; outline-offset: -2px; }
+  .frame.gold { box-shadow: 0 0 0 2px #000, inset 0 0 0 3px #000, inset 0 0 0 5px #7a6335; }
+  .rule { background: #6f5a35; } .stand { background: linear-gradient(transparent, #b28a45, transparent); }
+
+  .btn { position: relative; display: grid; place-items: center; font-weight: 700; line-height: 1.2; color: var(--label); background: linear-gradient(rgb(255 240 210 / .16), transparent 42%, rgb(0 0 0 / .35)), var(--stone) 0 0 / 420px, #5a554c; border: 7px solid; border-color: #a5803f #7c5b2a #5f451f; box-shadow: 0 0 0 1px #000, inset 0 0 0 2px #000; outline: 0; }
+  .btn::before, .btn::after { content: ""; position: absolute; top: 50%; width: 15px; height: 15px; margin-top: -7.5px; border-radius: 50%; background: radial-gradient(circle at 37% 30%, #4c6d86, #10202c 62%); box-shadow: 0 0 0 3px #6d5025, 0 0 0 4px #000; }
+  .btn::before { left: 8.5px; } .btn::after { right: 8.5px; }
+  .btn span { white-space: nowrap; }
+  .btn:active { filter: brightness(1.2); }
+  .btn:disabled { filter: grayscale(1) brightness(.62); color: #d8d4c8; cursor: default; }
+  .pad .btn:focus { box-shadow: 0 0 0 4px var(--focus), 0 0 24px 11px rgb(255 214 120 / .59), inset 0 0 0 2px #000; }
+  .pad .btn:focus::before, .pad .btn:focus::after { background: radial-gradient(circle at 37% 30%, #d8f4ff, #2a9fe0 62%); }
+
+  .groove { background: #0e0d0d; border: 2px solid #000; box-shadow: inset 0 0 0 3px #5d5647; padding: 5px; } .groove i { display: block; height: 100%; width: calc(var(--p) * 100%); background: linear-gradient(#ffe8a0, #d98a2b, #7a3d10); }
+  .legend { position: absolute; display: flex; gap: 24px; align-items: center; color: var(--note); visibility: hidden; } .pad .legend { visibility: visible; }
+  .legend i { display: inline-grid; place-items: center; width: 38px; height: 38px; margin-right: 8px; border: 2px solid #8b8473; border-radius: 50%; font: 700 22px/1 Roboto, var(--ui); color: var(--label); } .legend span { display: flex; align-items: center; }
+  .tick { display: inline-block; flex: none; width: 15px; height: 27px; margin: 0 18px 6px 8px; border: solid var(--good); border-width: 0 5px 5px 0; transform: rotate(42deg); }
+  .bang { font: 700 38px/44px Roboto, var(--ui); color: var(--warn); }
+  .dot { flex: none; width: 13px; height: 13px; margin: .5em 22px 0 4px; transform: rotate(45deg); background: linear-gradient(135deg, #e3bd6c, #8a6026); box-shadow: 0 0 0 2px #000; }
+  .lines { display: grid; gap: 10px; } .lines > div { display: flex; }
+  .late { animation: late .5s ease-out .7s backwards; } @keyframes late { from { opacity: 0; } }   /* GitHub has answered */
+  .shade { position: absolute; inset: 0; background: rgb(0 0 0 / .74); display: grid; place-items: center; }
+  .dialog { width: 960px; padding: 52px 66px 50px; display: flex; flex-direction: column; align-items: center; } .pair { display: flex; gap: 24px; }
+
+  /* A picture of Android's switch, without words: it has to be right in every language and on every device */
+  .pic { position: relative; overflow: hidden; background: #1d1e23; border-radius: 18px; box-shadow: 0 0 0 2px #000, 0 0 0 4px #3a3a40; } .pic * { position: absolute; text-shadow: none; }
+  .pic i { height: 12px; border-radius: 6px; background: #55565e; } .pic .name { font: 500 24px/30px Roboto, var(--ui); color: #f0f0f4; white-space: nowrap; }
+  .icon { border-radius: 24%; background: radial-gradient(circle at 50% 35%, #3a3d46, #101114); box-shadow: inset 0 0 0 2px #6d7078; } .icon::before { content: ""; position: absolute; inset: 24%; border-radius: 50%; border: 5px solid #fff; background: linear-gradient(#fff, #fff) center / 5px 100% no-repeat, linear-gradient(#fff, #fff) center / 100% 5px no-repeat; }
+  .pic .other { border-radius: 24%; background: #3a3b42; }
+  .switch { width: 74px; height: 42px; border-radius: 21px; background: #a8c7fa; } .switch::before { content: ""; position: absolute; right: 5px; top: 5px; width: 32px; height: 32px; border-radius: 50%; background: #062e6f; }
+  .switch.no { background: #47474d; } .switch.no::before { right: auto; left: 5px; background: #93939b; }
+  .ring { border-radius: 16px; border: 4px solid var(--focus); box-shadow: 0 0 18px rgb(255 214 120 / .5); }
+
+  /* What belongs to Android or to the game, only to show where the player is */
+  .android { position: absolute; inset: 0; background: #1b1c20; color: #ececf1; font-family: Roboto, var(--ui); } .android > * { position: absolute; } .android button { text-align: left; }
+  .android h2 { margin: 0; font-size: 82px; font-weight: 400; left: 60px; top: 300px; line-height: 100px; white-space: nowrap; } .android .app { font-size: 44px; line-height: 54px; } .android small { display: block; font-size: 32px; line-height: 44px; color: #a9aab2; }
+  .home { position: absolute; inset: 0; background: radial-gradient(1200px 800px at 25% 15%, #35506b, transparent), radial-gradient(1200px 900px at 90% 100%, #5b3a55, transparent), #16202b; font-family: Roboto, var(--ui); } .home > * { position: absolute; } .home b { width: 130px; height: 130px; border-radius: 34px; background: rgb(255 255 255 / .16); }
+  .heads { left: 500px; top: 96px; width: 920px; height: 190px; border-radius: 50px; background: #303136; color: #f0f0f4; box-shadow: 0 16px 50px rgb(0 0 0 / .6); text-align: left; } .heads * { position: absolute; }
+  .pad .heads:focus, .pad .android button:focus { outline: 6px solid #a8c7fa; outline-offset: 4px; }
+  .game { position: absolute; inset: 0; background: radial-gradient(420px 260px at 22% 74%, rgb(255 140 40 / .5), transparent), linear-gradient(transparent 62%, #0a0d0a 70%), radial-gradient(900px 260px at 60% 62%, #2b3138, transparent), linear-gradient(#171b22, #313841 60%, #0c0f0c); background-size: cover; }
+  .game .man { position: absolute; left: 900px; top: 300px; width: 120px; height: 520px; border-radius: 60px 60px 20px 20px; background: #0b0c0e; }
+  @media (prefers-reduced-motion: reduce) { .late { animation: none; } }
+  .fast .late { animation: none; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <fieldset><legend>Device</legend><button data-set="dev" data-v="one">One screen</button><button data-set="dev" data-v="thor">Thor</button><button data-set="dev" data-v="duo">Duo</button><button data-set="only" data-v="1" id="only">Lower screen only</button></fieldset>
+  <fieldset><legend>Language</legend><button data-set="lang" data-v="en">English</button><button data-set="lang" data-v="es">Español</button><button data-set="lang" data-v="pt">Português</button><button data-set="lang" data-v="ko">한국어</button><button data-set="lang" data-v="zh">中文</button></fieldset>
+  <fieldset><legend>Input</legend><button data-set="pad" data-v="0">Touch</button><button data-set="pad" data-v="1">Controller</button></fieldset>
+  <fieldset><legend>Reopens by itself</legend><button data-set="re" data-v="1">Allowed</button><button data-set="re" data-v="0">Not allowed</button></fieldset>
+  <fieldset class="wide"><legend>Screen</legend><button data-set="at" data-v="start">1 Start</button><button data-set="at" data-v="news">2 What's New</button><button data-set="at" data-v="allow">3 Allow</button><button data-set="at" data-v="update">4 Updating</button><button data-set="at" data-v="done">5 After It</button><button data-set="at" data-v="problem">6 Problem</button><button data-set="at" data-v="menu">7 Main Menu</button><button data-set="at" data-v="custom">8 Updates</button></fieldset>
+  <fieldset class="wide"><legend>Situation</legend><span id="variants" style="display:contents"></span></fieldset>
+  <p id="tip" role="status"></p>
+</div>
+<div class="fit" id="fit"><div class="device" id="device"><div class="cap" id="cap1">Upper screen</div><div class="screen" id="main"></div><div class="cap" id="cap2">Lower screen</div><div class="screen" id="second"></div></div></div>
+
+<script>
+const $ = id => document.getElementById(id), el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k != null && k !== false)); return e; };
+const OLD = '1.0', NEW = '1.1', MB = 44, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// at = screen, v = situation, re = the second switch is on, inst = the first one is, files = what the new version means for the game files, imp = an important update
+const s = { dev: 'one', only: '0', lang: 'en', pad: '0', at: 'start', v: '', re: '1', inst: '0', files: 'stay', imp: '0', every: '1', p: .52, fast: '0' };
+let back = null, start = '', focusKey = '', timer = 0, moving = false;
+const two = () => s.dev !== 'one', W = () => s.dev === 'thor' ? 1240 : s.dev === 'duo' ? 1440 : 1920;
+
+// ---- Texts in the app's five languages. What the app already says is taken from dm/i18n/android_text.tsv ----
+const LANG = ['en', 'es', 'pt', 'ko', 'zh'];
+const TEXT = {
+  play: ['Play', 'Jugar', 'Jogar', '게임 시작', '开始游戏'], customize: ['Customize', 'Personalizar', 'Personalizar', '설정', '设置'], back: ['Back', 'Atrás', 'Voltar', '뒤로', '返回'], select: ['Select', 'Elegir', 'Selecionar', '선택', '选择'],
+  ready: ['Game files ready', 'Archivos del juego listos', 'Arquivos do jogo prontos', '게임 파일 준비 완료', '游戏文件已就绪'], place: ['Version %1, on this device', 'Versión %1, en este dispositivo', 'Versão %1, neste dispositivo', '버전 %1, 이 기기', '版本 %1，在本机上'],
+  stop: ['Stop', 'Detener', 'Parar', '중지', '停止'], home: ['Back to Start', 'Volver al inicio', 'Voltar ao início', '처음으로', '回到开始'], again: ['Try Again', 'Reintentar', 'Tentar de novo', '다시 시도', '再试一次'], step: ['Step %1 of 3: %2', 'Paso %1 de 3: %2', 'Etapa %1 de 3: %2', '3단계 중 %1단계: %2', '第 %1 步，共 3 步：%2'], build: ['Build Game Files', 'Crear archivos', 'Criar arquivos', '게임 파일 만들기', '生成游戏文件'],
+  // 1 Start
+  here: ['Diablo 2 Mobile %1 is here', 'Ya está aquí Diablo 2 Mobile %1', 'Diablo 2 Mobile %1 chegou', 'Diablo 2 Mobile %1 출시', 'Diablo 2 Mobile %1 已发布'],
+  important: ['Important update: %1', 'Actualización importante: %1', 'Atualização importante: %1', '중요 업데이트: %1', '重要更新：%1'], importantNote: ['It fixes characters that could get lost.', 'Corrige un fallo que podía borrar personajes.', 'Corrige um erro que podia apagar personagens.', '캐릭터가 사라질 수 있던 문제를 고칩니다.', '修复角色可能丢失的问题。'],
+  new: ['What’s New', 'Novedades', 'Novidades', '새로운 점', '新内容'],
+  // 2 What is new. The first line is also on the start screen
+  newIn: ['What’s New in %1', 'Novedades de la %1', 'Novidades da %1', '%1의 새로운 점', '%1 的新内容'],
+  lineA: ['Smoother fights with many monsters', 'Combates más fluidos con muchos monstruos', 'Combates mais fluidos com muitos monstros', '몬스터가 많을 때 전투가 더 부드럽습니다', '怪物很多时战斗更流畅'],
+  lineB: ['Charms and runes are sharper on the second screen', 'Los amuletos y las runas se ven más nítidos en la segunda pantalla', 'Amuletos e runas mais nítidos na segunda tela', '두 번째 화면의 부적과 룬이 더 선명합니다', '第二屏上的护身符和符文更清晰'],
+  lineC: ['The map no longer jumps when you go through a portal', 'El mapa ya no salta al cruzar un portal', 'O mapa não pula mais ao atravessar um portal', '포탈을 지날 때 지도가 더 이상 튀지 않습니다', '穿过传送门时地图不再跳动'],
+  lineX: ['Fixed: a character could get lost when the battery ran out', 'Corregido: un personaje podía perderse al agotarse la batería', 'Corrigido: um personagem podia se perder quando a bateria acabava', '수정: 배터리가 떨어지면 캐릭터가 사라질 수 있던 문제', '已修复：电量耗尽时角色可能丢失'],
+  files: ['Game Files', 'Archivos del juego', 'Arquivos do jogo', '게임 파일', '游戏文件'],
+  stay: ['They stay as they are.', 'Se quedan como están.', 'Ficam como estão.', '그대로 유지됩니다.', '保持不变。'],
+  rebuild: ['They have to be built again after the update, about 7 minutes.', 'Hay que crearlos de nuevo después, unos 7 minutos.', 'Precisam ser criados de novo depois, cerca de 7 minutos.', '업데이트 후 다시 만들어야 합니다. 약 7분 걸립니다.', '更新后需要重新生成，大约 7 分钟。'],
+  gone: ['They have to be built again. Your Nintendo Switch files are missing.', 'Hay que crearlos de nuevo. Faltan tus archivos de Nintendo Switch.', 'Precisam ser criados de novo. Faltam seus arquivos do Nintendo Switch.', '다시 만들어야 하지만 Nintendo Switch 파일이 없습니다.', '需要重新生成，但找不到 Nintendo Switch 文件。'],
+  pc: ['They are from a computer. Build new ones there first.', 'Son de un ordenador. Antes crea allí unos nuevos.', 'São de um computador. Antes, crie novos lá.', '컴퓨터에서 만든 파일입니다. 먼저 컴퓨터에서 새로 만드세요.', '它们是在电脑上制作的。请先在电脑上重新制作。'],
+  wait: ['Better update later: without new game files you can’t play.', 'Mejor actualiza más tarde: sin archivos nuevos no puedes jugar.', 'Melhor atualizar depois: sem arquivos novos não dá para jogar.', '나중에 업데이트하세요. 새 게임 파일이 없으면 플레이할 수 없습니다.', '建议以后再更新：没有新的游戏文件就无法游戏。'],
+  chars: ['Characters and Settings', 'Personajes y ajustes', 'Personagens e configurações', '캐릭터와 설정', '角色和设置'], charsNote: ['They stay. A copy of all characters is saved first.', 'Se conservan. Antes se guarda una copia de todos los personajes.', 'Continuam aqui. Antes, uma cópia de todos os personagens é salva.', '그대로 유지됩니다. 먼저 모든 캐릭터의 사본을 저장합니다.', '都会保留。更新前会先保存所有角色的副本。'],
+  load: ['Download', 'Descarga', 'Download', '다운로드', '下载'], loadNote: ['%1 MB. %2 GB are free.', '%1 MB. Hay %2 GB libres.', '%1 MB. Há %2 GB livres.', '%1 MB. 여유 공간 %2 GB.', '%1 MB。可用空间 %2 GB。'],
+  update: ['Update', 'Actualizar', 'Atualizar', '업데이트', '更新'], later: ['Later', 'Más tarde', 'Mais tarde', '나중에', '以后再说'], skip: ['Skip This Version', 'Omitir esta versión', 'Pular esta versão', '이 버전 건너뛰기', '跳过这个版本'],
+  // 3 The two switches. The name of the second one has to be the one that Android uses
+  first: ['Before the First Update', 'Antes de la primera actualización', 'Antes da primeira atualização', '첫 업데이트 전에', '第一次更新之前'],
+  a1: ['1. Install', '1. Instalar', '1. Instalar', '1. 설치', '1. 安装'], a1Head: ['Let the app install updates', 'Instalar actualizaciones', 'Instalar atualizações', '앱이 업데이트를 설치하게 하기', '让 App 安装更新'], a1Note: ['Android asks once whether this app may install its updates.', 'Android pregunta una vez si esta app puede instalar sus actualizaciones.', 'O Android pergunta uma vez se este app pode instalar suas atualizações.', '이 앱이 업데이트를 설치해도 되는지 Android가 한 번 묻습니다.', 'Android 会询问一次，是否允许这个 App 安装更新。'], a1Need: ['Needed', 'Necesario', 'Necessário', '필수', '必需'],
+  a2: ['2. Reopen', '2. Reabrir', '2. Reabrir', '2. 다시 열기', '2. 重新打开'], a2Head: ['Let the app reopen itself', 'Reabrir la app sola', 'Reabrir o app sozinho', '앱이 스스로 다시 열리게 하기', '让 App 自动重新打开'], a2Note: ['Android calls this “Display over other apps”. Choose Diablo 2 Mobile in the list.', 'Android lo llama “Mostrar sobre otras aplicaciones”. Elige Diablo 2 Mobile en la lista.', 'O Android chama isso de “Sobrepor a outros apps”. Escolha Diablo 2 Mobile na lista.', 'Android에서는 “다른 앱 위에 표시”라고 합니다. 목록에서 Diablo 2 Mobile을 선택하세요.', 'Android 把它叫做“显示在其他应用的上层”。请在列表里选择 Diablo 2 Mobile。'], a2Need: ['Optional. Without it, tap a notification.', 'Opcional. Sin esto, toca una notificación.', 'Opcional. Sem isso, toque em uma notificação.', '선택 사항. 허용하지 않으면 알림을 누르세요.', '可选。不允许的话，点一下通知即可。'],
+  allow: ['Allow', 'Permitir', 'Permitir', '허용', '允许'], allowed: ['Allowed', 'Permitido', 'Permitido', '허용됨', '已允许'],
+  // 4 Updating
+  updating: ['Updating to %1', 'Actualizando a la %1', 'Atualizando para a %1', '%1 업데이트 중', '正在更新到 %1'], s1: ['Copy of the Characters', 'Copia de los personajes', 'Cópia dos personagens', '캐릭터 사본', '角色副本'], s3: ['Check and Install', 'Comprobar e instalar', 'Verificar e instalar', '확인 및 설치', '检查并安装'], of: ['%1 of %2 MB', '%1 de %2 MB', '%1 de %2 MB', '%2 MB 중 %1 MB', '%1 / %2 MB'],
+  loading: ['You can stop at any time. Your version stays until the new one is installed.', 'Puedes detenerlo cuando quieras. Tu versión sigue ahí hasta instalar la nueva.', 'Você pode parar quando quiser. Sua versão fica até a nova ser instalada.', '언제든지 중지할 수 있습니다. 새 버전이 설치될 때까지 현재 버전이 유지됩니다.', '随时可以停止。新版本装好之前，现在的版本一直保留。'],
+  closes: ['The app closes now and reopens by itself.', 'La app se cierra ahora y se vuelve a abrir sola.', 'O app fecha agora e abre de novo sozinho.', '앱이 닫혔다가 저절로 다시 열립니다.', 'App 现在会关闭，然后自动重新打开。'], closesTap: ['The app closes now. Tap the notification to come back.', 'La app se cierra ahora. Toca la notificación para volver.', 'O app fecha agora. Toque na notificação para voltar.', '앱이 닫힙니다. 알림을 눌러 다시 여세요.', 'App 现在会关闭。点一下通知就能回来。'],
+  stopAsk: ['Stop Updating?', '¿Detener la actualización?', 'Parar a atualização?', '업데이트를 중지할까요?', '停止更新？'], stopNote: ['What is loaded is kept. You can continue later.', 'Lo descargado se conserva. Puedes continuar más tarde.', 'O que foi baixado fica guardado. Você pode continuar depois.', '받은 부분은 보관됩니다. 나중에 계속할 수 있습니다.', '已下载的部分会保留，以后可以继续。'], keep: ['Keep Updating', 'Seguir actualizando', 'Continuar atualizando', '계속 업데이트', '继续更新'],
+  // 5 After it
+  finished: ['Update finished', 'Actualización terminada', 'Atualização concluída', '업데이트 완료', '更新完成'], tap: ['Tap to play', 'Toca para jugar', 'Toque para jogar', '눌러서 플레이', '点按即可开始游戏'],
+  done: ['Updated to %1', 'Actualizado a la %1', 'Atualizado para a %1', '%1 업데이트 완료', '已更新到 %1'], doneNote: ['Characters and settings are unchanged.', 'Los personajes y ajustes siguen igual.', 'Personagens e configurações continuam iguais.', '캐릭터와 설정은 그대로입니다.', '角色和设置没有变化。'],
+  rebuildHead: ['Build the game files again', 'Crea de nuevo los archivos', 'Crie os arquivos de novo', '게임 파일을 다시 만드세요', '请重新生成游戏文件'], rebuildNote: ['Updated to %1. Building takes about 7 minutes. Connect the charger first.', 'Actualizado a la %1. Tarda unos 7 minutos. Conecta antes el cargador.', 'Atualizado para a %1. Leva cerca de 7 minutos. Conecte o carregador antes.', '%1 업데이트 완료. 만드는 데 약 7분 걸립니다. 먼저 충전기를 연결하세요.', '已更新到 %1。生成大约需要 7 分钟。请先接上充电器。'],
+  // 6 Problems
+  failed: ['Update Stopped', 'La actualización se detuvo', 'A atualização parou', '업데이트가 중단되었습니다', '更新没有完成'], still: ['Version %1 still works. You can play as before.', 'La versión %1 sigue funcionando. Puedes jugar como antes.', 'A versão %1 continua funcionando. Você pode jogar como antes.', '%1 버전은 그대로 작동합니다. 이전처럼 플레이할 수 있습니다.', '%1 版仍然可用，可以照常游戏。'],
+  net: ['The connection was lost. What is loaded is kept.', 'Se perdió la conexión. Lo descargado se conserva.', 'A conexão caiu. O que foi baixado fica guardado.', '연결이 끊겼습니다. 받은 부분은 보관됩니다.', '连接断开了。已下载的部分会保留。'], space: ['Not enough space. The update needs %1 MB, and %2 MB are free.', 'No hay espacio. La actualización necesita %1 MB y hay %2 MB libres.', 'Falta espaço. A atualização precisa de %1 MB e há %2 MB livres.', '공간이 부족합니다. %1 MB가 필요하지만 %2 MB만 남았습니다.', '空间不足。更新需要 %1 MB，现在可用 %2 MB。'],
+  android: ['Android didn’t install the update.', 'Android no instaló la actualización.', 'O Android não instalou a atualização.', 'Android가 업데이트를 설치하지 않았습니다.', 'Android 没有安装这个更新。'], file: ['The loaded file isn’t right, so it was deleted.', 'El archivo descargado no es correcto y se eliminó.', 'O arquivo baixado não está correto e foi apagado.', '받은 파일이 올바르지 않아 삭제했습니다.', '下载的文件不正确，已删除。'],
+  // 8 Updates
+  updates: ['Updates', 'Actualizaciones', 'Atualizações', '업데이트', '更新'], newest: ['This is the newest version. Checked today at %1.', 'Es la versión más reciente. Comprobado hoy a las %1.', 'Esta é a versão mais recente. Verificado hoje às %1.', '최신 버전입니다. 오늘 %1에 확인했습니다.', '已是最新版本。今天 %1 检查过。'], there: ['Version %1 is here.', 'Ya está la versión %1.', 'A versão %1 chegou.', '%1 버전이 나왔습니다.', '%1 版已发布。'], skipped: ['Version %1 is here. You skipped it.', 'Ya está la versión %1. La omitiste.', 'A versão %1 chegou. Você a pulou.', '%1 버전이 나왔습니다. 건너뛴 버전입니다.', '%1 版已发布，你跳过了它。'],
+  offline: ['GitHub didn’t answer. Is there a connection?', 'GitHub no respondió. ¿Hay conexión?', 'O GitHub não respondeu. Há conexão?', 'GitHub가 응답하지 않습니다. 연결되어 있나요?', 'GitHub 没有响应。有网络连接吗？'], checking: ['Checking…', 'Comprobando…', 'Verificando…', '확인 중…', '正在检查…'], now: ['Check Now', 'Comprobar', 'Verificar', '지금 확인', '立即检查'],
+  every: ['Check at Every Start', 'Comprobar en cada inicio', 'Verificar a cada início', '시작할 때마다 확인', '每次启动时检查'], everyOn: ['On. Only asks GitHub for the newest version.', 'Activado. Solo pregunta a GitHub por la última versión.', 'Ligado. Só pergunta ao GitHub qual é a versão mais recente.', '켜짐. GitHub에 최신 버전만 묻습니다.', '已开启。只向 GitHub 询问最新版本。'], everyOff: ['Off. The app never goes online by itself.', 'Desactivado. La app nunca se conecta por su cuenta.', 'Desligado. O app nunca se conecta sozinho.', '꺼짐. 앱이 스스로 인터넷에 연결하지 않습니다.', '已关闭。App 不会自己联网。'], off: ['Turn Off', 'Desactivar', 'Desligar', '끄기', '关闭'], on: ['Turn On', 'Activar', 'Ligar', '켜기', '开启'],
+  comes: ['Reopen after an Update', 'Reabrir tras actualizar', 'Reabrir após atualizar', '업데이트 후 다시 열기', '更新后自动打开'], comesOn: ['Allowed. The app reopens by itself.', 'Permitido. La app se abre sola.', 'Permitido. O app abre sozinho.', '허용됨. 앱이 저절로 다시 열립니다.', '已允许。App 会自动重新打开。'], comesOff: ['Not allowed. After an update, tap the notification.', 'No permitido. Tras actualizar, toca la notificación.', 'Não permitido. Após atualizar, toque na notificação.', '허용되지 않음. 업데이트 후 알림을 누르세요.', '未允许。更新后请点一下通知。'],
+  // Customize as it is today
+  graphics: ['Graphics', 'Gráficos', 'Gráficos', '그래픽', '图形'], driver: ['Graphics Driver', 'Controlador gráfico', 'Driver gráfico', '그래픽 드라이버', '图形驱动'], own: ['This Device’s Own Driver', 'El controlador de este dispositivo', 'O driver deste dispositivo', '이 기기의 기본 드라이버', '本机自带的驱动'], change: ['Change', 'Cambiar', 'Alterar', '변경', '更改'],
+  saves: ['Saves', 'Partidas', 'Jogos salvos', '저장 파일', '存档'], exp: ['Export Saves', 'Exportar partidas', 'Exportar jogos salvos', '저장 파일 내보내기', '导出存档'], expNote: ['Puts all characters and the shared stash into one ZIP file.', 'Guarda todos los personajes y el alijo compartido en un archivo ZIP.', 'Coloca todos os personagens e o baú compartilhado em um arquivo ZIP.', '모든 캐릭터와 공유 보관함을 ZIP 파일 하나에 담습니다.', '把所有角色和共享仓库放进一个 ZIP 文件。'], expGo: ['Export', 'Exportar', 'Exportar', '내보내기', '导出'],
+  imp: ['Import Saves', 'Importar partidas', 'Importar jogos salvos', '저장 파일 가져오기', '导入存档'], impNote: ['Reads the saves you put into the folder “Saves import”.', 'Lee las partidas que pongas en la carpeta “Saves import”.', 'Lê os jogos salvos que você colocar na pasta “Saves import”.', '“Saves import” 폴더에 넣은 저장 파일을 읽습니다.', '读取你放进“Saves import”文件夹的存档。'], impGo: ['Import', 'Importar', 'Importar', '가져오기', '导入'], details: ['Show Details', 'Ver detalles', 'Ver detalhes', '자세히 보기', '查看详情'],
+};
+const t = (key, ...a) => TEXT[key][LANG.indexOf(s.lang)].replace(/%(\d)/g, (_, i) => a[i - 1]), num = n => n.toLocaleString(s.lang);
+
+// ---- The draft's own explanations: what had to be decided, and the proposal ----
+const SCREENS = {
+  start: { tip: '<b>How loud?</b> Play stays first and keeps the focus. The line comes when GitHub has answered, nothing moves because of it, and nothing waits for it. An important update is orange and can’t be skipped.', v: [['new', 'New version'], ['important', 'Important update'], ['none', 'Nothing new, as today']] },
+  news: { tip: '<b>When does Later ask again?</b> It needs no timer: Later goes back, and the line is there at the next start too. Skip This Version removes it until the version after. Before the update the player knows whether the game files have to be built again. If that isn’t possible, the focus is on Later.', v: [['stay', 'Game files stay'], ['again', 'Have to be built again'], ['gone', 'Switch files are missing'], ['pc', 'Built on a computer'], ['after', 'Read after the update']] },
+  allow: { tip: '<b>Both switches at once?</b> Yes: one page, before the first update only. The second one is optional. Android shows a list of all apps for it, so the picture shows that too. The pictures have no words, so they fit every language and every device.', v: [['none', 'Nothing allowed'], ['first', 'First one allowed'], ['both', 'Both allowed'], ['switch', 'Android: first switch'], ['list', 'Android: list for the second'], ['over', 'Android: second switch']] },
+  update: { tip: '<b>The gate or a plain bar?</b> The plain bar. The gate stays the sign for the game itself. Stop works until Android installs, then the app closes.', v: [['load', 'Loading'], ['ask', 'Stop?'], ['install', 'Installing']] },
+  done: { tip: '<b>A page of its own?</b> No: the start screen again with one line, which is gone at the next start. While Android installs, the home screen is there for a few seconds. Without the second switch a notification brings the player back.', v: [['away', 'App is closed'], ['note', 'Notification'], ['ready', 'Updated'], ['again', 'Build the game files']] },
+  problem: { tip: '<b>Every problem</b> says what happened, that the old version still works, and offers Try Again. No answer from GitHub at the start is no problem: nothing is shown.', v: [['net', 'Connection lost'], ['space', 'No space'], ['android', 'Android refused'], ['file', 'Wrong file']] },
+  menu: { tip: '<b>Is a line in the game’s menu needed?</b> Better not. Every launch begins with the start screen, and this line would change the game files, so that everybody has to build them again. It can come later with another change to them.', v: [['none', 'Without, proposed'], ['line', 'With a line']] },
+  custom: { tip: '<b>Where?</b> Customize is full on all devices, so Updates is a button beside Back and has its own page. Checking at every start is on at first.', v: [['custom', 'Customize'], ['newest', 'Newest version'], ['look', 'Checking'], ['new', 'New version'], ['skipped', 'Skipped'], ['offline', 'No connection']] },
+};
+
+// ---- Building blocks, as in LaunchPages ----
+const size = () => two() ? { note: 30, desc: 27, label: 31, strong: 37, card: 34, button: 31, panel: 1200, row: 96 } : { note: 27, desc: 25, label: 29, strong: 34, card: 29, button: 28, panel: 1240, row: 90 };
+const text = (str, px, color = '--label', cls = '') => { const e = el('div', 't ' + cls, str); e.style.cssText = `font-size:${px * 1.1}px;color:var(${color})`; return e; };
+const line = (str, px, color, cls = '', min = 17) => { const e = text('', px, color, 'one-line ' + cls); e.append(el('span', '', str)); e.dataset.fit = min; return e; };   // gets smaller instead of being cut off
+const put = (to, e, x, y, w, h) => { e.style.position = 'absolute'; Object.assign(e.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h == null ? '' : h + 'px' }); to.append(e); return e; };
+const btn = (key, label, px, act, off = false) => { const b = el('button', 'btn', el('span', '', label)); b.type = 'button'; b.style.fontSize = px * 1.1 + 'px'; b.dataset.k = key; b.dataset.fit = 15; b.disabled = off; b.onclick = () => act(); return b; };
+const title = (st, str, y = 34) => put(st, line(str, 44, '--title', 'b', 24), 60, y, W() - 120, 60).style.letterSpacing = '.03em';
+function foot(st, ...b) { const gap = 26, w = Math.min(!two() && b.length > 2 ? 380 : 462, (W() - 80 - (b.length - 1) * gap) / b.length); let x = (W() - b.length * w - (b.length - 1) * gap) / 2; for (const e of b) { put(st, e, x, 1080 - (two() ? 92 : 40) - 84, w, 84); x += w + gap; } }
+const tick = str => { const e = el('div', '', el('i', 'tick'), str); e.style.cssText = 'display:flex;align-items:center;justify-content:center'; return e; };
+// A row of a panel: name, one line about it, and a sign or a button
+function row(p, y, w, name, note, warn, end) {
+  const z = size(), in1 = el('div', '', line(name, z.label, '--label', 'b l'), line(note, z.desc, warn ? '--warn' : '--note', 'l')), wide = end instanceof HTMLButtonElement; in1.style.cssText = 'display:flex;flex-direction:column;justify-content:center'; put(p, in1, 50, y, w - 100 - (wide ? 330 : 74), z.row);
+  if (wide) put(p, end, w - 50 - 300, y + (z.row - 76) / 2, 300, 76); else if (end) { const e = el('div', '', end === 'bang' ? el('span', 'bang', '!') : el('i', 'tick')); e.style.cssText = 'display:grid;place-items:center'; if (end !== 'bang') e.firstChild.style.margin = '0 0 6px'; put(p, e, w - 94, y + (z.row - 44) / 2, 44, 44); }
+  return y + z.row;
+}
+const panel = gold => el('div', 'frame' + (gold ? ' gold' : ''));
+const place = (st, p, y, h) => { put(st, p, (W() - size().panel) / 2, y, size().panel, h); for (const c of p.children) { c.style.left = parseFloat(c.style.left) - 12 + 'px'; c.style.top = parseFloat(c.style.top) - 12 + 'px'; } };   // CSS counts from inside the metal edge, Android from outside
+
+// ---- The screens ----
+const go = (at, v, more) => { clearInterval(timer); clearTimeout(timer); moving = false; Object.assign(s, { at, v }, more); focusKey = ''; paint(true); };
+const PAGES = {
+  // The start screen of the app. One line more: a new version, or that the update is done
+  start(st) { const imp = s.v === 'important'; s.imp = imp ? '1' : '0'; home(st, s.v === 'none' ? null : { head: imp ? t('important', NEW) : t('here', NEW), note: imp ? t('importantNote') : t('lineA'), warn: imp, go: () => go('news', s.files) }); },
+  done(st) {
+    if (s.v === 'again') return home(st, null, { head: t('rebuildHead'), note: t('rebuildNote', NEW), label: t('build'), go: () => say('Building is the page that the app has today. Play works when it is done.') });
+    home(st, { head: t('done', NEW), note: t('doneNote'), tick: true, go: () => go('news', 'after') });
+  },
+  news(st) {
+    const z = size(), p = panel(), after = s.v === 'after', w = z.panel, lines = el('div', 'lines'); if (!after) s.files = s.v; title(st, t('newIn', NEW));
+    for (const k of [...(s.imp === '1' ? ['lineX'] : []), 'lineA', 'lineB', 'lineC']) lines.append(el('div', '', el('i', 'dot'), text(t(k), z.card, '--label', 'l'))); for (const d of lines.children) d.style.fontSize = z.card * 1.1 + 'px';
+    put(p, lines, 50, 36, w - 100); st.append(p); p.style.cssText = `position:absolute;width:${w}px`; let y = 36 + lines.offsetHeight + 26;
+    if (!after) {
+      put(p, el('div', 'rule'), 50, y, w - 100, 2); y += 12; const f = s.files;
+      y = row(p, y, w, t('files'), t({ stay: 'stay', again: 'rebuild', gone: 'gone', pc: 'pc' }[f]), f !== 'stay', f === 'stay' ? 'tick' : 'bang'); y = row(p, y, w, t('chars'), t('charsNote'), false, 'tick'); y = row(p, y, w, t('load'), t('loadNote', MB, num(8.4)), false, 'tick') + 6;
+    }
+    place(st, p, 112, y + 26); const poor = !after && ['gone', 'pc'].includes(s.files);
+    if (poor) put(st, text(t('wait'), z.note, '--warn', 'b'), (W() - w) / 2, 112 + y + 26 + 20, w);
+    back = () => after ? go('done', 'ready') : go('start', s.imp === '1' ? 'important' : 'new');
+    if (after) foot(st, btn('back', t('back'), 33, back)); else foot(st, btn('update', t('update'), 33, () => s.inst === '1' ? load() : go('allow', 'none')), btn('later', t('later'), 33, back), ...(s.imp === '1' ? [] : [btn('skip', t('skip'), 33, () => go('start', 'none'))]));
+    start = after ? 'back' : poor ? 'later' : 'update';
+  },
+  allow(st) {
+    if (['none', 'first', 'both'].includes(s.v)) { s.inst = s.v === 'none' ? '0' : '1'; s.re = s.v === 'both' ? '1' : '0'; }
+    const z = size(), gap = 40, w = Math.min(760, (W() - 80 - gap) / 2), h = two() ? 760 : 790, x = (W() - 2 * w - gap) / 2, ok = [s.inst === '1', s.re === '1']; title(st, t('first'));
+    let top = 300; const pics = [];
+  for (const i of [0, 1]) {
+      const c = panel(true), a = 'a' + (i + 1), side = w < 700 ? 40 : 74, body = el('div', '', text(t(a + 'Head'), z.card, '--label', 'b'), text(t(a + 'Note'), z.note, '--note')); body.lastChild.style.marginTop = '10px';
+      put(c, line(t(a), 33, '--title', 'b', 20), 28, 16, w - 80, 50); put(c, body, side - 12, 82, w - 2 * side); put(st, c, x + i * (w + gap), 112, w, h);
+      top = Math.max(top, 82 + body.offsetHeight + 24); pics.push(put(c, picture(i, w - 2 * side), side - 12, 0, w - 2 * side, 222));
+      put(c, line(t(a + 'Need'), z.desc, '--note', '', 17), side - 12, h - 24 - 76 - 42 - 50, w - 2 * side, 40);
+      if (ok[i]) put(c, line(tick(t('allowed')), z.strong, '--label', 'b'), side - 12, h - 24 - 76 - 42, w - 2 * side, 76); else put(c, btn('a' + i, t('allow'), z.button, () => go('allow', i ? 'list' : 'switch')), (w - 24 - 462) / 2, h - 24 - 76 - 42, 462, 76);
+    }
+    for (const e of pics) e.style.top = top + 'px';   // both pictures at the same height
+    back = () => go('news', s.files); foot(st, btn('update', t('update'), 33, load, !ok[0]), btn('back', t('back'), 33, back)); start = !ok[0] ? 'a0' : !ok[1] ? 'a1' : 'update';
+  },
+  // The page that builds the game files, with other steps. On one screen the title stands where the gate is there
+  update(st) {
+    const z = size(), ins = s.v === 'install', p = ins ? 1 : s.p, at = ins ? 2 : p < .05 ? 0 : 1, names = ['s1', 'load', 's3'], w = z.panel, x = (W() - w) / 2; let y = two() ? 120 : 640; title(st, t('updating', NEW), two() ? 34 : 560);
+    if (two()) { const f = panel(); names.forEach((n, i) => { put(f, line(t(n), z.label, i === at ? '--focus' : i < at ? '--label' : '--off', 'b l'), 50, 26 + i * z.row, w - 170, z.row); if (i < at) put(f, el('i', 'tick'), w - 86, 26 + i * z.row + (z.row - 34) / 2, 15, 27).style.margin = 0; }); place(st, f, y, 52 + 3 * z.row); y += 52 + 3 * z.row + 50; }
+    meter(st, x, y, w, p, t('step', at + 1, t(names[at])), at === 1 ? t('of', Math.round(MB * Math.min(1, (p - .05) / .87)), MB) : '');
+    put(st, text(t(ins ? s.re === '1' ? 'closes' : 'closesTap' : 'loading'), z.strong), (W() - 1140) / 2, y + 124, 1140);
+    if (!ins) { const ask = () => { s.v = 'ask'; paint(); }; back = ask; foot(st, btn('stop', t('stop'), 33, ask)); start = 'stop'; } else start = '';
+    if (s.v === 'ask') { const keep = () => { s.v = 'load'; paint(); }; back = keep; dialog(st, t('stopAsk'), t('stopNote'), btn('keep', t('keep'), z.button, keep), btn('end', t('stop'), z.button, () => go('start', s.imp === '1' ? 'important' : 'new'))); start = 'keep'; }
+  },
+  problem(st) {
+    const z = size(), p = { net: .41, space: .05, android: 1, file: .92 }[s.v], w = z.panel; let y = two() ? 250 : 640; title(st, t('failed'), two() ? 130 : 560);
+    meter(st, (W() - w) / 2, y, w, p, '', s.v === 'net' ? t('of', 18, MB) : ''); put(st, text(s.v === 'space' ? t('space', 200, 120) : t(s.v), z.strong, '--warn', 'b'), (W() - 1140) / 2, y + 116, 1140); const a = put(st, text(t('still', OLD), z.strong), (W() - 1140) / 2, 0, 1140); a.style.top = y + 116 + a.previousSibling.offsetHeight + 10 + 'px';
+    back = () => go('start', s.imp === '1' ? 'important' : 'new'); foot(st, btn('again', t('again'), 33, () => s.v === 'android' ? go('allow', 'none') : load()), btn('home', t('home'), 33, back)); start = 'again';
+  },
+  custom(st) { s.v === 'custom' ? customize(st) : updates(st); },
+};
+function home(st, news, fix) {
+  const z = size(), can = !fix, px = two() ? 33 : 38, play = btn('play', t('play'), px, () => say('The game starts. While somebody plays, the app neither looks for updates nor loads any.'), !can), custom = btn('custom', t('customize'), px, () => go('custom', 'custom')); start = can ? 'play' : 'fix';
+  if (two()) {
+    put(st, panel(), W() / 2 - 310, 130, 620, 816); const col = el('div'), add = (e, w, h, top) => { Object.assign(e.style, { width: w + 'px', height: h ? h + 'px' : '', marginTop: top + 'px', flex: 'none' }); col.append(e); }; col.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center';
+    add(fix ? text(fix.head, z.strong, '--warn', 'b') : line(tick(t('ready')), z.strong, '--label', 'b'), 500, 0, 0); add(text(fix ? fix.note : t('place', '1.0.35'), z.note, '--note'), 500, 0, 14); if (fix) add(btn('fix', fix.label, z.button, fix.go), 400, 76, 24); add(play, 462, 84, 46); add(custom, 462, 84, 20); put(st, col, W() / 2 - 250, 188, 500, 700);
+    if (news) { const box = el('div', s.enter ? 'late' : ''); put(box, el('div', 'rule'), 0, 0, 500, 2); put(box, line(news.tick ? tick(news.head) : news.head, z.label, news.warn ? '--warn' : '--label', 'b'), 0, 14, 500, 52); put(box, btn('news', t('new'), z.button, news.go), 50, 78, 400, 76); put(st, box, W() / 2 - 250, 742, 500, 160); }
+    return;
+  }
+  const say2 = fix || news;
+  if (say2) {
+    const box = el('div', 'frame gold' + (!fix && s.enter ? ' late' : '')), in1 = el('div', '', line(say2.tick ? tick(say2.head) : say2.head, z.strong, fix || say2.warn ? '--warn' : '--label', 'b l'), text(say2.note, z.note, '--note', 'l')); in1.style.cssText = 'display:flex;flex-direction:column;justify-content:center;gap:4px'; if (say2.tick) in1.firstChild.querySelector('.tick').style.marginLeft = '6px';
+    put(box, in1, 36, 2, 616, 148); put(box, btn(fix ? 'fix' : 'news', fix ? fix.label : t('new'), z.button, say2.go), 1070 - 48 - 320 - 12, 38, 320, 76); put(st, box, 425, 698, 1070, 176);
+  } else { put(st, line(tick(t('ready')), z.strong, '--label', 'b'), 260, 780, 1400, 48); put(st, line(t('place', '1.0.35'), z.note, '--note'), 260, 832, 1400, 42); }
+  put(st, play, 492, 918, 440, 104); put(st, custom, 988, 918, 440, 104); put(st, el('div', 'stand'), 958.5, 916, 3, 108);
+}
+function meter(st, x, y, w, p, left, right) { const g = el('div', 'groove', el('i')); g.style.setProperty('--p', p); put(st, g, x, y, w, 40); put(st, line(Math.floor(p * 100) + '%' + (left ? '   ' + left : ''), size().note, '--label', 'b l'), x, y + 52, w * .7, 44).style.whiteSpace = 'pre'; put(st, line(right, size().note, '--note', 'r'), x + w * .7, y + 52, w * .3, 44); }
+function dialog(st, head, note, ...b) { const d = el('div', 'frame gold dialog', text(head, 36, '--title', 'b'), text(note, size().note), el('div', 'pair', ...b)); d.children[1].style.marginTop = '16px'; d.lastChild.style.marginTop = '32px'; for (const e of b) Object.assign(e.style, { width: '340px', height: '76px' }); const v = el('div', 'shade', d); v.id = 'veil'; st.append(v); }
+// What Android's page looks like: the switch, and for the second one the list before it
+function picture(i, w) {
+  const p = el('div', 'pic'), at = (e, x, y, ww, h) => { e.style.cssText += `;left:${x}px;top:${y}px;${ww ? `width:${ww}px;` : ''}${h ? `height:${h}px` : ''}`; p.append(e); return e; }, name = () => el('span', 'name', 'Diablo 2 Mobile');
+  if (!i) { at(el('div', 'icon'), w / 2 - 30, 20, 60, 60); const n = at(name(), 0, 86, w); n.style.textAlign = 'center'; at(el('i'), 36, 164, w * .44); at(el('div', 'switch'), w - 110, 149); at(el('div', 'ring'), w - 124, 135, 102, 70); }
+  else { at(el('div', 'other'), 36, 24, 48, 48); at(el('i'), 108, 42, w * .3).style.opacity = .6; at(el('div', 'icon'), 36, 92, 48, 48); at(name(), 108, 101); at(el('div', 'ring'), 20, 80, w - 40, 72); at(el('i'), 36, 181, w * .44); at(el('div', 'switch'), w - 110, 166); }
+  return p;
+}
+function customize(st) {
+  const z = size(), w = z.panel, p = panel(), air = two() ? 4 : 14, none = () => say('This part of Customize is as it is today.'); let y = 26; title(st, t('customize'));
+  const section = k => { put(p, line(t(k), 28, '--title', 'b l'), 50, y + 12, w - 100, 42); put(p, el('div', 'rule'), 50, y + 58, w - 100, 2); y += 66; }, r = (a, b, c, k) => { y = row(p, y + air / 2, w, a, b, false, btn(k, c, z.button, none)) + air / 2; };
+  section('graphics'); r(t('driver'), t('own'), t('change'), 'c1'); y += 10; section('saves'); r(t('exp'), t('expNote'), t('expGo'), 'c2'); r(t('imp'), t('impNote'), t('impGo'), 'c3'); y += 10; section('files'); r(t('files'), t('place', '1.0.35'), t('details'), 'c4');
+  place(st, p, 112, y + (two() ? 20 : 30)); back = () => go('start', s.imp === '1' ? 'important' : 'new'); foot(st, btn('updates', t('updates'), 33, () => go('custom', 'newest')), btn('back', t('back'), 33, back)); start = 'c1';
+}
+function updates(st) {
+  const z = size(), w = z.panel, p = panel(), v = s.v; let y = 26; title(st, t('updates')); const look = () => { go('custom', 'look'); timer = setTimeout(() => go('custom', 'new'), 1400); };
+  const [note, label, act] = { newest: [t('newest', '14:05'), t('now'), look], look: [t('checking'), t('now'), null], new: [t('there', NEW), t('new'), () => go('news', s.files)], skipped: [t('skipped', NEW), t('new'), () => go('news', s.files)], offline: [t('offline'), t('again'), look] }[v];
+  const air = 14; y = row(p, y + air / 2, w, 'Diablo 2 Mobile ' + OLD, note, v === 'offline', btn('now', label, z.button, act || (() => {}), !act)) + air;
+  const on = s.every === '1'; y = row(p, y, w, t('every'), t(on ? 'everyOn' : 'everyOff'), false, btn('every', t(on ? 'off' : 'on'), z.button, () => { s.every = on ? '0' : '1'; focusKey = 'every'; paint(); })) + air;
+  const re = s.re === '1'; y = row(p, y, w, t('comes'), t(re ? 'comesOn' : 'comesOff'), false, re ? 'tick' : btn('comes', t('allow'), z.button, () => { s.from = 'updates'; go('allow', 'list'); })) + air / 2;
+  place(st, p, 112, y + 26); back = () => go('custom', 'custom'); foot(st, btn('back', t('back'), 33, back)); start = act ? 'now' : 'every';
+}
+
+// ---- The screen above, or behind: the title, Android or the game ----
+function behind(host) {
+  const list = s.at === 'allow' && ['switch', 'list', 'over'].includes(s.v), away = s.at === 'done' && ['away', 'note'].includes(s.v);
+  if (list) {
+    const a = el('div', 'android'), second = s.v !== 'switch', at = (e, x, y, w, h) => { e.style.cssText += `;left:${x}px;top:${y}px;${w ? `width:${w}px;` : ''}${h ? `height:${h}px` : ''}`; a.append(e); return e; }, arrow = at(el('button', 'app', '←'), 44, 76, 80, 70); a.append(el('h2', '', second ? 'Display over other apps' : 'Install unknown apps')); const quit = () => s.from ? (s.from = '', go('custom', 'newest')) : go('allow', s.inst !== '1' ? 'none' : s.re === '1' ? 'both' : 'first'); arrow.onclick = quit; back = quit;
+    if (s.v === 'list') [['Phone', 'Allowed'], ['Diablo 2 Mobile', 'Not allowed']].forEach(([n, x], i) => { const b = at(el('button', 'app', n, el('small', '', x)), 60, 470 + i * 170, 1800, 130); b.style.paddingLeft = '110px'; const c = el('div', i ? 'icon' : ''); c.style.cssText = 'position:absolute;left:0;top:22px;width:72px;height:72px' + (i ? '' : ';border-radius:16px;background:#dfe7f5'); b.append(c); b.dataset.k = 'app' + i; if (i) b.onclick = () => go('allow', 'over'); });
+    else { const on = second ? s.re === '1' : s.inst === '1', b = at(el('button', 'app', second ? 'Allow display over other apps' : 'Allow from this source', el('div', 'switch' + (on ? '' : ' no'))), 60, 760, 1800, 120); at(el('div', 'icon'), 905, 470, 110, 110); const n = at(el('div', 'app', 'Diablo 2 Mobile'), 0, 600, 1920); n.style.textAlign = 'center'; b.lastChild.style.cssText = 'position:absolute;right:10px;top:36px;transform:scale(1.7);transform-origin:100% 50%'; b.dataset.k = 'switch'; b.onclick = () => { s[second ? 're' : 'inst'] = on ? '0' : '1'; focusKey = 'switch'; paint(); if (!on) timer = setTimeout(quit, 900); }; }
+    start = s.v === 'list' ? 'app1' : 'switch'; host.append(a);
+  } else if (away) {
+    const h = el('div', 'home'); for (let i = 0; i < 12; i++) { const b = el('b'); b.style.cssText = `left:${330 + i % 6 * 226}px;top:${430 + (i / 6 | 0) * 240}px`; h.append(b); } host.append(h);
+    if (s.v === 'note') { const n = el('button', 'heads', el('div', 'icon'), el('div', 'app', t('finished')), el('div', 'app', t('tap'))); n.children[0].style.cssText = 'left:40px;top:58px;width:74px;height:74px'; n.children[1].style.cssText = 'left:148px;top:42px;font-size:42px;line-height:52px;font-weight:500;white-space:nowrap'; n.children[2].style.cssText = 'left:148px;top:98px;font-size:38px;line-height:48px;color:#b9bac2;white-space:nowrap'; n.dataset.k = 'note'; n.onclick = finished; h.append(n); start = 'note'; } else start = '';
+  } else if (s.at === 'menu') {
+    const g = el('div', 'game'), play = btn('gplay', t('play'), 26, () => say('The game’s own button.')); if (art) g.style.backgroundImage = 'url("art/menu.jpg")'; else { g.append(el('div', 'man')); put(g, play, 810, 940, 300, 76); } host.append(g); start = art ? '' : 'gplay';
+    if (s.v === 'line') { put(g, line(t('here', NEW), 27, '--label', 'b l'), 70, 952, 470, 50); put(g, btn('gupdate', t('update'), 24, () => say('This would close the game and open What’s New.')), 550, 946, 230, 62); start = 'gupdate'; }
+  } else {
+    const w = el('div', 'wall' + (two() ? '' : ' above')), c = el('canvas'); c.width = 1920; c.height = 1080; w.append(c); w.insertAdjacentHTML('beforeend', '<svg class="logo" viewBox="0 0 1000 270" aria-label="Diablo 2 Mobile"><path fill="#fff" d="M68.7,30L87.6,30L87.6,148L68.7,148ZM59.3,30L87.6,30L87.6,32.1Q87.6,33.5 87.6,45.3L68.7,45.3Q68.7,33.5 59.3,32.1ZM59.3,145.9Q68.7,144.5 68.7,132.7L87.6,132.7Q87.6,144.5 87.6,145.9L87.6,148L59.3,148ZM72.2,105.5L68.7,105.5Q67.5,92.8 55.7,90.2L55.7,87.8Q67.5,85.2 68.7,72.5L72.2,72.5ZM78.2,30L111.2,30C147.8,30 171.4,53.6 171.4,89C171.4,124.4 147.8,148 111.2,148L78.2,148ZM87.6,131.5L110,131.5C136,131.5 151.9,115 151.9,89C151.9,63 136,46.5 110,46.5L87.6,46.5ZM165.9,72.5L169.5,72.5Q171.8,85.2 184.8,87.8L184.8,90.2Q171.8,92.8 169.5,105.5L165.9,105.5ZM222.1,30L241,30L241,148L222.1,148ZM212.7,30L250.4,30L250.4,32.1Q241,33.5 241,45.3L222.1,45.3Q222.1,33.5 212.7,32.1ZM212.7,145.9Q222.1,144.5 222.1,132.7L241,132.7Q241,144.5 250.4,145.9L250.4,148L212.7,148ZM225.7,105.5L222.1,105.5Q220.9,92.8 209.1,90.2L209.1,87.8Q220.9,85.2 222.1,72.5L225.7,72.5ZM237.4,72.5L241,72.5Q242.2,85.2 254,87.8L254,90.2Q242.2,92.8 241,105.5L237.4,105.5ZM327.1,73.3L304,135L283.3,135L327.1,18.2ZM301,142.8L282.9,136L287.9,122.8L306,129.6ZM305.7,157.2L266.6,142.5L267.4,140.5Q280,143.8 284.2,132.7L302.3,139.5Q298.1,150.6 306.5,155.2ZM296.7,126.8L287.3,126.8Q292.6,113.8 279.6,111.4L279.6,109.1Q293.9,107.3 297.9,96.1L306.8,96.1ZM327.1,18.2L370.9,135L350.3,135L327.1,73.3ZM348.2,129.6L366.3,122.8L371.3,136L353.2,142.8ZM347.8,155.2Q356.1,150.6 352,139.5L370.1,132.7Q374.2,143.8 386.9,140.5L387.6,142.5L348.5,157.2ZM347.5,96.1L356.3,96.1Q360.3,107.3 374.6,109.1L374.6,111.4Q361.6,113.8 367,126.8L357.5,126.8ZM301.2,103.2L353.1,103.2L353.1,117.3L301.2,117.3ZM418,30L436.9,30L436.9,148L418,148ZM408.6,30L436.9,30L436.9,32.1Q436.9,33.5 436.9,45.3L418,45.3Q418,33.5 408.6,32.1ZM408.6,145.9Q418,144.5 418,132.7L436.9,132.7Q436.9,144.5 436.9,145.9L436.9,148L408.6,148ZM421.5,102L418,102Q416.8,89.2 405,86.6L405,84.3Q416.8,81.7 418,68.9L421.5,68.9ZM427.4,30L458.1,30C478.2,30 490,40.6 490,57.1C490,71.3 481.7,80.7 469.9,84.3C487.6,86.6 499.4,98.4 499.4,115C499.4,135 485.2,148 462.8,148L427.4,148ZM436.9,76.6L453.4,76.6C465.2,76.6 471.7,70.1 471.7,59.5C471.7,50.1 466.4,44.8 454.6,44.8L436.9,44.8ZM436.9,133.2L458.1,133.2C472.3,133.2 479.9,125.6 479.9,112.6C479.9,99 472.3,91.4 456.9,91.4L436.9,91.4ZM540.7,30L559.6,30L559.6,148L540.7,148ZM531.3,30L569,30L569,32.1Q559.6,33.5 559.6,45.3L540.7,45.3Q540.7,33.5 531.3,32.1ZM550.1,131.5L599.7,131.5L599.7,148L550.1,148ZM596.2,131.5Q608.6,131.5 609.6,122L612,122L612,157.4L609.6,157.4Q608.6,148 596.2,148ZM540.7,143.3L559.6,143.3L556,148L540.7,162.2ZM544.2,105.5L540.7,105.5Q539.5,92.8 527.7,90.2L527.7,87.8Q539.5,85.2 540.7,72.5L544.2,72.5ZM764.9,89C764.9,122.2 738,149.2 704.7,149.2C671.5,149.2 644.5,122.2 644.5,89C644.5,55.8 671.5,28.8 704.7,28.8C738,28.8 764.9,55.8 764.9,89ZM747.2,89C747.2,65.5 728.2,46.5 704.7,46.5C681.3,46.5 662.2,65.5 662.2,89C662.2,112.5 681.3,131.5 704.7,131.5C728.2,131.5 747.2,112.5 747.2,89ZM698.2,39.4L711.2,39.4L711.2,138.6L698.2,138.6ZM655.2,82.5L754.3,82.5L754.3,95.5L655.2,95.5ZM758.5,71.3L762.1,71.3Q766.1,85.2 779.8,87.8L779.8,90.2Q766.1,92.8 762.1,106.7L758.5,106.7ZM722.4,142.8L722.4,146.3Q708.5,150.4 705.9,164L703.5,164Q701,150.4 687,146.3L687,142.8ZM650.9,106.7L647.4,106.7Q643.4,92.8 629.7,90.2L629.7,87.8Q643.4,85.2 647.4,71.3L650.9,71.3ZM687,35.2L687,31.7Q701,27.6 703.5,14L705.9,14Q708.5,27.6 722.4,31.7L722.4,35.2ZM851,65.4C851,43 866.4,28.8 888.8,28.8C912.4,28.8 928.9,43 928.9,64.2C928.9,80.7 919.5,92.5 906.5,105.5L878.2,135L851,143.3L890,102C901.8,89 909.5,79.6 909.5,65.4C909.5,52.4 901.8,44.8 888.8,44.8C879.4,44.8 872.3,50.1 871.1,58.3C870.6,61.9 872.3,64.2 875.8,64.8C867.6,71.3 859.3,68.9 851,65.4ZM851,132.7L919.5,132.7L919.5,148L866.4,148L851,162.2ZM916,132.7Q928.3,132.7 929.4,120.9L931.8,120.9L931.8,157.4L929.4,157.4Q928.3,148 916,148Z"/><path fill="#9b9b9b" d="M310.7,204L359.5,204L359.5,210.9L310.7,210.9ZM328.2,205.4L328.2,204Q333.6,203.5 334.6,198.5L335.5,198.5Q336.6,203.5 342,204L342,205.4ZM312.1,233.4L310.7,233.4Q310.2,228.5 305.6,227.5L305.6,226.5Q310.2,225.5 310.7,220.6L312.1,220.6ZM358.1,220.6L359.5,220.6Q359.9,225.5 364.5,226.5L364.5,227.5Q359.9,228.5 359.5,233.4L358.1,233.4ZM307,204L318.1,204L318.1,204.8Q318.1,205.4 318.1,210L310.7,210Q310.7,205.4 307,204.8ZM352.1,204L363.1,204L363.1,204.8Q359.5,205.4 359.5,210L352.1,210Q352.1,205.4 352.1,204.8ZM310.7,204L318.1,204L318.1,250L310.7,250ZM307,249.2Q310.7,248.6 310.7,244L318.1,244Q318.1,248.6 321.8,249.2L321.8,250L307,250ZM331.4,204L338.8,204L338.8,250L331.4,250ZM327.7,249.2Q331.4,248.6 331.4,244L338.8,244Q338.8,248.6 342.4,249.2L342.4,250L327.7,250ZM352.1,204L359.5,204L359.5,250L352.1,250ZM348.4,249.2Q352.1,248.6 352.1,244L359.5,244Q359.5,248.6 363.1,249.2L363.1,250L348.4,250ZM443.6,227C443.6,240 433.1,250.5 420.2,250.5C407.2,250.5 396.7,240 396.7,227C396.7,214 407.2,203.5 420.2,203.5C433.1,203.5 443.6,214 443.6,227ZM436.8,227C436.8,217.9 429.3,210.4 420.2,210.4C411,210.4 403.6,217.9 403.6,227C403.6,236.1 411,243.6 420.2,243.6C429.3,243.6 436.8,236.1 436.8,227ZM417.7,207.7L422.7,207.7L422.7,246.3L417.7,246.3ZM400.9,224.5L439.5,224.5L439.5,229.5L400.9,229.5ZM441.2,220.1L442.5,220.1Q444.1,225.5 449.4,226.5L449.4,227.5Q444.1,228.5 442.5,233.9L441.2,233.9ZM427.1,248L427.1,249.4Q421.7,250.9 420.6,256.3L419.7,256.3Q418.7,250.9 413.3,249.4L413.3,248ZM399.2,233.9L397.8,233.9Q396.3,228.5 390.9,227.5L390.9,226.5Q396.3,225.5 397.8,220.1L399.2,220.1ZM413.3,206L413.3,204.6Q418.7,203.1 419.7,197.7L420.6,197.7Q421.7,203.1 427.1,204.6L427.1,206ZM480.9,204L488.3,204L488.3,250L480.9,250ZM477.2,204L488.3,204L488.3,204.8Q488.3,205.4 488.3,210L480.9,210Q480.9,205.4 477.2,204.8ZM477.2,249.2Q480.9,248.6 480.9,244L488.3,244Q488.3,248.6 488.3,249.2L488.3,250L477.2,250ZM482.3,232.1L480.9,232.1Q480.4,227.1 475.9,226.1L475.9,225.2Q480.4,224.1 480.9,219.2L482.3,219.2ZM484.6,204L496.6,204C504.4,204 509,208.1 509,214.6C509,220.1 505.8,223.8 501.1,225.2C508.1,226.1 512.6,230.7 512.6,237.1C512.6,244.9 507.1,250 498.4,250L484.6,250ZM488.3,222.2L494.7,222.2C499.3,222.2 501.8,219.6 501.8,215.5C501.8,211.8 499.8,209.8 495.2,209.8L488.3,209.8ZM488.3,244.2L496.6,244.2C502.1,244.2 505.1,241.3 505.1,236.2C505.1,230.9 502.1,227.9 496.1,227.9L488.3,227.9ZM551.3,204L558.6,204L558.6,250L551.3,250ZM547.6,204L562.3,204L562.3,204.8Q558.6,205.4 558.6,210L551.3,210Q551.3,205.4 547.6,204.8ZM547.6,249.2Q551.3,248.6 551.3,244L558.6,244Q558.6,248.6 562.3,249.2L562.3,250L547.6,250ZM552.7,233.4L551.3,233.4Q550.8,228.5 546.2,227.5L546.2,226.5Q550.8,225.5 551.3,220.6L552.7,220.6ZM557.3,220.6L558.6,220.6Q559.1,225.5 563.7,226.5L563.7,227.5Q559.1,228.5 558.6,233.4L557.3,233.4ZM598.2,204L605.6,204L605.6,250L598.2,250ZM594.5,204L609.2,204L609.2,204.8Q605.6,205.4 605.6,210L598.2,210Q598.2,205.4 594.5,204.8ZM601.9,243.6L621.2,243.6L621.2,250L601.9,250ZM619.8,243.6Q624.7,243.6 625.1,239.9L626,239.9L626,253.7L625.1,253.7Q624.7,250 619.8,250ZM598.2,248.2L605.6,248.2L604.2,250L598.2,255.5ZM599.6,233.4L598.2,233.4Q597.8,228.5 593.1,227.5L593.1,226.5Q597.8,225.5 598.2,220.6L599.6,220.6ZM662.6,204L670,204L670,250L662.6,250ZM666.3,204L684.7,204L684.7,210.4L666.3,210.4ZM666.3,222.9L684.7,222.9L684.7,229.3L666.3,229.3ZM666.3,243.6L684.7,243.6L684.7,250L666.3,250ZM683.3,204Q688.1,204 688.6,200.3L689.5,200.3L689.5,214.1L688.6,214.1Q688.1,210.4 683.3,210.4ZM683.3,222.9Q688.1,222.9 688.6,219.6L689.5,219.6L689.5,232.5L688.6,232.5Q688.1,229.3 683.3,229.3ZM683.3,243.6Q688.1,243.6 688.6,239.9L689.5,239.9L689.5,253.7L688.6,253.7Q688.1,250 683.3,250ZM662.6,248.2L670,248.2L668.6,250L662.6,255.5ZM664,232.5L662.6,232.5Q662.1,227.6 657.5,226.5L657.5,225.6Q662.1,224.6 662.6,219.6L664,219.6Z"/></svg>'); ash(c); host.append(w); return true;
+  }
+}
+const finished = () => go('done', s.files === 'again' ? 'again' : 'ready');
+
+// ---- The way through an update, in a few seconds ----
+function load() {
+  go('update', 'load', { p: 0 }); moving = true;
+  timer = setInterval(() => { if (s.v === 'ask') return; s.p = Math.min(.92, s.p + .008); if (s.p < .92) return paint(); clearInterval(timer); go('update', 'install'); timer = setTimeout(() => { go('done', s.re === '1' ? 'away' : 'note'); if (s.re === '1') timer = setTimeout(finished, 2200); }, 2600); }, 60);
+}
+let said = ''; const say = str => { said = str; paint(); };
+
+// ---- Drawing ----
+let art = false;
+function paint(enter) {
+  const d = $('device'), main = $('main'), lower = $('second'), had = document.activeElement?.dataset?.k, inBar = !!document.activeElement?.closest?.('.bar'); if (!SCREENS[s.at].v.some(v => v[0] === s.v)) s.v = SCREENS[s.at].v[0][0];
+  s.enter = enter === true; d.className = 'device' + (s.pad === '1' ? ' pad' : '') + (s.fast === '1' ? ' fast' : ''); fit(); back = null; start = ''; const old = main.querySelector('.wall'); if (old && old.classList.contains('above') !== !two()) main.replaceChildren();
+  const keep = main.querySelector('.wall'); for (const c of [...main.children]) if (c !== keep) c.remove(); lower.replaceChildren();
+  const foreign = s.at === 'menu' || s.at === 'allow' && ['switch', 'list', 'over'].includes(s.v) || s.at === 'done' && ['away', 'note'].includes(s.v); if (foreign) keep?.remove();
+  const st = el('div', 'stage'), z = size(); if (foreign || !keep) behind(main);
+  if (!foreign) {
+    const host = two() ? lower : main; if (two() || ['news', 'allow', 'custom'].includes(s.at)) host.append(el('div', 'plate')); host.append(st); PAGES[s.at](st); const sign = (k, str) => { const e = text('', z.note, '--note'); e.append(el('i', '', k), str); return e; }, l = el('div', 'legend', ...[start && ['A', t('select')], ['start', 'done'].includes(s.at) ? s.v !== 'again' && ['+', t('play')] : back && ['B', t('back')]].filter(Boolean).map(a => { const e = sign(...a); e.style.display = 'flex'; e.style.alignItems = 'center'; return e; }));
+    l.style.cssText = `right:34px;bottom:${two() ? 24 : 30}px`; host.append(l);
+  }
+  for (const e of d.querySelectorAll('[data-fit]')) { const b = e.classList.contains('btn'), room = e.offsetWidth - (b ? 84 : 0), c = e.firstElementChild, min = +e.dataset.fit; let px = parseFloat(e.style.fontSize); while (c && c.offsetWidth > room && px > min) e.style.fontSize = (px -= 1) + 'px'; e.dataset.px = px; }
+  const root = $('veil') || d, want = focusKey || (enter ? '' : had); focusKey = ''; if (!inBar || enter) (root.querySelector(`[data-k="${want}"]:not(:disabled)`) || root.querySelector(`[data-k="${start}"]:not(:disabled)`))?.focus({ preventScroll: true });
+  $('variants').replaceChildren(...SCREENS[s.at].v.map(([v, name]) => { const b = el('button', '', name); b.dataset.set = 'v'; b.dataset.v = v; return b; })); for (const b of document.querySelectorAll('[data-set]')) b.setAttribute('aria-pressed', String(s[b.dataset.set] === b.dataset.v)); $('only').disabled = !two();
+  $('tip').innerHTML = said || SCREENS[s.at].tip; said = ''; fit();
+}
+// The Thor's lower screen is physically smaller, so it is drawn at 88%. The Duo's has 4:3
+function fit() {
+  const f = $('fit'), FW = f.clientWidth, FH = f.clientHeight, a = (e, x, y, w, h, k = 1) => { e.hidden = false; e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;transform-origin:0 0;transform:scale(${k})`; }, m = $('main'), b = $('second'); let w = 1920, h = 1080; $('cap1').hidden = $('cap2').hidden = b.hidden = true; a(m, 0, 0, 1920, 1080);
+  if (two()) { const bw = W(), k = .88, cw = bw * k; if (s.only === '1') { m.hidden = true; a(b, 0, 0, bw, 1080); w = bw; } else { const side = Math.min(FW / (1980 + cw), FH / 1126) > Math.min(FW / 1920, FH / (1186 + 1080 * k)), x = side ? 1980 : (1920 - cw) / 2, y = side ? 46 : 1186; a(m, 0, 46, 1920, 1080); a(b, x, y, bw, 1080, k); $('cap1').hidden = $('cap2').hidden = false; $('cap1').style.cssText = 'left:0;top:0'; $('cap2').style.cssText = `left:${x}px;top:${y - 46}px`; w = side ? 1980 + cw : 1920; h = side ? 1126 : 1186 + 1080 * k; } }
+  const k = Math.min(FW / w, FH / h); $('device').style.transform = `translate(${(FW - w * k) / 2}px, ${(FH - h * k) / 2}px) scale(${k})`;
+}
+// The app's own stone, LaunchLook.stone(): four kinds of noise, with the numbers of Java's Random(7)
+function stone() {
+  let seed = (7n ^ 0x5DEECE66Dn) & (1n << 48n) - 1n; const next = bits => { seed = seed * 0x5DEECE66Dn + 0xBn & (1n << 48n) - 1n; return Number(seed >> BigInt(48 - bits)); }, n = 256, sum = new Float32Array(n * n); let weight = .42;
+  for (let cells = 8; cells <= 128; cells *= 2, weight *= .62) {
+    const dots = Float32Array.from({ length: cells * cells }, () => next(24) / (1 << 24)), right = Math.floor(next(31) / 2 ** 23), down = Math.floor(next(31) / 2 ** 23);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const fx = (x + right) % n * cells / n, fy = (y + down) % n * cells / n, x0 = fx | 0, y0 = fy | 0, x1 = (x0 + 1) % cells, y1 = (y0 + 1) % cells; let u = fx - x0, v = fy - y0; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const a = dots[y0 * cells + x0] * (1 - u) + dots[y0 * cells + x1] * u, b = dots[y1 * cells + x0] * (1 - u) + dots[y1 * cells + x1] * u; sum[y * n + x] += weight * (a * (1 - v) + b * v); }
+  }
+  const c = el('canvas'); c.width = c.height = n; const g = c.getContext('2d'), d = g.createImageData(n, n); sum.forEach((v, i) => d.data.set([0x80, 0x78, 0x6b, Math.round(255 * Math.max(0, Math.min(.5, v * .95 - .33)))], i * 4)); g.putImageData(d, 0, 0); return c.toDataURL();
+}
+function ash(c) { const g = c.getContext('2d'), R = Math.random, P = Array.from({ length: 60 }, () => ({ x: R() * 1920, y: R() * 1080, v: .2 + R() * .66, r: 1 + R() * 2.2, w: R() * 6.3 })); (function tick() { g.clearRect(0, 0, 1920, 1080); for (const e of P) { e.y -= e.v; e.w += .03; if (e.y < 0) { e.y = 1090; e.x = R() * 1920; } g.fillStyle = `rgba(201,204,212,${(40 + e.r * 24) / 255 * Math.min(1, e.y / 760)})`; g.beginPath(); g.arc(e.x + Math.sin(e.w) * 12, e.y, e.r, 0, 7); g.fill(); } if (!still && s.fast !== '1') requestAnimationFrame(() => c.isConnected && tick()); })(); }
+
+// ---- Input: touch, keys and a real controller ----
+const setPad = on => { const v = on ? '1' : '0'; if (s.pad === v) return; s.pad = v; $('device').classList.toggle('pad', on); for (const b of document.querySelectorAll('[data-set="pad"]')) b.setAttribute('aria-pressed', String(b.dataset.v === v)); };
+function move(dx, dy) {
+  setPad(true); const root = $('veil') || $('device'), all = [...root.querySelectorAll('[data-k]:not(:disabled)')].filter(b => b.offsetParent), c = document.activeElement; if (!all.includes(c)) return (root.querySelector(`[data-k="${start}"]`) || all[0])?.focus();
+  const mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [x, y] = mid(c); let best, low = 1e9; for (const b of all) { if (b === c) continue; const [bx, by] = mid(b), along = dx ? (bx - x) * dx : (by - y) * dy, off = Math.abs(dx ? by - y : bx - x); if (along < 4 || dx && off > along) continue; const n = along + off * (dx ? 2 : .6); if (n < low) { low = n; best = b; } } best?.focus();
+}
+const press = k => ({ up: () => move(0, -1), down: () => move(0, 1), left: () => move(-1, 0), right: () => move(1, 0), a: () => { setPad(true); const c = document.activeElement; $('device').contains(c) ? c.click() : move(0, 1); }, b: () => { setPad(true); back?.(); }, start: () => { setPad(true); $('device').querySelector('[data-k="play"]:not(:disabled)')?.click(); } })[k]?.();
+const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'a', Escape: 'b', Backspace: 'b', p: 'start' };
+document.addEventListener('keydown', e => { if (e.key === 'Tab') setPad(true); if (e.target.closest?.('.bar') && !e.key.startsWith('Arrow')) return; const k = KEYS[e.key]; if (k) { e.preventDefault(); press(k); } });
+document.addEventListener('pointerdown', e => { if (e.target.closest('.device')) setPad(false); });
+let was = {}; (function pads() { const g = [...navigator.getGamepads?.() || []].find(Boolean); if (g) { const b = i => g.buttons[i]?.pressed, now = { up: b(12) || g.axes[1] < -.6, down: b(13) || g.axes[1] > .6, left: b(14) || g.axes[0] < -.6, right: b(15) || g.axes[0] > .6, a: b(0), b: b(1), start: b(9) }; for (const k in now) if (now[k] && !was[k]) press(k); was = now; } requestAnimationFrame(pads); })();
+
+document.addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (!b) return; const k = b.dataset.set, v = b.dataset.v; b.blur(); clearInterval(timer); clearTimeout(timer); if (k === 'only') s.only = s.only === '1' ? '0' : '1'; else s[k] = v; if (k === 'at') { s.v = ''; s.p = .52; if (v === 'start') s.imp = '0'; } if (k === 'v') s.p = .52; if (k === 're' && s.at === 'allow') s.v = v === '1' ? 'both' : 'first'; paint(k === 'at' || k === 'v'); });
+new ResizeObserver(fit).observe($('fit'));
+// A link can open a state: #dev=thor&lang=es&at=news&v=again&pad=1&re=0&fast=1 (fast stops all motion)
+for (const [k, v] of new URLSearchParams(location.hash.slice(1))) if (k in s) s[k] = k === 'p' ? +v : v;
+document.documentElement.style.setProperty('--stone', `url(${stone()})`); const pic = new Image(); pic.onload = () => { art = true; if (s.at === 'menu') paint(); }; pic.src = 'art/menu.jpg'; paint(true); document.fonts.ready.then(() => paint());
+</script>
+</body>
+</html>

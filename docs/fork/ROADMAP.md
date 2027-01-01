@@ -20,7 +20,7 @@ Written 2026-12-30, state of 2027-01-01. Update the state column in the same com
 | 9 | [Classic by default, extras by choice](plans/classic-by-default.md) | in the pack | yes | no | part 5: a new character; comparison with the original |
 | 10 | [Remove Russian](plans/remove-russian.md) from the language switcher, the app and the pack | in the pack | yes | nobody looked | a look at the language list |
 | 11 | [Loading screen and second screen, round 2](plans/second-screen-round-2.md) | in the pack | rows 1 to 8 of its 15 improvements, the loading screen, the game's gate | all of it on the Duo ([test](perf/2026-12-31-duo.md)) | parts 11 to 17 and 20 on the Thor; the inventory question (row 13); then rows 9 to 12 |
-| 12 | [Updating from inside the app](plans/in-app-update.md): looks for a new release at every launch, installs it, starts again | no | no, planned for the release after the first one | no; a small test app did it in emulators | HTML draft first, then the test app on all three devices |
+| 12 | [Updating from inside the app](plans/in-app-update.md): looks for a new release at every launch, installs it, starts again | no | no, planned for the release after the first one | no; a small test app did it in emulators | the owner looks at the [draft](drafts/update-v1.html); then the test app on all three devices |
 
 Beyond the list: [leaving out the cutscenes](plans/cutscenes-off.md) to save space, [fewer stutters on the Thor](perf/2026-12-30-thor-cores.md), and three faults found on the Duo and fixed.
 
@@ -34,7 +34,7 @@ Beyond the list: [leaving out the cutscenes](plans/cutscenes-off.md) to save spa
 2. The Duo: sound, vibration, a heavy fight; then measure 352, because the GPU is the limit there.
 3. The first release (update 8): signing key, application ID, licences, and the rest of [its list](plans/github-page.md#before-the-first-release).
 4. The inventory question of round 2.
-5. **After the first release, wanted by the owner:** [updating from inside the app](plans/in-app-update.md) (update 12). Its screens are drawn in HTML and approved before anything is built.
+5. **After the first release, wanted by the owner:** [updating from inside the app](plans/in-app-update.md) (update 12). Its screens are drawn in HTML and wait for the owner. Nothing is built before that.
 
 ## The import pack
 
