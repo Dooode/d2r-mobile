@@ -12,13 +12,21 @@ Written 2026-12-30. Update the state column in the same commit as the work.
 | 1 | [Orange trees](plans/orange-trees.md): fault or autumn? | Unknown until compared with a PC | no | needs a device |
 | 2 | [Second screen companion](plans/companion.md) | Yes. The map is the hard part | for icons and the switch | [draft](drafts/companion-v2.html) approved 2026-12-30, not started |
 | 3 | [Launch screens, folder, SD card, saves](plans/launch-screens.md) | Yes | no, but the game's art on them comes with one | [draft](drafts/launcher-v2.html) approved 2026-12-30. Started: safe save import is done on branch `android/launch-screens`, not on a device yet |
-| 4 | [Custom graphics drivers](plans/drivers.md) | Yes, most of it from Rakanishu. Turnip is right and faster on the Thor, the Duo is unproven | for the row in the Custom tab, which can wait | loader and menu are built, 2026-12-31, branch `android/driver-menu`. On the Thor since 2027-01-01, the driver page still to be tried there |
+| 4 | [Custom graphics drivers](plans/drivers.md) | Yes, most of it from Rakanishu. Turnip 26.0.0 R8 is right and faster on the Thor, the Duo and the Odin are unproven | for the row in the Custom tab, which can wait | loader and menu are built, 2026-12-31, branch `android/driver-menu`. On the Thor since 2027-01-01, where the owner changes drivers with it, and on the Duo |
 | 5 | [Cutscenes, then intro](plans/intro-and-cutscenes.md) | Yes, without the server check | for menu texts and the intro | built. Cutscenes play on the Thor. The intro is on branch `android/combined`, not on a device yet |
 | 6 | [Vibration strength](plans/vibration.md) | Yes, weaker than today | for the row | planned |
 | 7 | [Building game files on the device](plans/on-device-build.md) | Yes, ported from Rakanishu. Identical result unproven | no | screens approved 2026-12-30; phase 0 is meant for a session of its own, branch `android/on-device-build` |
 | 8 | [GitHub page](github-page/README.md) and first release | – | – | text drafted |
 
 **Start new work from `android/pr-349`.** It has the finished Custom tab and the framerate cap from upstream pull request 349, and is being tested on the Thor (2026-12-30). The change log is [CHANGES.md](CHANGES.md), speed work has its own [plan](SPEED-PLAN.md), measurements are in [perf/](perf/). What we reuse from D2R-Rakanishu, and why its engine isn't faster than ours: [RAKANISHU.md](RAKANISHU.md).
+
+## Devices, in order
+
+| # | Device | Graphics chip, screens | State | Next |
+|---|---|---|---|---|
+| 1 | AYN Thor Max | Adreno 740, two | main test device. Has `android/driver-menu` with Turnip 26.0.0 R8 | a heavy fight, a real change of act |
+| 2 | Retroid Pocket Duo | Adreno 722, two | has `android/driver-menu` since 2027-01-01 | the owner tests it alone ([list](TEST-SESSION.md#retroid-pocket-duo-about-25-minutes)) |
+| 3 | AYN Odin 3 Max | Dragonwing Q8, should be an Adreno 830, **one** | nothing of ours ran there yet | after the Duo ([list](TEST-SESSION.md#ayn-odin-3-max-about-45-minutes)) |
 
 ## One more pack, not four
 

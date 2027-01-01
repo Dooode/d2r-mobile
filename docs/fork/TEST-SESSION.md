@@ -68,7 +68,7 @@ Before: battery over 50%, not charging, screen at 120 Hz, Framerate Cap 60. Camp
 
 ## Retroid Pocket Duo, about 25 minutes
 
-The combined build was tested there on 2026-12-31, without the owner; what is left is a part for ears and hands (sound, vibration), a real change of act, a heavy fight, and most of the speed plan below. The import pack `ef00e725` is on it. `cool.sh` switches its fan, although it prints an error.
+The combined build was tested there on 2026-12-31, without the owner; what is left is a part for ears and hands (sound, vibration), a real change of act, a heavy fight, and most of the speed plan below. The import pack `ef00e725` is on it. **Since 2027-01-01 it has `android/driver-menu` (51a5df0e), and the owner tests it alone:** parts 14 to 20 above, then point 7. `cool.sh` switches its fan, although it prints an error.
 
 1. ~~Refresh rates of the screen.~~ 60 and 120 Hz, on both screens. So 40 FPS works, 45 doesn't.
 2. Baseline without a target: `scripts/bench.sh start`, `record base 90`, in camp. The GPU's share and the submit time decide what matters there.
@@ -76,6 +76,21 @@ The combined build was tested there on 2026-12-31, without the owner; what is le
 4. `start aside`, `start pipeways`, as above.
 5. One line in `boot.log`: `NVN arena chunk cached=0 … flags=`. Without 0x8 in the flags, try `DM_GFX_READBACK_CACHED=1`.
 6. Play: no black boxes, a fight at Framerate Cap 40 or 30.
+7. Turnip: first the device's own driver, then `Turnip-Duo-v5.1.zip` from its Download folder (made for this device). Look at the top of the camp for black boxes: our workaround for them only works with Qualcomm's driver. Not 26.0.0 R8, which doesn't know the Adreno 722, and not `Turnip-8Gen3-Peanuts-…-2648b2059f.zip` first: it is the same Mesa state as 27.0.0-R2, which shows wrong colours on the Thor.
+
+## AYN Odin 3 Max, about 45 minutes
+
+After the Duo. Known from AYN's page: Dragonwing Q8, 16 GB, 512 GB, one 6-inch 1920x1080 screen at 120 Hz, Android 15. The graphics chip should be an Adreno 830; point 1 says so for certain. Install `android/driver-menu` as D2R Dev, with game files whose code begins with `ef00e725`, copied from the computer or built on the device (then note the time).
+
+| # | What | How | Time | Passes when |
+|---|---|---|---|---|
+| 1 | **What it is** | first start, read `boot.log`: device name and ID, driver version, Android, refresh rates | 3 min | the engine knows it as an 8xx and its dispatch check is on |
+| 2 | **Fan and temperature guard**, before anything heavy | `scripts/cool.sh`; it writes to the Thor's fan, which may have another path here | 3 min | the fan starts at 60 °C. Otherwise the owner switches it on by hand |
+| 3 | **Picture with its own driver** | main menu with a character, camp, a fight, a dungeon | 8 min | no black squares. Upstream saw small ones flash in the camp on an Adreno 830 (OnePlus 13) |
+| 4 | **Speed with its own driver** | `bench.sh` in camp, Framerate Cap 60, then 120 | 6 min | figures for both; fewer than 1% late frames at 60 |
+| 5 | **Turnip** | a build for the Adreno 8xx ("Gen8"), chosen with the owner; same places and figures as points 3 and 4, in the order own, Turnip, Turnip, own | 12 min | right and faster. On an Adreno 840 it was much slower than the device's own driver ([plan](plans/drivers.md)) |
+| 6 | **One screen** | launch screens by touch and by controller, the game with touch buttons and with the sticks | 5 min | everything fits, no row Second Screen in the Custom tab, no picture of a second screen anywhere |
+| 7 | **Ears and hands** | cutscene, vibration, Home and back, screen off and on, save and load | 5 min | as on the Thor |
 
 ## Afterwards
 

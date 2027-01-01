@@ -88,6 +88,8 @@ adb shell "run-as com.xiaoboluo.d2r.dev cp /data/local/tmp/new.zip files/drivers
 
 **On the Thor, 2027-01-01:** the app with the menu is installed as D2R Dev. Turnip loads in it, through the logos, title and first-start pages up to the opening film. The game closed there, before the menu, gave "The added driver didn't work" on the lower screen, as described above. The owner then added 27.0.0-R2 on the driver page and removed 26.0.0 R8, and the game ran with it: the page works there. Open there: Android's file window by controller.
 
+**Which chips a ZIP is for,** by the names inside the driver (2027-01-01): 26.0.0 R8 knows the Adreno 740 and 830, not the Duo's 722. Turnip Duo v5.1, TurnipZ 0.5.0 and Peanuts' 27.0.0-devel name all three. A name is no proof that it works. Peanuts' build is the same Mesa state (2648b2059f) as 27.0.0-R2 with its wrong colours, plus patches.
+
 **The guard can't see wrong colours.** It only notices a driver that stops the game. Before a driver is recommended, look at the main menu with a character, the camp, a fight and a dungeon. Others report a flickering second screen on the same device with 27.0.0-R3 (issue 13 of the StevenMXZ driver repository), so leave that one out.
 
 Not tried: other acts, long play with Turnip, Turnip on the Duo, anything on the Duo, a start that Android ended for memory (only the rule has a test), Android 14 and later.
