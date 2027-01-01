@@ -36,10 +36,11 @@ Each line has to be true on that day. Otherwise the sentence comes off the page.
 - [ ] The game played from an SD card
 - [ ] Its own application ID, so that it installs beside d2r-mobile, and a signing key with a backup ([why](../PUSHING.md#releases))
 - [ ] The licences of everything inside the app
+- [ ] Google's developer verification: does the owner register the app? In 2027 it becomes necessary worldwide for installing **and updating** on devices with Google's certificate ([what it means](in-app-update.md#challenges)). Look on each device whether it has one: Play Store, Settings, About
 
 **The page**
 
-- [ ] Three pictures in a release named `assets`: `two-screens.jpg`, `touch.jpg`, `graphics-driver.jpg`. Test characters only, no name of a real one
+- [ ] Three pictures in a release named `assets`, **marked as a pre-release**, or GitHub may take it for the latest one and the Download link leads there: `two-screens.jpg`, `touch.jpg`, `graphics-driver.jpg`. Test characters only, no name of a real one
 - [ ] The original front page moves to `docs/UPSTREAM.md`, so that iPhone, Mac and HarmonyOS readers still find it. `LEGACY_DEVICES.md`, `MAC.md` and `OLDER_SYSTEMS.md` link to its list of devices. `README.es.md` and `README.zh-CN.md` describe the original too: link them from there
 - [ ] The two drafts move to their final places, and the folder `docs/fork/github-page` goes away
 - [ ] Issues are on: Settings, General, Features. New forks have them off
