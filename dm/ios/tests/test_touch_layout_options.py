@@ -95,15 +95,15 @@ def check(name, gone, pad=False, voice=False, **env):
 count = check('Android', ('icloud', 'voice'), DM_OVERLAY_NO_ICLOUD='1')
 check('Android, controller', ('icloud', 'voice', 'touch_swap_above'), pad=True, DM_OVERLAY_NO_ICLOUD='1')
 check('Android, movies', ('icloud', 'voice'), DM_OVERLAY_NO_ICLOUD='1', MOVIE_FFMPEG='1')
-check('iOS, movies', ('inf_stamina', 'intro', 'second_screen', 'rumble', 'driver'), voice=True, MOVIE_FFMPEG='1')
-ANDROID = ('inf_stamina', 'intro', 'second_screen', 'rumble', 'driver')
+check('iOS, movies', ('inf_stamina', 'intro', 'second_screen', 'xp_bar', 'rumble', 'driver'), voice=True, MOVIE_FFMPEG='1')
+ANDROID = ('inf_stamina', 'intro', 'second_screen', 'xp_bar', 'rumble', 'driver')
 check('iOS', ANDROID + ('voice',))
 check('Mac', ANDROID + ('scale3d', 'voice'), DM_OVERLAY_MAC='1')
 for v in VARS: os.environ.pop(v, None)
 
 host = host_rows(False)
 assert [host[k][0] for k in ('touch_swap_above', 'bright', 'scale3d', 'cam', 'fps_cap', 'q3d')] == [0, 0, 1, 0, 2, 0]
-assert [host[k][0] for k in ('second_screen', 'intro', 'rumble', 'driver')] == [1, 1, 3, 0]
+assert [host[k][0] for k in ('second_screen', 'xp_bar', 'intro', 'rumble', 'driver')] == [1, 0, 1, 3, 0]
 assert {k for k, v in host.items() if 'F_LATER' in v[2]} == {'driver'}, 'rows of the pack whose feature is not in the app yet'
 assert all(d == 0 for k, (d, n, f) in host.items() if 'F_PRESET' in f), 'the preset "Original" is the default: every extra is off'
 for sec, ks in layout._CUSTOM_PAGE[:3]:   # what the preset row promises: the first three sections, plus the two rows named in its description

@@ -12,7 +12,7 @@ import android.graphics.drawable.Drawable;
 import android.view.MotionEvent;
 import android.view.View;
 
-// What lies over the second screen's map: the stone around its window, the frame, the grip on its lower edge, level and experience, and on the whole-screen
+// What lies over the second screen's map: the stone around its window, the frame, the grip on its lower edge, the level, the experience bar if the player wants it, and on the whole-screen
 // map the numbers of the row that is gone then. The whole-screen map has no frame: a screen with rounded corners, as on the Thor, would cut it off. It also
 // takes the touches for the map. Sizes are for a screen 1080 high; k scales them
 final class MapCover extends View {
@@ -70,7 +70,7 @@ final class MapCover extends View {
         int seen = Math.round(255 * light);
         if (level > 0) {
             float in = FRAME + (SIDE - FRAME) * t, x0 = left + in * k, x1 = right - in * k, y = bottom - 8 * k, high = 6 * k;
-            if (level < 99) {
+            if (level < 99 && exp >= 0) {
                 p.setStyle(Paint.Style.FILL); p.setColor(0xff14110c); p.setAlpha(seen * 3 / 4); c.drawRect(x0, y - high, x1, y, p);
                 if (gold == null) gold = new LinearGradient(0, y - high, 0, y, 0xffe0b45c, 0xff7d5418, Shader.TileMode.CLAMP);
                 p.setColor(0xff000000); p.setAlpha(seen); p.setShader(gold); c.drawRect(x0, y - high, x0 + (x1 - x0) * Math.min(1000, exp) / 1000, y, p); p.setShader(null);

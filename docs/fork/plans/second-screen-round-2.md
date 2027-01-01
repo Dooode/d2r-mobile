@@ -138,7 +138,7 @@ Size: S is one file, M several, L an investigation first. None needs a new pack 
 | 5 | Sharp pictures | high | M | section 2, **new pack** |
 | 6 | A short tick in the hand for each touch | medium | S | follows Vibration Strength, off with it |
 | 7 | Slots go dark while the character is dead | medium | S | known already |
-| 8 | Level and a thin experience line on the map's edge | medium | S | known already |
+| 8 | Level and a thin experience line on the map's edge | medium | S | known already. Since 2027-01-01 the line is off by default, wanted by the owner; the row Experience Bar in the Custom tab shows it. The level stays |
 | 9 | Mark for unspent points and a new quest; a tap opens the page | medium | M | the numbers are known; opening the page from there is new |
 | 10 | Clock and battery, small, in the map's corner | medium | S | the game hides Android's. With a switch |
 | 11 | Mercenary: life, and a tap gives them a healing potion | medium | M | giving exists (`dm_belt_use_merc`), life must be found. Holding a potion can't do it: the touch has already drunk it |
