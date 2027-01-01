@@ -7,11 +7,14 @@
 //   -PdmPrebuiltJni=<dir>: package the already built <dir>/arm64-v8a/libdm.so directly (when CMake is unavailable on the build machine).
 //   -PdmAppId=<id>: install under another application id (to sit beside a same-name package signed by someone else; default io.github.dooode.d2rmobile,
 //   this fork's own, which never changes again: Android takes an update only with the same id and the same key. The original's is com.xiaoboluo.d2r).
+//   -PdmVersion=<x.y.z>, -PdmUpdates=http://127.0.0.1:<port>/: another version, and another place to look for updates, to test updating. Only with an id that ends in .dev
 //   -PdmBuilder=<folder/parts of dm/android/python/make_bundle.sh app>: the app can build the import pack on the device. Without it, it can't.
 plugins { id 'com.android.application' }
 
 def prebuilt = project.findProperty('dmPrebuiltJni')
 def builder = project.findProperty('dmBuilder')
+def testApp = (project.findProperty('dmAppId') ?: '').endsWith('.dev')
+if (!testApp && (project.hasProperty('dmVersion') || project.hasProperty('dmUpdates'))) throw new GradleException('dmVersion and dmUpdates are only for an application id that ends in .dev')
 
 // 启动文案取自统一中英表，生成目录只在 build 下，不入库。
 // Startup text comes from the shared table; generated resources stay under build.
@@ -46,12 +49,15 @@ android {
         buildConfigField 'String', 'DM_OVERLAY', "\"${providers.exec { commandLine(project.findProperty('dmPython') ?: 'python3', file('../../ios/tools/overlay_contract.py').path) }.standardOutput.asText.get().trim()}\""
         // What the parts for building the pack are called; empty in an app without them (PackParts)
         buildConfigField 'String', 'DM_BUILDER', "\"${builder ? file("$builder/builder.id").text.trim() : ''}\""
+        // Where the app looks for a new version of itself (UpdateLoad). A test version with its own id has no releases
+        buildConfigField 'String', 'DM_UPDATES', "\"${testApp ? project.findProperty('dmUpdates') ?: '' : 'https://github.com/Dooode/d2r-mobile/releases/'}\""
         minSdk 31
         targetSdk 36
         // 跟发布版本走：versionName = 发布版本号，versionCode = 主 × 10000 + 次 × 100 + 修订（2.0.0 → 20000），只增不减，旧版才能被覆盖升级
         // Follows the release: versionName = release version, versionCode = major × 10000 + minor × 100 + patch (2.0.0 → 20000), only ever increasing so older installs upgrade in place
         versionCode 20400
         versionName '2.4.0'
+        if (project.hasProperty('dmVersion')) { versionName project.property('dmVersion'); def n = versionName.tokenize('.')*.toInteger(); versionCode n[0] * 10000 + n[1] * 100 + n[2] }
         ndk { abiFilters 'arm64-v8a' }
         if (!prebuilt) externalNativeBuild { cmake {
             arguments "-DDM_GEN_DIR=${project.findProperty('dmGenDir') ?: ''}"
@@ -79,5 +85,7 @@ android {
     } }
     buildTypes { release { minifyEnabled false; if (releaseKey) signingConfig signingConfigs.release } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    // The test devices have Android 13 and later, so nobody would see a crash on Android 12: every build looks for calls that the oldest allowed Android doesn't have
+    lint { checkOnly.add('NewApi'); abortOnError = true; checkReleaseBuilds = false }
 }
 tasks.named('preBuild').configure { dependsOn(generateStartupStrings, generateLauncherIcon) }

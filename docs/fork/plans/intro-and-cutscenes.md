@@ -62,7 +62,7 @@ The app before the steps above.
 - The game still asks for every video. The port answers "finished" after 0.1 seconds (`dm/host/hle_movie.c`, `MV_SKIP_NS`). A real decoder sits in the same file behind `DM_MOVIE_FFMPEG`; Android only lacks the FFmpeg libraries and the switch.
 - The player's files already contain the videos: 18 WebM files (VP8, 1280×720), 2.2 GB, inside the archives the app needs anyway. Nothing more to copy.
 - The logos and the title screen were removed on purpose: one changed branch at `0x8019ec` (`dm/tools/patch_nso.py:86-90`). An earlier attempt to keep them switched the game to online mode, hence the server check.
-- Four layers keep the game offline: startup never sets online mode, the 30-day limit is patched out, `hle_net.c` reports no network, and `hle_account.c` knows one local user. The app has no internet permission.
+- Four layers keep the game offline: startup never sets online mode, the 30-day limit is patched out, `hle_net.c` reports no network, and `hle_account.c` knows one local user. The app had no internet permission then. Since 2027-01-01 it has one, for [updates](in-app-update.md); `dm/android/tests/test_network.py` checks that only the update's own file uses the network and that no library in the app has a network function.
 
 ## Steps, as planned
 
@@ -86,6 +86,6 @@ Step 4 as planned would change the game program and need a new `dm/PRODUCT`. It 
 - Computer: `make -C dm/host/tests movie-real`, and pull request 87's test that all three paths leave online mode at 0.
 - Both devices, **in airplane mode**: finish Act 1 and travel east. Picture, sound, sync, skip by touch and controller, Home and back, return to the game. The log shows `VP8 movie: … 1280×720`.
 - Cold start in airplane mode: logos, title, A, character selection, and never a connection box. Again after Save and Exit, with and without saves, with the switch off.
-- A guard in `scripts/check.sh`: the build fails if the app ever asks for the `INTERNET` permission.
+- A guard in `scripts/check.sh`: only the update's own file uses the network, and no library has a network function (`test_network.py`). It was planned as "never the `INTERNET` permission", before updates inside the app.
 
 The addresses were read in the program itself on 2026-12-31, for both game versions.

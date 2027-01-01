@@ -36,6 +36,7 @@ Each line has to be true on that day. Otherwise the sentence comes off the page.
 - [ ] "The classic game": [compared side by side](classic-by-default.md) with a PC or a Switch
 - [ ] The game played from an SD card
 - [x] Its own application ID: `io.github.dooode.d2rmobile`
+- [x] [Updates from inside the app](in-app-update.md): on the Thor and in an emulator, from a test server. The release needs its file `update.json`; the first update from the real page comes with the second release
 - [ ] The signing key, made by the owner on the computer that publishes, with two backups ([why](../PUSHING.md#releases))
 - [x] The licences of everything inside the app: `res/raw/notices.txt`, written by `gen_notices.py`, and the texts in `builder.zip`. Open since the original project: nobody knows who wrote the seven changes that let the game run offline, or under which licence ([DERIVED.md](../../DERIVED.md))
 - [ ] Google's developer verification: does the owner register the app? In 2027 it becomes necessary worldwide for installing **and updating** on devices with Google's certificate ([what it means](in-app-update.md#challenges)). Look on each device whether it has one: Play Store, Settings, About

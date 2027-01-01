@@ -47,8 +47,8 @@ import java.util.concurrent.Executors;
 // the game is loaded before Play. It stays below the game in the same task, so the home screen icon returns to the running game.
 public final class LaunchActivity extends Activity implements DisplayManager.DisplayListener, InputManager.InputDeviceListener {
     private static final String TAG = "dm-launch", GUIDE = "https://github.com/Dooode/d2r-mobile#get-started";
-    static final int START = 0, FILES = 1, CHECK = 2, CUSTOM = 3, PICK = 4, BUILD = 5, DRIVERS = 6;
-    private static final int FOLDER_WINDOW = 1, ZIP_WINDOW = 2;
+    static final int START = 0, FILES = 1, CHECK = 2, CUSTOM = 3, PICK = 4, BUILD = 5, DRIVERS = 6, NEWS = 7, ALLOW = 8, UPDATE = 9, UPDATES = 10;
+    private static final int FOLDER_WINDOW = 1, ZIP_WINDOW = 2, MESSAGES = 3;
 
     // What the pages show (LaunchPages)
     int page = START, situation = -1;     // situation: GameFolder.READY and so on, -1 = still looking
@@ -61,6 +61,7 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
     String exported; Ask dialog;
     final boolean takesDrivers = Storages.takesDrivers();
     List<Drivers.Driver> added = List.of(); String driver; boolean driverFailed;   // graphics drivers of the player, the chosen one's folder name (null = the device's own), and whether it is out of use
+    UpdateInfo news; boolean after, told; private int shownUpdate; private static boolean askedMessages;   // what the page What's New is about, and whether that version is installed already. told = the line on the start screen was there
 
     static final class Ask { final String title, text; final String[] buttons; final Runnable[] actions; Ask(String title, String text, String[] buttons, Runnable... actions) { this.title = title; this.text = text; this.buttons = buttons; this.actions = actions; } }
 
@@ -72,9 +73,12 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
     private DisplayManager displays; private boolean playing, resumed, chooseNext, fresh = true; private int runningChecks;
     private final StorageManager.StorageVolumeCallback cards = new StorageManager.StorageVolumeCallback() { @Override public void onStateChanged(StorageVolume v) { refresh(); } };
 
+    // As the icon on the home screen: it returns to the launch screens that are there. Without the two words Android would put a second one on top of them
+    static Intent icon(android.content.Context c) { return new Intent(c, LaunchActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED); }
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        if (b != null) { page = b.getInt("page"); chooseNext = b.getBoolean("choose"); String s = b.getString("shown"); if (s != null) shown = GameFolder.look(new File(s)); if (page == CHECK && shown == null) page = START; }
+        if (b != null) { page = b.getInt("page"); chooseNext = b.getBoolean("choose"); String s = b.getString("shown"); if (s != null) shown = GameFolder.look(new File(s)); if (page == CHECK && shown == null) page = START; restore(b); }
+        Updates.read(this); UpdateService.seen(this);
         getWindow().getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         FrameLayout root = new FrameLayout(this); logo = new LogoView(this); gate = new GateView(this); controls = new FrameLayout(this);
         root.addView(logo, new FrameLayout.LayoutParams(-1, -1)); root.addView(gate, new FrameLayout.LayoutParams(-1, -1)); root.addView(controls, new FrameLayout.LayoutParams(-1, -1));
@@ -89,13 +93,15 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
         immersive(getWindow());
         findLower();
     }
-    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("page", playing ? START : page); b.putBoolean("choose", chooseNext); if (shown != null) b.putString("shown", shown.folder.getPath()); }
+    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt("page", playing ? START : page); b.putBoolean("choose", chooseNext); if (shown != null) b.putString("shown", shown.folder.getPath()); if (news != null) b.putString("news", news.text); b.putBoolean("after", after); }
 
-    @Override protected void onResume() { super.onResume(); resumed = true; logo.setMoving(true); runningChecks = 0; running(); refresh(); }
-    @Override protected void onPause() { super.onPause(); resumed = false; logo.setMoving(false); stopRepeat(); }
-    @Override protected void onStart() { super.onStart(); main.removeCallbacks(END); playing = false; PackService.watcher = this::building; if (PackService.active()) page = BUILD; else if (page == BUILD && PackService.job == null) page = START; findLower(); building(); }
+    @Override protected void onResume() { super.onResume(); resumed = true; logo.setMoving(true); runningChecks = 0; running(); refresh(); updating(); if (UpdateService.asked) main.postDelayed(noAnswer, 10_000); }   // Android's question was in front of this: an answer ends this page much sooner
+    @Override protected void onPause() { super.onPause(); resumed = false; logo.setMoving(false); stopRepeat(); main.removeCallbacks(noAnswer); }
+    private final Runnable onBuild = this::building, onUpdate = this::updating, onLook = () -> { if (Updates.state == Updates.NEW) refresh(); else if (page == UPDATES && dialog == null) paint(); }, noAnswer = () -> UpdateService.noAnswer(this);
+    @Override protected void onStart() { super.onStart(); main.removeCallbacks(END); playing = false; PackService.watcher = onBuild; if (PackService.active()) page = BUILD; else if (page == BUILD && PackService.job == null) page = START;
+        Updates.watcher = onLook; UpdateService.watcher = onUpdate; if (UpdateService.active()) page = UPDATE; else if (page == UPDATE && UpdateService.job == null) page = START; findLower(); building(); }
     @Override protected void onStop() {
-        super.onStop(); PackService.watcher = null; main.removeCallbacks(tick);
+        super.onStop(); if (PackService.watcher == onBuild) PackService.watcher = null; if (Updates.watcher == onLook) Updates.watcher = null; if (UpdateService.watcher == onUpdate) UpdateService.watcher = null; main.removeCallbacks(tick);   // not those of another one of these screens
         if (lower != null) { lower.dismiss(); lower = null; }
         if (playing) main.postDelayed(END, 1500);   // after Android has saved the state of this screen, so that it can come back
     }
@@ -103,15 +109,16 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
         super.onDestroy();
         displays.unregisterDisplayListener(this); getSystemService(InputManager.class).unregisterInputDeviceListener(this); getSystemService(StorageManager.class).unregisterStorageVolumeCallback(cards);
         if (lower != null) lower.dismiss();
+        if (UpdateService.job != null) UpdateService.job.hold(false);
     }
     @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); if (has) immersive(getWindow()); else stopRepeat(); }
 
-    private static final Runnable END = () -> { if (!PackService.active() && android.app.Application.getProcessName().endsWith(":launch")) android.os.Process.killProcess(android.os.Process.myPid()); };
+    private static final Runnable END = () -> { if (!PackService.active() && !UpdateService.active() && android.app.Application.getProcessName().endsWith(":launch")) android.os.Process.killProcess(android.os.Process.myPid()); };
 
     // The game runs already, for example when a home screen widget opened this: go there. It may also just be ending, so look a few times first
     private void running() {
-        if (busy || !resumed || playing || PackService.active()) return;   // a build takes the lock too, at its end
-        if (GameLock.take(getFilesDir())) { GameLock.release(); return; }
+        if (busy || !resumed || playing || PackService.active() || UpdateService.active()) return;   // a build and an update take the lock too, at their end
+        if (GameLock.take(getFilesDir())) { GameLock.release(); Updates.atStart(this); return; }
         if (GameLock.otherEnds(getFilesDir()) || ++runningChecks < 5) main.postDelayed(this::running, 250); else openGame();
     }
 
@@ -172,10 +179,10 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
     // ---- Pages ----
     private void paint() {
         boolean two = lower != null; FrameLayout host = two ? lower.host : controls; float w = host.getWidth(), h = host.getHeight();
-        logo.setAbove(!two); logo.setVisibility(page == START || two && page != BUILD ? View.VISIBLE : View.INVISIBLE);
+        logo.setAbove(!two); logo.setVisibility(page == START || page == UPDATE || two && page != BUILD ? View.VISIBLE : View.INVISIBLE);
         if (page == BUILD) gate.setPictures(new File(getFilesDir(), "dm/" + LoadingScreen.ART));
         gate.setAbove(!two); gate.setVisibility(page == BUILD ? View.VISIBLE : View.INVISIBLE);
-        if (PackService.active()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        shownUpdate = Updates.state; if (PackService.active() || UpdateService.active()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (two) { controls.removeAllViews(); controls.setBackground(null); }
         if (w == 0 || h == 0) return;
         float k = Math.min(h / 1080, w / (two ? 1240 : 1920)), width = two ? Math.min(1920, w / k) : 1920;
@@ -189,19 +196,21 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
 
     void open(int page) { this.page = page; fresh = true; paint(); refresh(); }
     void check(GameFolder f) { if (f == null) { open(FILES); return; } shown = f; open(CHECK); }
-    boolean playable() { return situation == GameFolder.READY && !busy && !PackService.active(); }
+    boolean playable() { return situation == GameFolder.READY && !busy && !PackService.active() && !UpdateService.active(); }
     String place() { return place(game); }
     String place(GameFolder f) { return getString(Storages.onCard(f.data) ? R.string.dmLaunchReadyCard : R.string.dmLaunchReadyDevice, f.version); }
 
     void back() {
         if (dialog != null) { close(null); return; }
         if (page == BUILD) { if (PackService.active()) askStop(); else open(START); return; }
-        if (page == DRIVERS) { open(CUSTOM); return; }
+        if (page == UPDATE) { UpdateJob j = UpdateService.job; if (!UpdateService.active()) { UpdateService.job = null; open(START); } else if (j.stoppable()) askStopUpdate(); return; }   // while Android installs, nothing can be stopped
+        if (page == DRIVERS || page == UPDATES) { open(CUSTOM); return; }
+        if (page == ALLOW) { open(news != null ? NEWS : UPDATES); return; }
         if (page == START) moveTaskToBack(true); else open(page == CHECK && situation != GameFolder.READY && game == null ? FILES : START);
     }
     private void ask(Ask d) { dialog = d; fresh = true; paint(); }
     private void tell(int title, String text) { ask(new Ask(getString(title), text, new String[] { getString(R.string.dmLaunchOk) }, (Runnable) null)); }
-    void close(Runnable then) { dialog = null; fresh = true; paint(); if (then != null) then.run(); }
+    void close(Runnable then) { dialog = null; fresh = true; paint(); if (then != null) then.run(); if (UpdateService.job != null) UpdateService.job.hold(false); }
 
     // Looks for the game files again: at every return to this screen, and when a card goes in or out. Off the main thread, cards can be slow
     private void refresh() {
@@ -216,9 +225,10 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
             GameFolder again = shown == null ? null : GameFolder.look(shown.folder);
             if (access) { if (f != null) Films.tidy(f.data); if (again != null) Films.tidy(again.data); }
             if (access && at == CUSTOM && f != null) new File(f.folder, SaveTransfer.ZIP_IMPORT_DIR).mkdirs();
-            int n = access ? SaveTransfer.waiting(Storages.home(f)) : 0; boolean card = f == null && lastOnCard(); DriverState d = driverState();
+            int n = access ? SaveTransfer.waiting(Storages.home(f)) : 0; boolean card = f == null && lastOnCard(); DriverState d = driverState(); UpdateInfo u = Updates.info; int keep = u == null ? Updates.STAY : Updates.files(this, u, in);
             main.post(() -> {
-                boolean first = situation < 0, changed = first || found != situation || done != percent || ready.size() != several.size() || n != waiting || card != wasOnCard || page == CHECK || f != null && game != null && !f.folder.equals(game.folder); changed |= show(d);
+                boolean first = situation < 0, changed = first || found != situation || done != percent || ready.size() != several.size() || n != waiting || card != wasOnCard || page == CHECK || f != null && game != null && !f.folder.equals(game.folder); changed |= show(d) || keep != Updates.files || Updates.state == Updates.NEW && shownUpdate != Updates.state || page == ALLOW || page == UPDATES; Updates.files = keep;
+                if (page == ALLOW && dialog == null) fresh = true;   // back from Android's page: go on with the next switch
                 if (page == BUILD && found == GameFolder.READY && situation != found) fresh = true;   // now Play works: select it
                 situation = found; percent = done; several = ready; if (page == PICK && found != GameFolder.SEVERAL) { page = START; fresh = true; } game = f; app = in; waiting = n; wasOnCard = card; if (again != null && shown != null && again.folder.equals(shown.folder)) shown = again;
                 if (first) Log.i(TAG, "situation " + found + (f == null ? "" : ", " + f.folder + ", version " + f.version + ", archives not right " + f.bad) + ", " + (SystemClock.uptimeMillis() - android.os.Process.getStartUptimeMillis()) + " ms after the start");
@@ -331,7 +341,7 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
         try {
             s.added = d.all(); Drivers.Driver c = d.chosen(); if (c == null) return s;
             s.chosen = c.id();
-            if (GameLock.take(getFilesDir())) try { s.failed = d.failure(pid -> Storages.closedForMemory(this, pid)) != null; } finally { GameLock.release(); }
+            if (!UpdateService.active() && GameLock.take(getFilesDir())) try { s.failed = d.failure(pid -> Storages.closedForMemory(this, pid)) != null; } finally { GameLock.release(); }
             else s.failed = d.failed();
         } catch (IOException e) { Log.w(TAG, "graphics drivers: " + e); }
         return s;
@@ -379,6 +389,51 @@ public final class LaunchActivity extends Activity implements DisplayManager.Dis
                 d.choose(d.add(zip, Os.sysconf(android.system.OsConstants._SC_PAGESIZE)));
             } finally { zip.delete(); }
         });
+    }
+
+    // ---- A new version of the app (Updates, UpdateJob) ----
+    private void restore(Bundle b) {
+        String s = b.getString("news"); after = b.getBoolean("after");
+        if (s != null) try { news = UpdateInfo.read(s); if (!after && Updates.info == null) { Updates.info = news; Updates.state = Updates.NEW; } } catch (IOException e) { Log.w(TAG, "news: " + e); }
+        if (news == null && (page == NEWS || page == ALLOW)) page = START;
+    }
+    void news(UpdateInfo i) { news = i; after = i == Updates.done; open(NEWS); }
+    void skip() { Updates.skip(this); open(START); }
+    void look() { Updates.look(); paint(); }
+    void every(boolean on) { Updates.every(this, on); paint(); }
+    // Also after Try Again. The first time, the player has to switch on that this app may install its updates
+    void update() { update(false); }
+    private void update(boolean noCopy) {
+        if (busy || PackService.active()) return;
+        if (Updates.info == null) { open(START); return; }
+        if (!Updates.mayInstall(this)) { open(ALLOW); return; }
+        // Without the second switch, a message says when the update is done. Android asks once whether the app may show any
+        if (!askedMessages && android.os.Build.VERSION.SDK_INT >= 33 && !Updates.mayReopen(this) && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) { askedMessages = true; requestPermissions(new String[] { android.Manifest.permission.POST_NOTIFICATIONS }, MESSAGES); return; }
+        UpdateService.begin(this, Updates.info, noCopy); built = -1; page = UPDATE; fresh = true; updating();
+    }
+    @Override public void onRequestPermissionsResult(int request, String[] names, int[] results) { if (request == MESSAGES) update(); }
+    void updateAgain() {
+        UpdateJob j = UpdateService.job;
+        if (j != null && j.reason == UpdateJob.ANDROID) open(ALLOW);
+        else if (j != null && j.reason == UpdateJob.COPY) ask(new Ask(getString(R.string.dmUpdateCopyAsk), getString(R.string.dmUpdateCopyText), new String[] { getString(R.string.dmLaunchAgain), getString(R.string.dmUpdateCopyNot) }, () -> update(false), () -> update(true)));   // or a fault in the copy would stop every update that repairs it
+        else update();
+    }
+    // Android's own pages with the two switches. For the second one it is a list of all apps
+    void allow(boolean reopen) {
+        String name = reopen ? Settings.ACTION_MANAGE_OVERLAY_PERMISSION : Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES;
+        for (Intent i : new Intent[] { new Intent(name, Uri.parse("package:" + getPackageName())), new Intent(name) }) try { startActivity(i); return; } catch (ActivityNotFoundException | SecurityException e) { Log.w(TAG, name + ": " + e); }
+    }
+    // Called on every change of an update while this screen is visible
+    private void updating() {
+        UpdateJob j = UpdateService.job; if (j == null) return;
+        Intent ask = UpdateService.question; if (ask != null && resumed) { UpdateService.question = null; UpdateService.asked = true; try { startActivity(ask); } catch (ActivityNotFoundException | SecurityException e) { UpdateService.refused(false, e.toString()); } }
+        if (page != UPDATE) return;
+        if (j.state == UpdateJob.STOPPED) { UpdateService.job = null; dialog = null; open(START); return; }
+        if (j.state != built) { built = j.state; if (!j.stoppable()) { dialog = null; fresh = true; } paint(); } else if (pages != null) pages.progress(j);
+    }
+    void askStopUpdate() {
+        UpdateService.job.hold(true);
+        ask(new Ask(getString(R.string.dmUpdateStopAsk), getString(R.string.dmUpdateStopText), new String[] { getString(R.string.dmUpdateKeep), getString(R.string.dmLaunchStop) }, null, () -> { if (UpdateService.job != null) UpdateService.job.stop(); }));
     }
 
     // ---- Saves ----

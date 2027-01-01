@@ -10,7 +10,7 @@
   <img src="https://github.com/Dooode/d2r-mobile/releases/download/assets/two-screens.jpg" width="70%" alt="The Rogue Encampment on the upper screen; the map, four belt slots and Town Portal on the lower one">
 </p>
 
-The game's own code runs directly on your device's processor. No emulator, no streaming, no account, no internet connection. This is a fork of [d2r-mobile by jhaizhou-ops](https://github.com/jhaizhou-ops/d2r-mobile), made for Android handhelds.
+The game's own code runs directly on your device's processor. No emulator, no streaming, no account, and you play offline. This is a fork of [d2r-mobile by jhaizhou-ops](https://github.com/jhaizhou-ops/d2r-mobile), made for Android handhelds.
 
 > **Bring your own game.** There are no game files here and no links to any. You need your own copy of the Nintendo Switch version with the Reign of the Warlock expansion, version 1.0.34 or 1.0.35.
 
@@ -19,7 +19,7 @@ The game's own code runs directly on your device's processor. No emulator, no st
 - **The classic game.** You start with the original rules. Every extra is off until you turn it on.
 - **A second screen.** The map follows you, with your belt, ammunition and Town Portal below it. Tap a potion to drink it. Tap the map to enlarge it.
 - **Your choice of graphics driver.** Use the driver that came with your device, or add a Turnip driver from a ZIP file. If it can't be loaded or crashes at the start, the app goes back to the device's own.
-- **Setup on the handheld.** The app finds your game files on internal storage or an SD card, checks them and builds what it needs.
+- **Setup on the handheld.** The app finds your game files on internal storage or an SD card, checks them and builds what it needs. New versions of the app install from inside it.
 - **Touch and controller.** Change between them at any time.
 - **Saves that move with you.** Leaving the app saves the game. Export all characters as one ZIP file and import them on another device.
 
@@ -64,6 +64,8 @@ Contributors have added Greater Rifts, Boss Rush, automatic potions, a loot filt
 **Does it get hot?** It can, in long fights. Turn the fan up, or set Framerate Cap to 40 or 30.
 
 **Can I play online?** No. There is no multiplayer.
+
+**Does the app go online?** The game never does. The start screen asks GitHub whether there is a new version, and downloads it only if you choose Update. GitHub sees the address of your connection, as every website does. Turn it off under Customize → Updates.
 
 ## Take part
 

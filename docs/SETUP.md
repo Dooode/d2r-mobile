@@ -71,7 +71,15 @@ Leaving the app saves the game: Home, recent apps or screen off.
 
 ## Updates
 
-Install the new APK over the old one. Your saves and settings stay. Some updates need the game files built again; the app says so and offers it.
+When there is a new version, the start screen says so. **What's New** shows what changed and whether the game files have to be built again. Nothing is downloaded until you choose **Update**.
+
+1. **Before the first update** Android wants two switches turned on. **Install** is needed. **Reopen** is optional: with it the app opens again by itself after the update, without it you open it yourself. If Android calls **Reopen** a restricted setting: Android's Settings → Apps → D2R Mobile → the menu with three dots → **Allow restricted settings**.
+2. The app saves a copy of all characters in `Saves export`, downloads the new version, checks it and installs it. You can stop at any time; it continues later where it stopped.
+3. Your saves, settings and graphics drivers stay. If the game files have to be built again, the app offers it.
+
+**Later** asks again at the next start, **Skip This Version** only when the version after it is out. Under Customize → **Updates** you can look by hand, or turn off **Check at Every Start**. Then the app never goes online by itself.
+
+**By hand:** install the new APK from the [download page](../../../releases/latest) over the old one.
 
 ## When something goes wrong
 
@@ -84,6 +92,8 @@ Install the new APK over the old one. Your saves and settings stay. Some updates
 | **Game files don't match** | They come from two versions of the game. Copy both folders from the same one |
 | **Game files need an update** | Build them again. Your saves stay |
 | **Building Stopped** | The reason is below it. **Try Again** continues where possible |
+| **The connection was lost.** | **Try Again** continues the download where it stopped |
+| **Android didn't install the update.** | **Try Again** shows the two switches. Or install the new version by hand |
 | **The added driver didn't work** | You can play with the device's own. **Change Driver** opens the list |
 
 Something else? In the game, open the pause menu and choose **Share Diagnostics**. Attach the file to a [report](../../../issues/new/choose). It holds no saves, account or location, but it does have the names of your characters. Look it over before you post it. Please never post game files, keys or links to them.

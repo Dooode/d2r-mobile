@@ -91,8 +91,8 @@ After each merge: `git fetch origin`, then start the next branch from `origin/ma
 
 **The front page and the setup guide are updated with every release,** in the same pull request as the new version number. Not before, or they promise what nobody can download. Not after, or players install something the page doesn't describe.
 
-1. **Version.** Raise `versionName` and `versionCode` in `dm/android/app/build.gradle`. From now on `scripts/check.sh` fails at `page` until step 5.
-2. **What is new?** Read the rows of [CHANGES.md](CHANGES.md) since the last release. Keep what a player notices, and of that only what ran on a device.
+1. **Version.** Raise `versionName` and `versionCode` in `dm/android/app/build.gradle`. From now on `scripts/check.sh` fails at `page` until step 5, and at `news` until step 2.
+2. **What is new?** Read the rows of [CHANGES.md](CHANGES.md) since the last release. Keep what a player notices, and of that only what ran on a device. **Write the three to five most important points into `dm/android/news.json`,** in all five languages, one line each. The app shows them under What's New before it updates. `important` is only for something like lost saves: the line turns orange and can't be skipped.
 3. **Go through the pages:**
 
    | Part | Look at |
@@ -108,11 +108,12 @@ After each merge: `git fetch origin`, then start the next branch from `origin/ma
 
 4. **Pictures.** If a screen in them has changed, take new ones and replace the files in the release `assets`. Test characters only.
 5. **Say that you looked:** put the new version into the first line of the page. The page stays at about 800 words.
-6. `scripts/check.sh --strict --apk`, then the [handoff](#3-each-time) as always. **The app goes with it, unsigned:** `dm/android/python/make_bundle.sh app <folder>`, then `dm/android/tools/shell_apk.sh unsigned -PdmBuilder=<folder>/parts`. Put it into the handoff folder as `D2RMobile-android-unsigned.apk`, with `scripts/sign_release.sh`, `apksigner.jar` from the Android build tools, the release notes and the pictures. `RELEASE-WITH-QWEN.md` in that folder has the remaining steps for the owner and a small local model, one prompt per step; change the version number in it. On the other computer **the owner** signs it, and installs that very file on a device before it is published:
+6. `scripts/check.sh --strict --apk`, then the [handoff](#3-each-time) as always. **The app goes with it, unsigned:** `dm/android/python/make_bundle.sh app <folder>`, then `dm/android/tools/shell_apk.sh unsigned -PdmBuilder=<folder>/parts`. Put it into the handoff folder as `D2RMobile-android-unsigned.apk`, with `update.in.json` from the same place, `scripts/sign_release.sh`, `apksigner.jar` from the Android build tools, the release notes and the pictures. `RELEASE-WITH-QWEN.md` in that folder has the remaining steps for the owner and a small local model, one prompt per step; change the version number in it. On the other computer **the owner** signs it, and installs that very file on a device before it is published:
    ```bash
    handoff/sign_release.sh handoff/D2RMobile-android-unsigned.apk handoff/apksigner.jar
    ```
-7. **The release on GitHub** has the APK attached, always under the same file name, and isn't marked as a pre-release: only then does `releases/latest` find it. **Release notes:** the same points as in step 2, what to do about the game files, and the devices it was tested on.
-8. **After publishing,** open the page on GitHub once: links, pictures, download, form.
+   It also writes `update.json`, with the size and checksum of the signed app.
+7. **The release on GitHub** has three files: the APK, always under the same name, its `.sha256`, and `update.json`. **The tag is `v` and the version,** for example `v2.4.0`. It isn't marked as a pre-release: only then does `releases/latest` find it. The app looks for its updates in exactly these places ([how](plans/in-app-update.md#how-it-is-built)), so a release without `update.json` reaches nobody who has the app. The release `assets` with the pictures stays a pre-release. **Release notes:** the same points as in step 2, what to do about the game files, and the devices it was tested on.
+8. **After publishing,** open the page on GitHub once: links, pictures, download, form. **Then update once from inside the app,** from the version before.
 
 A release without anything new for players still needs steps 1, 5 and 8.

@@ -209,3 +209,73 @@ dmDriverNotZip	这个文件里没有可用的图形驱动。需要的是包含 m
 dmDriverNotFit	这个驱动不适合本机或当前的 Android 版本。	This driver doesn't fit this device or its Android version.	Este controlador no es adecuado para este dispositivo o su versión de Android.		Este driver não serve para este dispositivo ou para a versão do Android.		이 드라이버는 이 기기나 Android 버전에 맞지 않습니다.	dialog
 dmDriverFull	已经有 %1$d 个驱动。请先移除一个。	There are already %1$d drivers. Remove one first.	Ya hay %1$d controladores. Elimina uno antes.		Já há %1$d drivers. Remova um antes.		이미 드라이버가 %1$d개 있습니다. 먼저 하나를 제거하세요.	dialog
 dmDriverWindow	这台设备没有文件选择窗口。	This device has no window for choosing files.	Este dispositivo no tiene ventana para elegir archivos.		Este dispositivo não tem janela para escolher arquivos.		이 기기에는 파일 선택 창이 없습니다.	dialog
+dmUpdates	更新	Updates	Actualizaciones		Atualizações		업데이트	Customize: button; page title; name of the message in Android
+dmUpdateHere	Diablo 2 Mobile %1$s 已发布	Diablo 2 Mobile %1$s is here	Ya está aquí Diablo 2 Mobile %1$s		Diablo 2 Mobile %1$s chegou		Diablo 2 Mobile %1$s 출시	Start: message
+dmUpdateImportant	重要更新：%1$s	Important update: %1$s	Actualización importante: %1$s		Atualização importante: %1$s		중요 업데이트: %1$s	Start: message
+dmUpdateNews	新内容	What's New	Novedades		Novidades		새로운 점	Start and Updates: button
+dmUpdateNewsIn	%1$s 的新内容	What's New in %1$s	Novedades de la %1$s		Novidades da %1$s		%1$s의 새로운 점	page title
+dmUpdateFilesStay	保持不变。	They stay as they are.	Se quedan como están.		Ficam como estão.		그대로 유지됩니다.	What's New: game files
+dmUpdateFilesAgain	更新后需要重新生成，大约 7 分钟。	They have to be built again after the update, about 7 minutes.	Hay que crearlos de nuevo después, unos 7 minutos.		Precisam ser criados de novo depois, cerca de 7 minutos.		업데이트 후 다시 만들어야 합니다. 약 7분 걸립니다.	What's New: game files
+dmUpdateFilesGone	需要重新生成，但找不到 Nintendo Switch 文件。	They have to be built again. Your Nintendo Switch files are missing.	Hay que crearlos de nuevo. Faltan tus archivos de Nintendo Switch.		Precisam ser criados de novo. Faltam seus arquivos do Nintendo Switch.		다시 만들어야 하지만 Nintendo Switch 파일이 없습니다.	What's New: game files
+dmUpdateFilesComputer	它们是在电脑上制作的。请先在电脑上重新制作。	They are from a computer. Build new ones there first.	Son de un ordenador. Antes crea allí unos nuevos.		São de um computador. Antes, crie novos lá.		컴퓨터에서 만든 파일입니다. 먼저 컴퓨터에서 새로 만드세요.	What's New: game files
+dmUpdateWait	建议以后再更新：没有新的游戏文件就无法游戏。	Better update later: without new game files you can't play.	Mejor actualiza más tarde: sin archivos nuevos no puedes jugar.		Melhor atualizar depois: sem arquivos novos não dá para jogar.		나중에 업데이트하세요. 새 게임 파일이 없으면 플레이할 수 없습니다.	What's New: below, with the two before
+dmUpdateSaves	角色和设置	Characters and Settings	Personajes y ajustes		Personagens e configurações		캐릭터와 설정	What's New
+dmUpdateSavesText	都会保留。更新前会先保存所有角色的副本。	They stay. A copy of all characters is saved first.	Se conservan. Antes se guarda una copia de todos los personajes.		Continuam aqui. Antes, uma cópia de todos os personagens é salva.		그대로 유지됩니다. 먼저 모든 캐릭터의 사본을 저장합니다.	What's New
+dmUpdateLoad	下载	Download	Descarga		Download		다운로드	What's New; second step of an update
+dmUpdateLoadText	%1$s MB。可用空间 %2$s GB。	%1$s MB. %2$s GB are free.	%1$s MB. Hay %2$s GB libres.		%1$s MB. Há %2$s GB livres.		%1$s MB. 여유 공간 %2$s GB.	What's New: size and free space
+dmUpdateGo	更新	Update	Actualizar		Atualizar		업데이트	button
+dmUpdateLater	以后再说	Later	Más tarde		Mais tarde		나중에	button
+dmUpdateSkip	跳过这个版本	Skip This Version	Omitir esta versión		Pular esta versão		이 버전 건너뛰기	button
+dmUpdateFirst	第一次更新之前	Before the First Update	Antes de la primera actualización		Antes da primeira atualização		첫 업데이트 전에	page title
+dmUpdateInstall	1. 安装	1. Install	1. Instalar		1. Instalar		1. 설치	first switch: heading
+dmUpdateInstallHead	让 App 安装更新	Let the app install updates	Instalar actualizaciones		Instalar atualizações		앱이 업데이트를 설치하게 하기	first switch
+dmUpdateInstallText	Android 会询问一次，是否允许这个 App 安装更新。	Android asks once whether this app may install its updates.	Android pregunta una vez si esta app puede instalar sus actualizaciones.		O Android pergunta uma vez se este app pode instalar suas atualizações.		이 앱이 업데이트를 설치해도 되는지 Android가 한 번 묻습니다.	first switch
+dmUpdateInstallNeed	必需	Needed	Necesario		Necessário		필수	first switch: below the picture
+dmUpdateReopen	2. 重新打开	2. Reopen	2. Reabrir		2. Reabrir		2. 다시 열기	second switch: heading
+dmUpdateReopenHead	让 App 自动重新打开	Let the app reopen itself	Reabrir la app sola		Reabrir o app sozinho		앱이 스스로 다시 열리게 하기	second switch
+dmUpdateReopenText	Android 把它叫做“显示在其他应用的上层”。请在列表里选择 %1$s。	Android calls this “Display over other apps”. Choose %1$s in the list.	Android lo llama “Mostrar sobre otras aplicaciones”. Elige %1$s en la lista.		O Android chama isso de “Sobrepor a outros apps”. Escolha %1$s na lista.		Android에서는 “다른 앱 위에 표시”라고 합니다. 목록에서 “%1$s” 항목을 선택하세요.	second switch, with Android's own name for it; %1$s is the name Android shows for the app
+dmUpdateReopenNeed	可选。不允许的话，请自己重新打开。	Optional. Without it, open the app yourself.	Opcional. Sin esto, abre la app manualmente.		Opcional. Sem isso, abra o app manualmente.		선택 사항. 허용하지 않으면 직접 다시 여세요.	second switch: below the picture
+dmUpdateAllow	允许	Allow	Permitir		Permitir		허용	button
+dmUpdateAllowed	已允许	Allowed	Permitido		Permitido		허용됨	instead of the button
+dmUpdating	正在更新到 %1$s	Updating to %1$s	Actualizando a la %1$s		Atualizando para a %1$s		%1$s 업데이트 중	page title, and the message in Android's list
+dmUpdateStepCopy	角色副本	Copy of the Characters	Copia de los personajes		Cópia dos personagens		캐릭터 사본	first step
+dmUpdateStepInstall	检查并安装	Check and Install	Comprobar e instalar		Verificar e instalar		확인 및 설치	third step
+dmUpdateOf	%1$s / %2$s MB	%1$s of %2$s MB	%1$s de %2$s MB		%1$s de %2$s MB		%2$s MB 중 %1$s MB	loaded so far
+dmUpdateStay	随时可以停止。新版本装好之前，现在的版本一直保留。	You can stop at any time. Your version stays until the new one is installed.	Puedes detenerlo cuando quieras. Tu versión sigue ahí hasta instalar la nueva.		Você pode parar quando quiser. Sua versão fica até a nova ser instalada.		언제든지 중지할 수 있습니다. 새 버전이 설치될 때까지 현재 버전이 유지됩니다.	updating
+dmUpdateCloses	App 现在会关闭，然后自动重新打开。	The app closes now and reopens by itself.	La app se cierra ahora y se vuelve a abrir sola.		O app fecha agora e abre de novo sozinho.		앱이 닫혔다가 저절로 다시 열립니다.	updating: the last seconds
+dmUpdateClosesOpen	App 现在会关闭。之后请重新打开。	The app closes now. Open it again afterwards.	La app se cierra ahora. Después, ábrela de nuevo.		O app fecha agora. Depois, abra-o de novo.		앱이 닫힙니다. 잠시 후 다시 여세요.	updating: the last seconds, without the second switch
+dmUpdateStopAsk	停止更新？	Stop Updating?	¿Detener la actualización?		Parar a atualização?		업데이트를 중지할까요?	dialog title
+dmUpdateStopText	已下载的部分会保留，以后可以继续。	What is loaded is kept. You can continue later.	Lo descargado se conserva. Puedes continuar más tarde.		O que foi baixado fica guardado. Você pode continuar depois.		받은 부분은 보관됩니다. 나중에 계속할 수 있습니다.	dialog
+dmUpdateKeep	继续更新	Keep Updating	Seguir actualizando		Continuar atualizando		계속 업데이트	dialog button
+dmUpdateFinished	更新完成	Update finished	Actualización terminada		Atualização concluída		업데이트 완료	message in Android's list
+dmUpdateTap	点按即可开始游戏	Tap to play	Toca para jugar		Toque para jogar		눌러서 플레이	message in Android's list
+dmUpdateDone	已更新到 %1$s	Updated to %1$s	Actualizado a la %1$s		Atualizado para a %1$s		%1$s 업데이트 완료	Start: message, once
+dmUpdateDoneNote	角色和设置没有变化。	Characters and settings are unchanged.	Los personajes y ajustes siguen igual.		Personagens e configurações continuam iguais.		캐릭터와 설정은 그대로입니다.	Start: message, once
+dmUpdateRebuild	请重新生成游戏文件	Build the game files again	Crea de nuevo los archivos		Crie os arquivos de novo		게임 파일을 다시 만드세요	Start: message, once
+dmUpdateRebuildNote	已更新到 %1$s。生成大约需要 7 分钟。请先接上充电器。	Updated to %1$s. Building takes about 7 minutes. Connect the charger first.	Actualizado a la %1$s. Tarda unos 7 minutos. Conecta antes el cargador.		Atualizado para a %1$s. Leva cerca de 7 minutos. Conecte o carregador antes.		%1$s 업데이트 완료. 만드는 데 약 7분 걸립니다. 먼저 충전기를 연결하세요.	Start: message, once
+dmUpdateFailed	更新没有完成	Update Stopped	La actualización se detuvo		A atualização parou		업데이트가 중단되었습니다	page title
+dmUpdateStill	%1$s 版仍然可用，可以照常游戏。	Version %1$s still works. You can play as before.	La versión %1$s sigue funcionando. Puedes jugar como antes.		A versão %1$s continua funcionando. Você pode jogar como antes.		%1$s 버전은 그대로 작동합니다. 이전처럼 플레이할 수 있습니다.	after a problem
+dmUpdateFailNet	连接断开了。已下载的部分会保留。	The connection was lost. What is loaded is kept.	Se perdió la conexión. Lo descargado se conserva.		A conexão caiu. O que foi baixado fica guardado.		연결이 끊겼습니다. 받은 부분은 보관됩니다.	problem
+dmUpdateFailSpace	空间不足。更新需要 %1$s MB，现在可用 %2$s MB。	Not enough space. The update needs %1$s MB, and %2$s MB are free.	No hay espacio. La actualización necesita %1$s MB y hay %2$s MB libres.		Falta espaço. A atualização precisa de %1$s MB e há %2$s MB livres.		공간이 부족합니다. %1$s MB가 필요하지만 %2$s MB만 남았습니다.	problem
+dmUpdateFailAndroid	Android 没有安装这个更新。	Android didn't install the update.	Android no instaló la actualización.		O Android não instalou a atualização.		Android가 업데이트를 설치하지 않았습니다.	problem
+dmUpdateFailFile	下载的文件不正确，已删除。	The loaded file isn't right, so it was deleted.	El archivo descargado no es correcto y se eliminó.		O arquivo baixado não está correto e foi apagado.		받은 파일이 올바르지 않아 삭제했습니다.	problem
+dmUpdateFailCopy	无法复制角色，所以什么都没有改动。	The characters couldn't be copied, so nothing was changed.	No se pudieron copiar los personajes, así que no se ha cambiado nada.		Não foi possível copiar os personagens, então nada foi alterado.		캐릭터를 복사하지 못해 아무것도 바꾸지 않았습니다.	problem
+dmUpdateCopyAsk	不保存副本就更新？	Update without a copy?	¿Actualizar sin la copia?		Atualizar sem a cópia?		사본 없이 업데이트할까요?	dialog title, after dmUpdateFailCopy and Try Again
+dmUpdateCopyText	更新不会改动角色，只是没有额外的副本。	An update doesn't change your characters. Only the extra copy would be missing.	La actualización no cambia los personajes. Solo faltaría la copia adicional.		A atualização não altera os personagens. Só faltaria a cópia extra.		업데이트는 캐릭터를 바꾸지 않습니다. 추가 사본만 없게 됩니다.	dialog
+dmUpdateCopyNot	不保存副本	Without a Copy	Sin copia		Sem cópia		사본 없이	dialog button
+dmUpdateNot	还没有检查过。	Not checked yet.	Aún sin comprobar.		Ainda não verificado.		아직 확인하지 않았습니다.	Updates, when Check at Every Start is off
+dmUpdateNewest	已是最新版本。今天 %1$s 检查过。	This is the newest version. Checked today at %1$s.	Es la versión más reciente. Comprobado hoy a las %1$s.		Esta é a versão mais recente. Verificado hoje às %1$s.		최신 버전입니다. 오늘 %1$s에 확인했습니다.	Updates; %1 = time
+dmUpdateThere	%1$s 版已发布。	Version %1$s is here.	Ya está la versión %1$s.		A versão %1$s chegou.		%1$s 버전이 나왔습니다.	Updates
+dmUpdateSkipped	%1$s 版已发布，你跳过了它。	Version %1$s is here. You skipped it.	Ya está la versión %1$s. La omitiste.		A versão %1$s chegou. Você a pulou.		%1$s 버전이 나왔습니다. 건너뛴 버전입니다.	Updates
+dmUpdateOffline	GitHub 没有响应。有网络连接吗？	GitHub didn't answer. Is there a connection?	GitHub no respondió. ¿Hay conexión?		O GitHub não respondeu. Há conexão?		GitHub가 응답하지 않습니다. 연결되어 있나요?	Updates
+dmUpdateChecking	正在检查…	Checking…	Comprobando…		Verificando…		확인 중…	Updates
+dmUpdateNow	立即检查	Check Now	Comprobar		Verificar		지금 확인	Updates: button
+dmUpdateEvery	每次启动时检查	Check at Every Start	Comprobar en cada inicio		Verificar a cada início		시작할 때마다 확인	Updates
+dmUpdateEveryOn	已开启。只向 GitHub 询问最新版本。	On. Only asks GitHub for the newest version.	Activado. Solo pregunta a GitHub por la última versión.		Ligado. Só pergunta ao GitHub qual é a versão mais recente.		켜짐. GitHub에 최신 버전만 묻습니다.	Updates
+dmUpdateEveryOff	已关闭。App 不会自己联网。	Off. The app never goes online by itself.	Desactivado. La app nunca se conecta por su cuenta.		Desligado. O app nunca se conecta sozinho.		꺼짐. 앱이 스스로 인터넷에 연결하지 않습니다.	Updates
+dmUpdateOff	关闭	Turn Off	Desactivar		Desligar		끄기	button
+dmUpdateOn	开启	Turn On	Activar		Ligar		켜기	button
+dmUpdateComes	更新后自动打开	Reopen after an Update	Reabrir tras actualizar		Reabrir após atualizar		업데이트 후 다시 열기	Updates
+dmUpdateComesOn	已允许。App 会自动重新打开。	Allowed. The app reopens by itself.	Permitido. La app se abre sola.		Permitido. O app abre sozinho.		허용됨. 앱이 저절로 다시 열립니다.	Updates
+dmUpdateComesOff	未允许。更新后请自己重新打开。	Not allowed. After an update, open the app yourself.	No permitido. Tras actualizar, abre la app manualmente.		Não permitido. Após atualizar, abra o app manualmente.		허용되지 않음. 업데이트 후 직접 다시 여세요.	Updates
+dmLanguage	zh	en	es		pt		ko	not shown: which column of update.json the texts of a new version come from

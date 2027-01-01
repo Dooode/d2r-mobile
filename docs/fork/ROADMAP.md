@@ -20,11 +20,11 @@ Written 2026-12-30, state of 2027-01-01. Update the state column in the same com
 | 9 | [Classic by default, extras by choice](plans/classic-by-default.md) | in the pack | yes | no | part 5: a new character; comparison with the original |
 | 10 | [Remove Russian](plans/remove-russian.md) from the language switcher, the app and the pack | in the pack | yes | nobody looked | a look at the language list |
 | 11 | [Loading screen and second screen, round 2](plans/second-screen-round-2.md) | in the pack | rows 1 to 8 of its 15 improvements, the loading screen, the game's gate | all of it on the Duo ([test](perf/2026-12-31-duo.md)) | parts 11 to 17 and 20 on the Thor; the inventory question (row 13); then rows 9 to 12 |
-| 12 | [Updating from inside the app](plans/in-app-update.md): looks for a new release at every launch, installs it, starts again | no | no, planned for the release after the first one | no; a small test app did it in emulators | [screens](drafts/update-v1.html) approved; the test app on all three devices |
+| 12 | [Updating from inside the app](plans/in-app-update.md): looks for a new release at every launch, installs it, starts again | no | yes, 2027-01-01, in the first release | Thor: with and without reopening by itself | the Duo and the Odin 3 Max; once from the real GitHub page, with the second release |
 
 Beyond the list: [leaving out the cutscenes](plans/cutscenes-off.md) to save space, [fewer stutters on the Thor](perf/2026-12-30-thor-cores.md), and three faults found on the Duo and fixed.
 
-**State on 2027-01-01: ten of the first twelve are built and together on one branch. Testing and the release are behind.** All parts of the test are in [TEST-SESSION.md](TEST-SESSION.md). No full regression pass (below) is on record for either device.
+**State on 2027-01-01: eleven of the thirteen are built and together on one branch. Testing and the release are behind.** All parts of the test are in [TEST-SESSION.md](TEST-SESSION.md). No full regression pass (below) is on record for either device.
 
 **Start new work from `android/release-2.4.0`,** which is `android/driver-menu` and the first release. `android/driver-menu` contains `android/combined` up to 4a7372c9 and with it the work of all other branches and this plan, and on top the options tabs (pack `0ef78518`) and the driver results from the Odin and the Duo. Only upstream pull request 352 (`android/pr-352`) is apart, it waits for a measurement on the Duo. The change log is [CHANGES.md](CHANGES.md), speed work has its own [plan](SPEED-PLAN.md), measurements are in [perf/](perf/). What we reuse from D2R-Rakanishu, and why its engine isn't faster than ours: [RAKANISHU.md](RAKANISHU.md).
 
@@ -42,7 +42,7 @@ Beyond the list: [leaving out the cutscenes](plans/cutscenes-off.md) to save spa
 2. The Duo: sound, vibration, a heavy fight; then measure 352, because the GPU is the limit there.
 3. The first release (update 8): building the game files once on a device, then the owner signs and publishes from another computer. [What is left](plans/github-page.md#before-the-first-release).
 4. The inventory question of round 2.
-5. **After the first release, wanted by the owner:** [updating from inside the app](plans/in-app-update.md) (update 12). Its screens are drawn in HTML and approved. Next is the small test app on all three devices.
+5. With the second release: the first update from the real GitHub page, on all three devices ([plan](plans/in-app-update.md)).
 
 ## The import pack
 

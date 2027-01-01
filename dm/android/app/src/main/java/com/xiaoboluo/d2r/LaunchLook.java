@@ -176,8 +176,35 @@ final class LaunchLook {
         }
     }
 
+    // What Android's page with a switch looks like, without words except the name of the app: the first one shows this app alone, the second one a list before it
+    Drawable picture(boolean list) { return new Picture(list); }
+    private final class Picture extends Drawn {
+        private final boolean list; private final Drawable icon; private final String name;
+        Picture(boolean list) { this.list = list; android.content.pm.ApplicationInfo i = context.getApplicationInfo(); icon = i.loadIcon(context.getPackageManager()); name = String.valueOf(i.loadLabel(context.getPackageManager())); }
+        @Override public void draw(Canvas c) {
+            Rect b = getBounds(); float w = b.width() / k; c.save(); c.translate(b.left, b.top);
+            box(c, -4, -4, w + 8, b.height() / k + 8, 22, 0xff3a3a40); box(c, -2, -2, w + 4, b.height() / k + 4, 20, 0xff000000); box(c, 0, 0, w, b.height() / k, 18, 0xff1d1e23);
+            p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD)); p.setTextSize(25 * k);
+            if (list) {
+                box(c, 36, 24, 48, 48, 12, 0xff3a3b42); box(c, 108, 42, w * .3f, 12, 6, 0x9955565e); icon(c, 36, 92, 48); p.setColor(0xfff0f0f4); p.setTextAlign(Paint.Align.LEFT); c.drawText(name, 108 * k, 125 * k, p);
+                box(c, 36, 181, w * .44f, 12, 6, 0xff55565e); toggle(c, w - 110, 166); ring(c, 20, 80, w - 40, 72);
+            } else {
+                icon(c, w / 2 - 30, 20, 60); p.setColor(0xfff0f0f4); p.setTextAlign(Paint.Align.CENTER); c.drawText(name, w / 2 * k, 110 * k, p);
+                box(c, 36, 164, w * .44f, 12, 6, 0xff55565e); toggle(c, w - 110, 149); ring(c, w - 124, 135, 102, 70);
+            }
+            c.restore();
+        }
+        private void box(Canvas c, float x, float y, float w, float h, float round, int color) { p.setShader(null); p.setStyle(Paint.Style.FILL); p.setColor(color); c.drawRoundRect(x * k, y * k, (x + w) * k, (y + h) * k, round * k, round * k, p); }
+        private void icon(Canvas c, float x, float y, float size) { icon.setBounds(px(x), px(y), px(x + size), px(y + size)); icon.draw(c); }
+        private void toggle(Canvas c, float x, float y) { box(c, x, y, 74, 42, 21, 0xffa8c7fa); p.setColor(0xff062e6f); c.drawCircle((x + 53) * k, (y + 21) * k, 16 * k, p); }
+        private void ring(Canvas c, float x, float y, float w, float h) {
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(4 * k); p.setColor(0x80ffd678); p.setMaskFilter(new BlurMaskFilter(9 * k, BlurMaskFilter.Blur.NORMAL)); r.set((x + 2) * k, (y + 2) * k, (x + w - 2) * k, (y + h - 2) * k); c.drawRoundRect(r, 14 * k, 14 * k, p);
+            p.setMaskFilter(null); p.setColor(FOCUS); c.drawRoundRect(r, 14 * k, 14 * k, p); p.setStyle(Paint.Style.FILL);
+        }
+    }
+
     // ---- Small signs, as part of a text line or beside a row ----
-    static final int TICK = 0, BANG = 1, BUTTON_A = 2, BUTTON_B = 3, BUTTON_START = 4, FOLDER = 5;
+    static final int TICK = 0, BANG = 1, BUTTON_A = 2, BUTTON_B = 3, BUTTON_START = 4, FOLDER = 5, DOT = 6;
     Drawable sign(int what) { return new Sign(what); }
     private final class Sign extends Drawn {
         private final int what; private final int w, h;
@@ -190,6 +217,7 @@ final class LaunchLook {
             switch (what) {
                 case TICK: p.setColor(GOOD); c.drawLines(new float[] { x - 12 * k, y + k, x - 3 * k, y + 10 * k, x - 4.6f * k, y + 10 * k, x + 13 * k, y - 12 * k }, p); break;
                 case FOLDER: p.setStrokeWidth(2 * k); p.setColor(0xff6f5a35); c.drawLines(new float[] { x - 5 * k, b.top, x - 5 * k, y, x - 5 * k, y, x + 10 * k, y }, p); break;
+                case DOT: c.save(); c.rotate(45, x, y); p.setStyle(Paint.Style.FILL); p.setColor(0xff000000); c.drawRect(x - 8.5f * k, y - 8.5f * k, x + 8.5f * k, y + 8.5f * k, p); p.setColor(0xffb98d45); c.drawRect(x - 6.5f * k, y - 6.5f * k, x + 6.5f * k, y + 6.5f * k, p); c.restore(); break;
                 case BANG: p.setStyle(Paint.Style.FILL); p.setColor(WARN); letter(c, "!", x, y, 38); break;
                 default:
                     p.setStrokeWidth(2 * k); p.setColor(0xff8b8473); c.drawCircle(x, y, 18 * k, p);

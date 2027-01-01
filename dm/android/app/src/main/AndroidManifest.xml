@@ -1,15 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 两个权限：所有文件访问（读玩家放在 Download/S2X/D2R Mobile/data 的游戏资源）；震动（自定义页「高价值物品掉落时震动」，#289，
-     普通权限，装好即有，不弹窗）。不联网、不要别的权限。 -->
+     普通权限，装好即有，不弹窗）。最初不联网、不要别的权限；后来加的见下面的英文。 -->
 <!-- Two permissions: all files access (to read the game resources the player puts in Download/S2X/D2R Mobile/data); vibration (the Custom
-     page's "Vibrate on valuable drops", #289, a normal permission granted at install with no prompt). No network, no other permissions.
-     Since then also three normal ones for PackService, which builds the import pack: it must go on while the player looks at another app. -->
+     page's "Vibrate on valuable drops", #289, a normal permission granted at install with no prompt). At first no network and no other permissions. Since then:
+     Three normal ones for PackService, which builds the import pack, and UpdateService: they must go on while the player looks at another app.
+     Five for updates from inside the app. INTERNET: only UpdateLoad uses it, for two files from this project's page on GitHub; the game stays offline (hle_net.c,
+     dm/android/tests/test_network.py). Installing its own new version, without a question once the player has allowed it. Display over other apps: Android lets an app
+     open itself after an update only with this, nothing is ever drawn over another app. Notifications: for players who don't allow that. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-feature android:name="android.hardware.vulkan.version" android:version="0x401000" android:required="true" />
     <application
         android:label="${dmLabel}"
@@ -19,6 +27,7 @@
         android:appCategory="game"
         android:isGame="true"
         android:allowBackup="false"
+        android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
         <!-- What the app opens with. In a process of its own, so nothing of it stays in memory beside the game -->
         <activity
@@ -35,6 +44,11 @@
             </intent-filter>
         </activity>
         <service android:name=".PackService" android:exported="false" android:process=":launch" android:foregroundServiceType="dataSync" />
+        <service android:name=".UpdateService" android:exported="false" android:process=":launch" android:foregroundServiceType="dataSync" />
+        <receiver android:name=".UpdateService$Answer" android:exported="false" android:process=":launch" />
+        <receiver android:name=".UpdateService$Replaced" android:exported="false" android:process=":launch">
+            <intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
+        </receiver>
         <activity
             android:name=".DmActivity"
             android:theme="@style/GameTheme"

@@ -55,9 +55,10 @@ t "构建 APK"
 if [ $KIND = release ]; then
   SIGN=${DM_ANDROID_SIGN:-$HOME/.config/dm-android/release.env}; [ -f "$SIGN" ] || die "没有正式钥匙配置 $SIGN"
   set -a; . "$SIGN"; set +a; [ -f "${DM_ANDROID_KEYSTORE:-}" ] && [ -n "${DM_ANDROID_KEY_PASS:-}" ] || die "钥匙配置不全：$SIGN"
-  TASK=:app:assembleRelease; OUT=$W/dm/android/app/build/outputs/apk/release/app-release.apk
-elif [ $KIND = unsigned ]; then unset DM_ANDROID_KEYSTORE; TASK=:app:assembleRelease; OUT=$W/dm/android/app/build/outputs/apk/release/app-release-unsigned.apk
-else unset DM_ANDROID_KEYSTORE; TASK=:app:assembleDebug; OUT=$W/dm/android/app/build/outputs/apk/debug/app-debug.apk; fi
+  TASK=':app:lintRelease :app:assembleRelease'; OUT=$W/dm/android/app/build/outputs/apk/release/app-release.apk
+elif [ $KIND = unsigned ]; then unset DM_ANDROID_KEYSTORE; TASK=':app:lintRelease :app:assembleRelease'; OUT=$W/dm/android/app/build/outputs/apk/release/app-release-unsigned.apk
+else unset DM_ANDROID_KEYSTORE; TASK=':app:lintDebug :app:assembleDebug';   # lint: calls that Android 12 doesn't have (build.gradle)
+  OUT=$W/dm/android/app/build/outputs/apk/debug/app-debug.apk; fi
 rm -f "$OUT"   # 增量打包会在旧 APK 上追加、留下空洞（实测 25 MB 的内容出了 46 MB），整份重写 | incremental packaging appends to the old APK and leaves holes (25 MB of content came out as 46 MB in a test); rewrite it whole
 gradle --no-daemon -q -p "$W/dm/android" $TASK -PdmGenDir="$G" -PdmPython="$PY" "$@" > "$O/build.log" 2>&1 || { grep -E "error|FAIL" "$O/build.log" | head -8; die "构建失败，日志 $O/build.log"; }
 cp "$OUT" "$O/D2RMobile-android.apk" || die "没找到构建出的 APK"
@@ -103,6 +104,7 @@ fi
 if [ $KIND != debug ]; then
   "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/aapt2" dump xmltree --file AndroidManifest.xml "$A" | grep -q 'android:debuggable' && die "正式包是可调试的"
 fi
+"$PY" "$DM/android/tests/test_network.py" --apk "$A" > "$O/network.log" 2>&1 || { grep -v "^ok" "$O/network.log"; die "something besides the update could go online"; }
 bad=$(unzip -l "$A" | awk '{print $4}' | grep -vx 'assets/builder\.zip' | grep -E '\.(xgs|patched\.bin|data)$|^assets/|overlay|derived\.tsv' | head -3)
 [ -z "$bad" ] || die "APK 里带了不该有的文件：$bad"
 # With -PdmBuilder: the scripts and programs that build the pack on the device. Of shaders it has only the project's own four. app_parts.py has looked for local paths
@@ -111,4 +113,5 @@ if [ -f "$X/assets/builder.zip" ]; then
   [ -z "$bad" ] || die "builder.zip has files that don't belong there: $bad"
   t "Builds the import pack itself: $(unzip -l "$X/assets/builder.zip" | tail -1 | awk '{print $2}') files, $(($(stat -f %z "$X/assets/builder.zip") / 1048576)) MB"
 fi
+[ $KIND != unsigned ] || "$PY" "$DM/../scripts/update_json.py" > "$O/update.in.json" || die "no update.in.json"   # what sign_release.sh makes update.json from
 t "好了（${KIND}）：${A}（$(($(stat -f %z "$A") / 1048576)) MB）；核了真表里 $n 个源码里没有的字符串，原生库里 0 处；APK 里没有游戏程序 / 着色器包 / 覆盖层，也没有本机路径"

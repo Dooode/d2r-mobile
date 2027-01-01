@@ -243,6 +243,7 @@ final class SaveTransfer {
         out.putNextEntry(e); out.write((text + "\n").getBytes(StandardCharsets.UTF_8)); out.closeEntry();
     }
 
+    private static final OutputStream NOWHERE = new OutputStream() { @Override public void write(int b) {} @Override public void write(byte[] b, int from, int n) {} };   // Android 12 has no OutputStream.nullOutputStream
     // to = null only checks. Refuses paths that lead out of the folder, and more than a save folder can hold. Hidden files stay out
     static void unzip(File zip, File to) throws IOException {
         byte[] buffer = new byte[1 << 16]; int files = 0; long total = 0;
@@ -256,7 +257,7 @@ final class SaveTransfer {
                 File f = to == null ? null : new File(to, name);
                 if (f != null) { mkdirs(f.getParentFile()); if (f.exists()) throw new IOException("twice in the ZIP: " + name); }
                 CRC32 crc = new CRC32(); long size = 0;
-                try (InputStream in = z.getInputStream(e); OutputStream out = f == null ? OutputStream.nullOutputStream() : new FileOutputStream(f)) {
+                try (InputStream in = z.getInputStream(e); OutputStream out = f == null ? NOWHERE : new FileOutputStream(f)) {
                     for (int n; (n = in.read(buffer)) > 0; ) {
                         size += n; total += n;
                         if (total > MAX_UNPACKED) throw new IOException("larger than " + (MAX_UNPACKED >> 20) + " MB");

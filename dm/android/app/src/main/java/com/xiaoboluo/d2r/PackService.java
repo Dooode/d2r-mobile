@@ -84,7 +84,7 @@ public final class PackService extends Service {
     }
     private Notification note() {
         getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(CHANNEL, getString(R.string.dmLaunchBuilding), NotificationManager.IMPORTANCE_LOW));
-        PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, LaunchActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent open = PendingIntent.getActivity(this, 0, LaunchActivity.icon(this), PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_download).setContentTitle(getString(R.string.dmLaunchBuilding))
             .setProgress(100, Math.max(0, shown), shown < 0).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true).build();
     }

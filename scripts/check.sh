@@ -50,6 +50,8 @@ run i18n_literals python3 dm/i18n/scan_literals.py
 run i18n_table python3 dm/ios/tools/dm_i18n.py --check
 run no_russian python3 scripts/no_russian.py
 run launch_title python3 dm/android/tools/gen_title.py --check
+run network python3 $A/tests/test_network.py
+run news python3 scripts/update_json.py --check
 run notices python3 dm/android/tools/gen_notices.py --check
 run mode_scan python3 dm/host/tests/mode_scan.py dm
 run native_write_scan python3 dm/host/tests/native_write_scan.py dm/host
@@ -85,6 +87,8 @@ if [ -n "$WASM" ]; then for t in occlusion_batch_test texel_memo_lifetime_test t
 else skip "occlusion_batch, texel_memo_lifetime, texture_cache, vk_table" "no Android NDK"; fi
 if [ -x "${JAVA_HOME:-/nonexistent}/bin/javac" ]; then
   run java_text_input java_test TextInputRulesTest $J/TextInputRules.java
+  run java_update_info java_test UpdateInfoTest $J/UpdateInfo.java
+  run java_update_job java_test UpdateJobTest $J/UpdateJob.java $J/UpdateLoad.java $J/UpdateInfo.java
   run java_save_transfer java_test SaveTransferTest $J/SaveTransfer.java
   run java_game_folder java_test GameFolderTest $J/GameFolder.java $J/Films.java
   run java_films java_test FilmsTest $J/Films.java $J/GameFolder.java
