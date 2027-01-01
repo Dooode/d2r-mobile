@@ -59,7 +59,7 @@ Before: battery over 50%. Use D2R Dev. **Export the saves there first:** Customi
 
 | # | What | How | Time | Passes when |
 |---|---|---|---|---|
-| 22 | **Options tabs** | with a controller: Options, go through all four tabs; then the same by touch | 1 min | every title is whole and on one line; with the controller the line is under each section title, not through the text below; a tap opens the tab it is on |
+| 22 | **Options tabs**. **Passed on the Duo, 2027-01-01**; left: the Odin and the Thor | with a controller: Options, go through all four tabs; then the same by touch | 1 min | every title is whole and on one line; with the controller the line is under each section title, not through the text below; a tap opens the tab it is on |
 
 For the apps of parts 1 to 13, part 1 can be left out with a pack from the computer; its code has to begin with `e635d4bf`.
 
