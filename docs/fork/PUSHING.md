@@ -79,6 +79,35 @@ git remote set-url --push origin DISABLED-push-from-the-other-computer
 
 After each merge: `git fetch origin`, then start the next branch from `origin/main`.
 
-## Releases, later
+## Releases
+
+**The first one** has a [list of its own](plans/github-page.md#before-the-first-release).
 
 Nobody but upstream has upstream's signing key, so an APK from this fork can never update an installed upstream app, and uninstalling that app deletes its saves. Before the first release, give the fork its own application ID (`-PdmAppId=`), so that both can be installed and saves can move through export and import. Create the signing key once and back it up: losing it puts your own players in the same position.
+
+### Every release
+
+**The front page and the setup guide are updated with every release,** in the same pull request as the new version number. Not before, or they promise what nobody can download. Not after, or players install something the page doesn't describe.
+
+1. **Version.** Raise `versionName` and `versionCode` in `dm/android/app/build.gradle`. From now on `scripts/check.sh` fails at `page` until step 5.
+2. **What is new?** Read the rows of [CHANGES.md](CHANGES.md) since the last release. Keep what a player notices, and of that only what ran on a device.
+3. **Go through the pages:**
+
+   | Part | Look at |
+   |---|---|
+   | What you get | Does a new feature belong here? There are six points: for a new one, join or drop another. Is every old one still true? |
+   | Devices | New devices, frame rates from `perf/`, the graphics driver that works. The same in the setup guide's table of drivers |
+   | Bring your own game, Get started | Game versions, free space, folder names, the words on the buttons |
+   | Extras | New ones go into [FEATURES.md](FEATURES.md), with their author |
+   | Questions and known problems | What did players ask since the last release? Take out what is fixed, add what is known and open |
+   | Credits | New code from others, and its license |
+   | Setup guide | Every word in bold is the app's own text: compare with `dm/i18n/android_text.tsv`. Does this release need the game files built again? |
+   | Form for problems | Game versions, and whether the questions still fit |
+
+4. **Pictures.** If a screen in them has changed, take new ones and replace the files in the release `assets`. Test characters only.
+5. **Say that you looked:** put the new version into the first line of the page. The page stays at about 800 words.
+6. `scripts/check.sh --strict --apk`, then the [handoff](#3-each-time) as always.
+7. **Release notes:** the same points as in step 2, what to do about the game files, and the devices it was tested on.
+8. **After publishing,** open the page on GitHub once: links, pictures, download, form.
+
+A release without anything new for players still needs steps 1, 5 and 8.

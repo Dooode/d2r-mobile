@@ -16,7 +16,7 @@ Written 2026-12-30, state of 2027-01-01. Update the state column in the same com
 | 5 | [Cutscenes, then intro](plans/intro-and-cutscenes.md) | in the pack | yes | both work on the Duo, cutscenes also on the Thor | parts 16 to 18 on the Thor, a real change of act |
 | 6 | [Vibration strength](plans/vibration.md) | in the pack | yes | Thor | how it feels on the Duo |
 | 7 | [Building game files on the device](plans/on-device-build-phase-3.md) ([plan](plans/on-device-build.md)) | no | yes, identical to the computer's in an emulator | **never** | time and heat |
-| 8 | [GitHub page](github-page/README.md) and first release | – | the text | – | everything else |
+| 8 | [GitHub page and first release](plans/github-page.md) | – | front page, setup guide, form for problems, 2027-01-01 | – | [what the first release needs](plans/github-page.md#before-the-first-release) |
 | 9 | [Classic by default, extras by choice](plans/classic-by-default.md) | in the pack | yes | no | part 5: a new character; comparison with the original |
 | 10 | [Remove Russian](plans/remove-russian.md) from the language switcher, the app and the pack | in the pack | yes | nobody looked | a look at the language list |
 | 11 | [Loading screen and second screen, round 2](plans/second-screen-round-2.md) | in the pack | rows 1 to 8 of its 15 improvements, the loading screen, the game's gate | all of it on the Duo ([test](perf/2026-12-31-duo.md)) | parts 11 to 17 and 20 on the Thor; the inventory question (row 13); then rows 9 to 12 |
@@ -25,26 +25,26 @@ Beyond the list: [leaving out the cutscenes](plans/cutscenes-off.md) to save spa
 
 **State on 2027-01-01: ten of the twelve are built and together on one branch. Testing and the release are behind.** All parts of the test are in [TEST-SESSION.md](TEST-SESSION.md). No full regression pass (below) is on record for either device.
 
-**Start new work from `android/combined`.** It contains the work of all other branches, this plan, and `android/driver-menu` up to 51a5df0e. Only upstream pull request 352 (`android/pr-352`) is apart, it waits for a measurement on the Duo. The change log is [CHANGES.md](CHANGES.md), speed work has its own [plan](SPEED-PLAN.md), measurements are in [perf/](perf/). What we reuse from D2R-Rakanishu, and why its engine isn't faster than ours: [RAKANISHU.md](RAKANISHU.md).
+**Start new work from `android/driver-menu`.** It contains `android/combined` up to efb451b4 and with it the work of all other branches and this plan, and on top the options tabs (pack `0ef78518`) and the driver results from the Odin and the Duo. Only upstream pull request 352 (`android/pr-352`) is apart, it waits for a measurement on the Duo. The change log is [CHANGES.md](CHANGES.md), speed work has its own [plan](SPEED-PLAN.md), measurements are in [perf/](perf/). What we reuse from D2R-Rakanishu, and why its engine isn't faster than ours: [RAKANISHU.md](RAKANISHU.md).
 
 ## Devices, in order
 
 | # | Device | Graphics chip, screens | State | Next |
 |---|---|---|---|---|
 | 1 | AYN Thor Max | Adreno 740, two | main test device. Has `android/driver-menu` with Turnip 26.0.0 R8 | a heavy fight, a real change of act |
-| 2 | Retroid Pocket Duo | Adreno 722, two | has `android/driver-menu` since 2027-01-01. Right with its own driver, wrong with Turnip Duo v5.1 and TurnipZ 0.5.0 | stays with its own driver; the rest of the [list](TEST-SESSION.md#retroid-pocket-duo-about-25-minutes) |
+| 2 | Retroid Pocket Duo | Adreno 722, two | has `android/combined` e923f208 since 2027-01-01. Right with its own driver, wrong with Turnip Duo v5.1 and TurnipZ 0.5.0 | stays with its own driver; the rest of the [list](TEST-SESSION.md#retroid-pocket-duo-about-25-minutes) |
 | 3 | AYN Odin 3 Max | Adreno 830, **one** | has `android/driver-menu` with Turnip Gen8 V41 since 2027-01-01: right, and 60 FPS in the owner's play ([figures](perf/2027-01-01-odin3.md)) | own driver and 120 FPS: starts by script get too hot, so the fast cores need a limit first ([list](TEST-SESSION.md#ayn-odin-3-max-about-45-minutes)) |
 
 ## Next, proposed
 
 1. One session on the Thor with the owner, about 45 minutes: parts 1, 3, 5, 6, 14 to 21, and a heavy fight. The newest app needs new game files, and part 1 builds them on the Thor.
 2. The Duo: sound, vibration, a heavy fight; then measure 352, because the GPU is the limit there.
-3. The first release (update 8): signing key, application ID, licences, the page.
+3. The first release (update 8): signing key, application ID, licences, and the rest of [its list](plans/github-page.md#before-the-first-release).
 4. The inventory question of round 2.
 
 ## The import pack
 
-**Today's pack has the code `b95ea86f`,** for game 1.0.34 and 1.0.35. It came with the row Experience Bar on 2027-01-01 and is on no device yet; both have the one before, `ef00e725`, which only fits apps up to ceca3c3f. In it: all rows of the Custom tab, the sharp item pictures, the game's gate, the original intro with the Cinematics menu, and no Russian. The row Graphics Driver is in it but hidden (`F_LATER` in `dm/host/dm_custom.c`).
+**Today's pack has the code `0ef78518`,** for game 1.0.34 and 1.0.35. It came with the options tabs on 2027-01-01 and is on no device yet. The Duo has the one before, `b95ea86f`, which fits only apps from e923f208 up to the tabs; the Thor and the Odin have `ef00e725`, for apps up to ceca3c3f. In it: the tab titles and section lines of the options, all rows of the Custom tab, the sharp item pictures, the game's gate, the original intro with the Cinematics menu, and no Russian. The row Graphics Driver is in it but hidden (`F_LATER` in `dm/host/dm_custom.c`).
 
 A pack takes about 5 minutes to build and has to be copied to each device, about 7,000 files. So changes that need one are collected. **Nobody should change what is listed in `dm/ios/tools/overlay_contract.py` without need,** or it has to be built again. Never run two pack builds from one checkout at the same time: both write `dm/ios/Gen`, and one deletes the other's pictures.
 

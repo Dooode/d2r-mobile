@@ -44,6 +44,8 @@ run late_frames python3 scripts/late_frames.py --selftest
 run bundle_files bundle_files
 run pack_cache python3 dm/tools/tests/test_pack_cache.py
 run pack_list python3 dm/tools/tests/test_pack_list.py
+run page python3 scripts/page_check.py
+run page_check python3 scripts/page_check_test.py
 run i18n_literals python3 dm/i18n/scan_literals.py
 run i18n_table python3 dm/ios/tools/dm_i18n.py --check
 run no_russian python3 scripts/no_russian.py

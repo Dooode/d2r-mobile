@@ -1,73 +1,82 @@
-<!--
-  Proposal for the front page of the fork. It replaces /README.md when everything it promises works.
-  Before publishing: delete every line whose update has not passed its tests, add the pictures, check the links.
-  Each promise names its update from docs/fork/ROADMAP.md in a comment.
--->
+<!-- Looked at for app version 2.3.8. With every release: the steps in docs/fork/PUSHING.md, "Every release", then the new number here. scripts/page_check.py compares it with the app -->
 
 # D2R Mobile for Android handhelds
 
-**The classic Diablo II: Resurrected, running natively on your Android handheld. On two screens, if you have them.**
+**Diablo II: Resurrected, running natively on your handheld. With a live map and your belt on the second screen, if it has one.**
 
-The game's own code runs directly on your device's processor, with graphics on Vulkan. No emulator, no streaming, no account, no internet connection. Bring your own copy of the game, and play it the way it was made. Extras from the community are there when you want them.
+[**Download**](../../releases/latest) · [Setup guide](docs/SETUP.md) · [Report a problem](../../issues/new/choose)
 
-<!-- picture: the game on the top screen of a Thor, the companion below -->
+<p align="center">
+  <img src="https://github.com/Dooode/d2r-mobile/releases/download/assets/two-screens.jpg" width="70%" alt="The Rogue Encampment on the upper screen; the map, four belt slots and Town Portal on the lower one">
+</p>
 
-> **No game files here.** This project contains none, links to none and never will. You need your own copy of the Nintendo Switch version with the Reign of the Warlock expansion, version 1.0.34 or 1.0.35.
+The game's own code runs directly on your device's processor. No emulator, no streaming, no account, no internet connection. This is a fork of [d2r-mobile by jhaizhou-ops](https://github.com/jhaizhou-ops/d2r-mobile), made for Android handhelds.
 
-Built on [**d2r-mobile by jhaizhou-ops**](https://github.com/jhaizhou-ops/d2r-mobile). The engine, the touch controls and the extras come from that project and its contributors. We took it to Android handhelds and put the classic game first.
+> **Bring your own game.** There are no game files here and no links to any. You need your own copy of the Nintendo Switch version with the Reign of the Warlock expansion, version 1.0.34 or 1.0.35.
 
-## The classic game first
+## What you get
 
-<!-- update: classic by default. Keep the word "classic" only if the comparison with a PC or Switch in its plan has passed -->
+- **The classic game.** You start with the original rules. Every extra is off until you turn it on.
+- **A second screen.** The map follows you, with your belt, ammunition and Town Portal below it. Tap a potion to drink it. Tap the map to enlarge it.
+- **Your choice of graphics driver.** Use the driver that came with your device, or add a Turnip driver from a ZIP file. If it can't be loaded or crashes at the start, the app goes back to the device's own.
+- **Setup on the handheld.** The app finds your game files on internal storage or an SD card, checks them and builds what it needs.
+- **Touch and controller.** Change between them at any time.
+- **Saves that move with you.** Leaving the app saves the game. Export all characters as one ZIP file and import them on another device.
 
-Install it, press Play, and you get the original: its rules, its drops, its pace. Nothing plays for you, and nothing is easier. One thing is always larger: the stash, with more pages and its own places for gems, runes and collected items.
+<p align="center">
+  <img src="https://github.com/Dooode/d2r-mobile/releases/download/assets/touch.jpg" width="49%" alt="Touch controls: skill buttons on the right, the belt at the bottom">
+  <img src="https://github.com/Dooode/d2r-mobile/releases/download/assets/graphics-driver.jpg" width="49%" alt="The page Graphics Driver with the device's own driver and an added Turnip driver">
+</p>
 
-**Extras, by choice.** Contributors have built a lot on top of the game. It is all here, switched off, under Options → Custom. Turn on one thing or everything at once:
+## Devices
 
-| | |
-|---|---|
-| **Endgame** | Greater Rifts, Boss Rush, Elysium mode, Kill Board |
-| **Less walking and carrying** | Unlimited Stamina, free Identify and Town Portal, unlimited respecs, start near the waypoint, vendor restock, Quick Restart |
-| **Helpers** | Automatic potions, buffs and pickup, loot filter, light beams, Runeword Helper, automap markers |
-| **Views** | Over-the-shoulder and first-person camera, brighter dungeons |
+| Tested on | Screens | Frame rate | Graphics driver |
+|---|---|---|---|
+| **AYN Thor Max** | 2 | 60 fps | its own, or Turnip 26.0.0 R8 |
+| **Retroid Pocket Duo** | 2 | 50 to 57 fps in camp | its own |
+| **AYN Odin 3 Max** | 1 | 60 fps | Turnip Gen8 V41 |
 
-[Every extra, and who built it](docs/fork/FEATURES.md) <!-- written in the same update -->
-
-## What is different here
-
-**A second screen that earns its place.** <!-- update: companion --> On the AYN Thor and the Retroid Pocket Duo, the live map, your belt, your arrows and a town portal move to the second screen. Tap a potion to drink it. Tap the map to fill the screen.
-
-**Your choice of graphics driver.** <!-- update: drivers --> Use the driver that came with your device, or load a Turnip driver from a ZIP file. If it doesn't work, the game goes back to the system driver on its own.
-
-**Set up on the device.** <!-- update: launch screens --> Pick your game folder on internal storage or an SD card, by touch or controller. Export and import your saves with one tap.
-
-**No computer needed.** <!-- update: on-device build --> The app turns your own game files into what it needs, right on the handheld.
-
-**Closer to the original.** <!-- update: intro and cutscenes --> The logos, the title screen and the cutscenes between acts are back. The online check is not.
-
-**Better by contribution.** Vibration you can feel and adjust, touches that don't get lost, safer save transfers, fixes for the Adreno 722: ideas and code from players and contributors. [Everyone's work is in the change log](docs/fork/CHANGES.md).
+Other devices may work too. They need a 64-bit ARM processor, Android 12 or later, Vulkan 1.1 and about 7 GB of free space.
 
 ## Get started
 
-You need an ARM64 device with Android 12 or later, Vulkan 1.1 and about 7 GB of free space. Developed and tested on the AYN Thor Max and the Retroid Pocket Duo.
+1. **Get your game files** from your own console: the folders `ExeFS` and `RomFS`. [Here is how](docs/GAME_FILES.md).
+2. **Copy both folders** to `Download/Diablo 2 Mobile` on the device or its SD card.
+3. **Install the app** from the [download page](../../releases/latest), open it and allow file access.
+4. **Choose Build Game Files.** It takes several minutes, and only some updates need it again. Then press Play.
 
-1. Install the APK from the [releases page](../../releases).
-2. Prepare your game files: [how to get them from your own console](docs/GAME_FILES.md), then [how to build them for Android](docs/ANDROID.md).
-3. Copy them to `Download/Diablo 2 Mobile` on the device or its SD card.
-4. Open the app, choose the folder, and press Play.
+The [setup guide](docs/SETUP.md) has the details, and also shows how to build the files on a computer.
 
-This app installs beside the original d2r-mobile and doesn't touch its saves. <!-- true only with its own application ID, see docs/fork/PUSHING.md, Releases -->
+## Extras, if you want them
 
-## Made with AI
+Contributors have added Greater Rifts, Boss Rush, automatic potions, a loot filter, free Town Portals and more. You find it all under **Options → Custom**. One thing always differs from the original: the stash is larger.
 
-Most of this fork's code and documentation was written with AI assistants, mainly Claude, under human direction. A person decides what gets built, tests it on real devices and answers for the result. If you find a mistake, please [open an issue](../../issues).
+[Every extra, and who built it](docs/fork/FEATURES.md)
+
+## Questions and known problems
+
+**Are my saves safe?** Updates keep them. **Uninstalling the app deletes them**, so export them first under Customize → Export Saves.
+
+**Can I bring saves from d2r-mobile or a PC?** Yes. Importing adds characters and never replaces one. This app installs beside d2r-mobile and leaves its saves alone.
+
+**Which graphics driver should I use?** Start with your device's own. Try Turnip if you see errors in the picture or want more headroom. Versions differ a lot: on the Thor Max, 26.0.0 R8 works well and 27.0.0-R2 shows wrong colors. On the Duo, stay with its own. [More about drivers](docs/SETUP.md#graphics-driver)
+
+**Does it get hot?** It can, in long fights. Turn the fan up, or set Framerate Cap to 40 or 30.
+
+**Can I play online?** No. There is no multiplayer.
 
 ## Take part
 
-Ideas, bug reports and pull requests are welcome. Start with [docs/fork/README.md](docs/fork/README.md): it has the build tools, the plans and the rules. Please never post game files, keys or links to them.
+**Found a problem?** Choose Share Diagnostics in the pause menu and attach the file to your [report](../../issues/new/choose). Please never post game files, keys or links to them.
 
-## Credits and license
+**Want to help or build it yourself?** Start with the [guide for contributors](docs/fork/README.md). What changed so far is in the [change log](docs/fork/CHANGES.md).
 
-[MIT License](LICENSE), like the original. Thanks to [jhaizhou-ops](https://github.com/jhaizhou-ops/d2r-mobile) and all its contributors; to [yyan160](https://github.com/yyan160), [moongrant](https://github.com/moongrant) and [biglawine](https://github.com/biglawine), whose fixes this fork includes; to [Peanuts Native](https://github.com/igawa6/peanuts-native) for showing what a second screen can do; and to [D2R-Rakanishu](https://github.com/N1v0k/D2R-Rakanishu) for the first build on a phone. <!-- keep the last two only if we used them -->
+**Made with AI.** Most of this fork's code and documentation was written with AI assistants, mainly Claude. A person decides what gets built, tests it on real devices and answers for the result.
 
-Diablo and Blizzard Entertainment are trademarks of Blizzard Entertainment, Inc. Nintendo Switch is a trademark of Nintendo. This is a fan project, not affiliated with or endorsed by either.
+## Credits and legal
+
+The engine, the touch controls and most extras: [jhaizhou-ops](https://github.com/jhaizhou-ops/d2r-mobile) and contributors. Android version: [yyan160](https://github.com/yyan160), on graphics work by [biglawine](https://github.com/biglawine). Parts of the driver loader and the builder: [D2R-Rakanishu](https://github.com/N1v0k/D2R-Rakanishu) by N1v0k and [libadrenotools](https://github.com/bylaws/libadrenotools) by Billy Laws. Idea for the second screen: [Peanuts Native](https://github.com/igawa6/peanuts-native). Everyone else is named in the [change log](docs/fork/CHANGES.md).
+
+[MIT License](LICENSE). Third-party code keeps [its own licenses](docs/DEPENDENCIES.md).
+
+This is a fan project, not affiliated with or endorsed by Blizzard Entertainment or Nintendo. Diablo and Blizzard Entertainment are trademarks of Blizzard Entertainment, Inc. Nintendo Switch is a trademark of Nintendo.

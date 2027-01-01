@@ -49,11 +49,17 @@ Before: battery over 50%. Use D2R Dev. **Export the saves there first:** Customi
 | 19 | **The driver menu** ([plan](plans/drivers.md)). Installed on the Thor since 2027-01-01, with its game files | Choosing between two Turnip drivers worked for the owner on the Thor (26.0.0 R8 is right, 27.0.0-R2 shows wrong colours). Left: Customize, Change: go back to the device's own, play a minute, choose Turnip again, play; add a Turnip ZIP from Download with the controller only; remove one | 5 min | each choice is used at the next start (`boot.log`, "NVN driver"), Android's file window can be used on this device, all of it is readable on the lower screen |
 | 20 | **Enlarged map without a border** on the second screen. **Passed on the Thor, 2027-01-01**; left: the Duo | in a game tap the map, look at all four corners, tap again; then leave the game with the map enlarged | 1 min | no border and nothing cut off at the corners; with the row under it, the map has its border again |
 
-**In the newest app, `android/combined`** since 2027-01-01. It contains all four above, so every part can be done with it. It needs new game files (`b95ea86f`): part 1 builds them on the device, or copy them from the computer:
+**In the app `android/combined`** since 2027-01-01. It contains all four above, so every part can be done with it. It needs new game files (`b95ea86f`): part 1 builds them on the device, or copy them from the computer:
 
 | # | What | How | Time | Passes when |
 |---|---|---|---|---|
 | 21 | **Experience Bar** | look at the lower screen in a game; Options, Custom, User Interface, Experience Bar on, Apply; look again, also with the map enlarged; off again | 1 min | no bar at first, also with the settings of an earlier app; it comes and goes at once; "Level" stays where it is |
+
+**In the app of `android/driver-menu` with the options tabs**, since 2027-01-01. It contains all of the above and needs new game files again (`0ef78518`):
+
+| # | What | How | Time | Passes when |
+|---|---|---|---|---|
+| 22 | **Options tabs** | with a controller: Options, go through all four tabs; then the same by touch | 1 min | every title is whole and on one line; with the controller the line is under each section title, not through the text below; a tap opens the tab it is on |
 
 For the apps of parts 1 to 13, part 1 can be left out with a pack from the computer; its code has to begin with `e635d4bf`.
 

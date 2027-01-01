@@ -22,6 +22,7 @@ This fork of jhaizhou-ops/d2r-mobile ships Android only. The aim is the best per
 - Keep the repository on a Mac-formatted disk. On exFAT, macOS adds `._` files inside `.git`, and `git gc` fails.
 - Edit and build in a clone on the computer's internal disk, then fetch into the repository on the external drive and compare the files. That drive once replaced the end of a saved file with old data, without an error.
 - Don't build two import packs from one checkout at the same time. Both write `dm/ios/Gen`, and one deletes the other's pictures. Use a second clone.
+- Every release on GitHub updates the front page and the setup guide in the same pull request as the new version number, by the steps in `docs/fork/PUSHING.md`, "Every release". For most players the page is all they read: it must not promise what the release lacks, or leave out what it brings. Only what ran on a device goes on it. `scripts/check.sh` fails when the version changed and the page wasn't looked at.
 - Never push from this checkout. The owner pushes from another computer, from a bundle made by `scripts/handoff.sh`.
 
 ## Where to look
@@ -30,6 +31,7 @@ This fork of jhaizhou-ops/d2r-mobile ships Android only. The aim is the best per
 - What is planned, in which order, and how an update is tested: `docs/fork/ROADMAP.md`, one plan each in `docs/fork/plans/`
 - What we changed against upstream: `docs/fork/CHANGES.md`. Add an entry in the same commit as a change
 - Measurements on our devices, failed ideas included: `docs/fork/perf/`. What still has to be measured, in one session: `docs/fork/TEST-SESSION.md`
+- The front page, the setup guide, the form for problems, and what the first release still needs: `docs/fork/plans/github-page.md`
 - Decisions on upstream pull requests: `docs/fork/PR-TRIAGE.md`. What to do next, and how to judge it: `docs/fork/SPEED-PLAN.md`
 - Upstream's Android measurements, including ideas that failed: `docs/android-notes/`. Search there before trying an optimization.
 - How the port works: `dm/README.md`, `dm/android/README.md`
