@@ -1,6 +1,6 @@
 # Updating from inside the app
 
-**State, 2027-01-01:** planned by the owner for the release after the first one on GitHub. Checked on paper and with a small test app in an emulator, nothing of it is in the game's app. **The screens are drawn and wait for the owner.** No code before that.
+**State, 2027-01-01:** planned by the owner for the release after the first one on GitHub. Checked on paper and with a small test app in an emulator, nothing of it is in the game's app. **The screens are drawn and approved by the owner.** Next: the test app on the three devices.
 
 **Wanted by the owner:** nobody should have to visit GitHub for a new version. At every launch the app looks whether there is a new release. If there is, it suggests the update right there, installs it, and starts again by itself when it is done.
 
@@ -36,9 +36,9 @@ A test app of 12 KB that replaces itself with a newer version, in emulators with
 
 ## The screens
 
-Drawn in [update-v1.html](../drafts/update-v1.html), **waits for the owner.** In the look of the launch screens, for one screen and two, touch and controller, in all five languages. Every row answers a question that was open.
+Drawn in [update-v1.html](../drafts/update-v1.html), **approved by the owner 2027-01-01.** In the look of the launch screens, for one screen and two, touch and controller, in all five languages. Every row answers a question that was open.
 
-| # | Screen | Proposed |
+| # | Screen | Decided |
 |---|---|---|
 | 1 | **Start, with a new version** | One line: "Diablo 2 Mobile 1.1 is here", with the button What's New. Play stays the first button and keeps the focus. Nothing waits for the answer from GitHub and nothing moves when it comes. An important update, for example for lost saves, is orange and can't be skipped |
 | 2 | **What's New** | Three to five lines, then what happens to the game files and the characters, and the size. Update, Later, Skip This Version. **Later needs no timer:** it goes back, and the line is there at the next start too. Skip This Version removes the line until the version after |
@@ -73,7 +73,7 @@ Checked on a computer: 705 combinations of screen, situation, device and languag
 
 ## Steps
 
-1. ~~HTML draft of the screens~~, drawn 2027-01-01. **The owner approves it.**
+1. ~~HTML draft of the screens~~, drawn and approved 2027-01-01.
 2. **The same small test app on the Thor, the Duo and the Odin,** with the owner's OK for each. Does their Android restart it as the emulator did? **If one doesn't, the notification is the way there.**
 3. **Does the game stay offline** with the permission? Before anything else is built.
 4. The release script writes `update.json`; the rules for comparing, skipping and asking again, with tests on a computer.
