@@ -32,7 +32,7 @@ Each line has to be true on that day. Otherwise the sentence comes off the page.
 **The app**
 
 - [x] Graphics driver: right with a Turnip on the Thor and the Odin, and with its own driver on the Duo. Enough for the owner
-- [ ] **Building game files: done once by the app itself on a device.** So far it ran in an emulator only, there also with the app as players get it, and every new player depends on it
+- [x] **Building game files: done once by the app itself on a device.** On the Thor Max on 2027-01-01, game 1.0.35: 7 minutes 4 seconds, every file the same as on the Mac, and the game starts with them ([figures](on-device-build-phase-3.md#checked-on-the-thor-max)). The app as players get it did the same in an emulator only
 - [ ] "The classic game": [compared side by side](classic-by-default.md) with a PC or a Switch
 - [ ] The game played from an SD card
 - [x] Its own application ID: `io.github.dooode.d2rmobile`

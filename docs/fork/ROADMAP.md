@@ -15,7 +15,7 @@ Written 2026-12-30, state of 2027-01-01. Update the state column in the same com
 | 4 | [Custom graphics drivers](plans/drivers.md) | no | yes, with a page under Customize | Thor: Turnip 26.0.0 R8 is right and needs 7% less GPU time, 27.0.0-R2 shows wrong colours. Odin 3 Max: Gen8 V41 is right. Duo: both tried are wrong, its own driver is right | adding one with a controller only |
 | 5 | [Cutscenes, then intro](plans/intro-and-cutscenes.md) | in the pack | yes | both work on the Duo, cutscenes also on the Thor | parts 16 to 18 on the Thor, a real change of act |
 | 6 | [Vibration strength](plans/vibration.md) | in the pack | yes | Thor | how it feels on the Duo |
-| 7 | [Building game files on the device](plans/on-device-build-phase-3.md) ([plan](plans/on-device-build.md)) | no | yes, identical to the computer's in an emulator | **never** | time and heat |
+| 7 | [Building game files on the device](plans/on-device-build-phase-3.md) ([plan](plans/on-device-build.md)) | no | yes, identical to the computer's in an emulator | Thor, 2027-01-01: 7 minutes, 73 C, identical too | the Duo, an SD card, heat without the full fan |
 | 8 | [GitHub page and first release](plans/github-page.md) | no | version 2.4.0 on `android/release-2.4.0`, 2027-01-01: pages, application ID, licences, signing script | – | [what the first release needs](plans/github-page.md#before-the-first-release) |
 | 9 | [Classic by default, extras by choice](plans/classic-by-default.md) | in the pack | yes | no | part 5: a new character; comparison with the original |
 | 10 | [Remove Russian](plans/remove-russian.md) from the language switcher, the app and the pack | in the pack | yes | nobody looked | a look at the language list |

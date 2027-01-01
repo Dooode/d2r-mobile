@@ -57,12 +57,24 @@ Android has its own heat warning. At "severe" the build pauses until the warning
 | Building with one and two screens, the check in five languages | looked at |
 | Space | 1.15 GB at the peak, tools included. The app asks for 1.5 GB |
 
+## Checked on the Thor Max
+
+2027-01-01, game 1.0.35, test app from the release code 79a1ba8d, both game folders copied whole to `Download/Diablo 2 Mobile` on internal storage, charger connected:
+
+| | |
+|---|---|
+| Time | 7 minutes 4 seconds. The app said 7 at the start, and the percentage ran evenly |
+| Result | all 7,108 files the same as in the pack made on the Mac |
+| Heat | 73 C at most, with the fan at full speed from 60 C on by `scripts/cool.sh`. No pause and no stop |
+| Temperature sensors | the app may read them (`sensors true`) |
+| The game with these files | logos, character list, camp with both screens, Home; no error in the log. One reading of 83 C while the camp loaded |
+
 ## Not checked, needs a handheld
 
-- Whether an app may read the temperature sensors on the Thor and the Duo. The log line `dm-pack: build from …, sensors true` tells.
-- Heat with AYN's own fan mode, and with two and four threads. `scripts/cool.sh` must run beside it, as in every test. Since 2027-01-01 it stays for the whole build, and when it gets too hot it closes the app at once, because a build doesn't pause in the background; the build goes on from its last step. If two threads are cool enough and not much slower, always use two.
+- Whether an app may read the temperature sensors on the Duo. The log line `dm-pack: build from …, sensors true` tells.
+- Heat with AYN's own fan mode, as a player has it, and with two and four threads. `scripts/cool.sh` must run beside it, as in every test. Since 2027-01-01 it stays for the whole build, and when it gets too hot it closes the app at once, because a build doesn't pause in the background; the build goes on from its last step. If two threads are cool enough and not much slower, always use two.
 - Reading the game files from an SD card, and how long it takes on the Duo.
-- Playing with it. In the emulator the game started from the 1.0.35 pack and got to the choice of class, no further tried.
+- Stop, screen off and a killed app on a handheld. In the emulator all of that works.
 
 ## On a handheld
 
