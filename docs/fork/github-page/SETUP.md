@@ -55,7 +55,7 @@ Up to four drivers can be there side by side. If one can't be loaded or crashes 
 | Device | Chip | Works | Doesn't |
 |---|---|---|---|
 | AYN Thor Max | Adreno 740 | 26.0.0 R8: 7% less work for the graphics chip, 16% less for the processor than with its own, measured in camp | 27.0.0-R2: wrong colors |
-| Retroid Pocket Duo | Adreno 722 | none so far; its own driver is right | Duo v5.1: black areas in the camp and outside |
+| Retroid Pocket Duo | Adreno 722 | none so far; its own driver is right | Duo v5.1: black areas in the camp and outside. TurnipZ 0.5.0: scrambled picture |
 | AYN Odin 3 Max | Adreno 830 | Gen8 V41: 60 fps, nothing wrong in about 11 minutes of play. Not compared with its own driver | |
 
 Tried another one? [Tell us](../../../issues/new/choose) the device, the driver's version and what you saw.
