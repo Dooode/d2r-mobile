@@ -1,5 +1,7 @@
 // Sound output of hle_audio.c on Android when the system takes the stream away: opening fails, the stream is lost in the background or during play.
 // Whatever happens, the game's buffers must keep being released (else its audio thread stalls), and sound must come back without a restart.
+// No clock decides anything here: the test waits for what has to happen, and says itself when a retry may go on. Fixed waits of 10 to 30 ms failed on
+// GitHub's virtual Macs, whose timers are slow.
 // Fake sound card and the first scenarios from D2R-Rakanishu 1.1.0 (MIT), N1v0k, https://github.com/N1v0k/D2R-Rakanishu.
 // Run (Mac or Linux): cc -O1 -w -I dm/android/tests/fake_aaudio -I dm/host dm/android/tests/test_audio_reopen.c -lpthread -o <outside the repository>
 #include <errno.h>
@@ -24,7 +26,10 @@
 #undef __APPLE__
 #undef __ANDROID__
 #define __ANDROID__ 1
-#define AA_RETRY_US 20000
+// The app's pause between two tries to open the sound card: here it lasts until the test lets the retry go on
+static _Atomic int g_waiting, g_let;
+static unsigned next_try(void) { int me = ++g_waiting; while (g_let < me) usleep(500); return 0; }
+#define AA_RETRY_US next_try()
 // macOS has no unnamed POSIX semaphores
 typedef struct { pthread_mutex_t m; pthread_cond_t c; int n; } test_sem;
 static int t_init(test_sem *s) { pthread_mutex_init(&s->m, NULL); pthread_cond_init(&s->c, NULL); s->n = 0; return 0; }
@@ -47,7 +52,7 @@ void hle_bind_system_event(void *g, int autoclear) { (void)g; (void)autoclear; }
 
 struct AAudioStreamBuilderStruct { int32_t ch; AAudioStream_dataCallback cb; AAudioStream_errorCallback err; void *user; };
 struct AAudioStreamStruct { int32_t ch; AAudioStream_dataCallback cb; AAudioStream_errorCallback err; void *user; aaudio_stream_state_t state; pthread_t th; _Atomic int run; };
-static _Atomic int g_open_fails, g_live, g_started, g_opens;
+static _Atomic int g_no_card, g_refused, g_live, g_started, g_opens;
 static AAudioStream *_Atomic g_last;
 aaudio_result_t AAudio_createStreamBuilder(AAudioStreamBuilder **b) { *b = calloc(1, sizeof **b); return AAUDIO_OK; }
 void AAudioStreamBuilder_setDirection(AAudioStreamBuilder *b, int32_t v) { (void)b; (void)v; }
@@ -61,7 +66,7 @@ void AAudioStreamBuilder_setContentType(AAudioStreamBuilder *b, int32_t v) { (vo
 void AAudioStreamBuilder_setDataCallback(AAudioStreamBuilder *b, AAudioStream_dataCallback cb, void *user) { b->cb = cb; b->user = user; }
 void AAudioStreamBuilder_setErrorCallback(AAudioStreamBuilder *b, AAudioStream_errorCallback cb, void *user) { b->err = cb; (void)user; }
 aaudio_result_t AAudioStreamBuilder_openStream(AAudioStreamBuilder *b, AAudioStream **s) {
-    if (g_open_fails) { if (g_open_fails > 0) g_open_fails--; *s = NULL; return AAUDIO_ERROR_UNAVAILABLE; }   // -1 = fails until told otherwise
+    if (g_no_card) { g_refused++; *s = NULL; return AAUDIO_ERROR_UNAVAILABLE; }
     AAudioStream *n = calloc(1, sizeof *n); n->ch = b->ch; n->cb = b->cb; n->err = b->err; n->user = b->user; n->state = AAUDIO_STREAM_STATE_OPEN;
     g_live++; g_opens++; g_last = *s = n; return AAUDIO_OK;
 }
@@ -89,78 +94,95 @@ aaudio_result_t AAudioStream_requestStop(AAudioStream *s) { if (s->state == AAUD
 aaudio_result_t AAudioStream_close(AAudioStream *s) { halt(s); g_live--; if (g_last == s) g_last = NULL; free(s); return AAUDIO_OK; }
 const char *AAudio_convertResultToText(aaudio_result_t r) { return r == AAUDIO_OK ? "AAUDIO_OK" : "AAUDIO_ERROR"; }
 // The system takes the running stream away and reports it, as when Bluetooth disconnects
-static void lose_running(void) { AAudioStream *s = g_last; halt(s); s->state = AAUDIO_STREAM_STATE_DISCONNECTED; s->err(s, s->user, AAUDIO_ERROR_DISCONNECTED); }
+static void lose_running(void) { AAudioStream *s = g_last; if (!s) return; halt(s); s->state = AAUDIO_STREAM_STATE_DISCONNECTED; s->err(s, s->user, AAUDIO_ERROR_DISCONNECTED); }
 
 static char g_out[64], g_ev[64];
 static gbuf g_b[8]; static int16_t g_pcm[8][240 * 2];
-static int pump(int ms) {   // the game's side: takes released buffers back and queues them again. Returns how many
-    int released = 0; uint64_t end = now_ns() + (uint64_t)ms * 1000000ull;
-    while (now_ns() < end) { gbuf *r = h_au_Released(g_out); if (r) { released++; h_au_Append(g_out, r); } else usleep(1000); }
-    return released;
+static int g_released, fails;
+static void turn(void) {   // the game's side: takes a released buffer back and queues it again
+    gbuf *r = h_au_Released(g_out); if (r) { g_released++; h_au_Append(g_out, r); } else usleep(1000);
 }
-static int fails;
+// Goes on as soon as it is true. Only a test that fails waits to the end: 20 seconds, and after the first failure 2
+#define UNTIL(what) ({ uint64_t end = now_ns() + (fails ? 2 : 20) * 1000000000ull; int ok; while (!(ok = !!(what)) && now_ns() < end) turn(); ok; })
 static void check(int ok, const char *what) { printf("%s %s\n", ok ? "PASS" : "FAIL", what); fails += !ok; }
-static int silent(void) { return g_live == 0 && pump(100) > 5; }
-static int sounding(void) { uint64_t c0 = dm_audio_render_calls(); int rel = pump(100); return g_live == 1 && g_started == 1 && dm_audio_render_calls() > c0 && rel > 5; }
+static int flowing(int n) { int from = g_released; return UNTIL(g_released - from >= n); }   // there are 8 buffers, so more than 8 means that they go round
+static int silent(void) { return UNTIL(!g_live) && flowing(12) && !g_live; }
+static int sounding(void) { if (!UNTIL(g_live == 1 && g_started == 1)) return 0; uint64_t c = dm_audio_render_calls(); return UNTIL(dm_audio_render_calls() > c + 2) && flowing(12) && g_live == 1 && g_started == 1; }
+static void stream_dies(void) { AAudioStream *s = g_last; if (s) s->state = AAUDIO_STREAM_STATE_DISCONNECTED; }   // without a word, while it stands still
+static int retry_waits(int after) { return UNTIL(g_waiting > after); }   // a try has failed, the next one is due
+static int fail_again(void) { int w = g_waiting; g_let = w; return retry_waits(w); }
 
 int main(void) {
     setvbuf(stdout, NULL, _IOLBF, 0);
     uint8_t prm[16]; h_au_InitParam(prm);
 
     dm_audio_suspend(1);
-    g_open_fails = -1;
+    g_no_card = 1;
     if (h_au_Open(g_out, g_ev, NULL, prm)) return 1;
     for (int i = 0; i < 8; i++) { h_au_SetBuf(&g_b[i], g_pcm[i], sizeof g_pcm[i], sizeof g_pcm[i]); h_au_Append(g_out, &g_b[i]); }
     h_au_Start(g_out);
     check(silent(), "opening failed while away: silent, buffers released");
-    g_open_fails = 0;
+    g_no_card = 0;
     dm_audio_suspend(0);
     check(sounding(), "coming back opens and starts a stream");
 
     dm_audio_suspend(1);
-    check(g_started == 0 && pump(50) > 3, "away: stream stopped, buffers released");
-    AAudioStream *lost = g_last; if (!lost) return puts("FAIL no stream to lose"), 1;
-    lost->state = AAUDIO_STREAM_STATE_DISCONNECTED;
+    check(g_started == 0 && flowing(12), "away: stream stopped, buffers released");
+    if (!g_last) return puts("FAIL no stream to lose"), 1;
+    stream_dies();
     int opens = g_opens;
     dm_audio_suspend(0);
-    check(g_opens == opens + 1 && sounding(), "stream lost while away: coming back replaces it");
+    check(sounding() && g_opens == opens + 1, "stream lost while away: coming back replaces it");
 
-    opens = g_opens;
-    lose_running(); pump(30);
-    check(g_opens == opens + 1 && sounding(), "stream lost during play: replaced at once");
+    opens = g_opens; int w = g_waiting;
+    lose_running();
+    check(sounding() && g_opens == opens + 1 && g_waiting == w, "stream lost during play: replaced at once");
 
-    g_open_fails = 3;
-    lose_running(); pump(10);
-    check(g_live == 0 && pump(20) > 0, "no output for the moment: silent, buffers released");
-    pump(200);
+    g_no_card = 1; w = g_waiting;
+    lose_running();
+    check(retry_waits(w) && silent(), "no output for the moment: silent, buffers released");
+    check(fail_again() && fail_again() && silent(), "still none: it keeps trying");
+    g_no_card = 0; g_let = g_waiting;
     check(sounding(), "sound returns on its own, without leaving the app");
 
-    g_open_fails = -1;
-    lose_running(); pump(30);
-    check(silent(), "output gone for good: silent, buffers released");
-    dm_audio_suspend(1); pump(AA_TRIES * AA_RETRY_US / 1000 + 100);
-    g_open_fails = 0;
-    check(silent(), "away: nothing is opened in the background");
+    g_no_card = 1; w = g_waiting; opens = g_opens;
+    lose_running();
+    check(retry_waits(w) && silent(), "no output again: silent, buffers released");
+    dm_audio_suspend(1);
+    g_no_card = 0; g_let = g_waiting;
+    check(flowing(40) && !g_live && g_opens == opens, "away: nothing is opened in the background");
     dm_audio_suspend(0);
     check(sounding(), "the next return brings sound back");
 
+    g_no_card = 1; w = g_waiting; int refused = g_refused;
+    lose_running();
+    int tries = retry_waits(w); while (tries && tries < AA_TRIES - 1 && fail_again()) tries++;
+    g_let = g_waiting;
+    check(UNTIL(g_refused == refused + AA_TRIES) && silent() && g_refused == refused + AA_TRIES, "output gone for good: it gives up, silent, buffers released");
+    g_no_card = 0;
+    dm_audio_suspend(1); dm_audio_suspend(0);
+    check(sounding(), "and the next return brings sound back too");
+
     dm_audio_suspend(1);
-    g_last->state = AAUDIO_STREAM_STATE_DISCONNECTED; g_open_fails = 4;
+    stream_dies(); g_no_card = 1; w = g_waiting;
     dm_audio_suspend(0);
-    check(g_live == 0 && pump(20) > 0, "coming back too early: silent, buffers released");
-    pump(200);
+    check(retry_waits(w) && silent(), "coming back too early: silent, buffers released");
+    g_no_card = 0; g_let = g_waiting;
     check(sounding(), "and sound returns on its own");
 
     h_au_Stop(g_out);
     check(g_started == 0, "stopped by the game");
-    g_last->state = AAUDIO_STREAM_STATE_DISCONNECTED;
+    stream_dies();
     h_au_Start(g_out);
     check(sounding(), "started again: a lost stream is replaced");
 
-    g_open_fails = -1; lose_running(); pump(30);
+    g_no_card = 1; w = g_waiting; opens = g_opens;
+    lose_running();
+    int due = retry_waits(w);
     h_au_Close(g_out);   // while the retry is still going on
-    usleep(3 * AA_RETRY_US);
-    check(g_live == 0 && g_started == 0, "closed during a retry: nothing left behind");
+    g_no_card = 0; g_let = g_waiting;
+    usleep(100000);      // time for it to do harm
+    check(due && g_live == 0 && g_started == 0 && g_opens == opens, "closed during a retry: nothing left behind");
     printf("test_audio_reopen: %d failed\n", fails);
     return fails != 0;
 }

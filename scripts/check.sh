@@ -114,7 +114,8 @@ fi
 bad=0
 for i in "${!pids[@]}"; do
   if wait "${pids[$i]}"; then echo "PASS ${names[$i]}"
-  else bad=$((bad + 1)); echo "FAIL ${names[$i]}  (log: $O/${names[$i]}.log)"; tail -15 "$O/${names[$i]}.log" | sed 's/^/     /'; fi
+  else bad=$((bad + 1)); echo "FAIL ${names[$i]}  (log: $O/${names[$i]}.log)"; grep '^ *FAIL' "$O/${names[$i]}.log" | head -5 | sed 's/^ */  >  /'   # what failed can be above the last lines
+    tail -15 "$O/${names[$i]}.log" | sed 's/^/     /'; fi
 done
 for s in ${skips[@]+"${skips[@]}"}; do echo "SKIP $s"; done
 [ $APK = 1 ] && [ -f "$O/apk.log" ] && tail -3 "$O/apk.log"
