@@ -83,6 +83,7 @@ adb shell "run-as com.xiaoboluo.d2r.dev cp /data/local/tmp/new.zip files/drivers
 |---|---|---|
 | 26.0.0 R8 (K11MCH1), Mesa 26.0.0-devel git-5ac41be677 | AYN Thor, Adreno 740 | camp: same picture as the own driver, GPU 7% and main thread 16% less per frame. Fight and dungeon: right, by the owner's eye. On 2027-01-01 also right in the main menu, where 27.0.0-R2 isn't |
 | 27.0.0-R2 (StevenMXZ), Mesa 27.0.0-devel git-2648b2059f | AYN Thor, Adreno 740 | **wrong colours**: in the main menu the character's cap is covered with blue and green squares, the rest looks right. It passes the guard, and the log has no error. Seen by the owner on 2027-01-01. **It is this driver:** with 26.0.0 R8 in the same app the cap is right, by the owner's eye, and so it is in the emulator (llvmpipe, Mesa's software renderer) |
+| Gen8 V41, patched (StevenMXZ), Mesa 27.0.0-devel git-da3f9ea9b1 | AYN Odin 3 Max, Adreno 830 | right in menus, camp, moor and den, by the owner's eye on 2027-01-01, 60 FPS at the cap. Not compared with the own driver ([figures](../perf/2027-01-01-odin3.md)) |
 
 **The menu, checked in the emulator on 2026-12-31:** choosing, adding and removing by touch, moving around by controller, one and two screens, English and Spanish; a ZIP without a driver is refused, a fifth driver too; an added driver reaches the original main menu and passes the guard; a crashing one leads to the message.
 

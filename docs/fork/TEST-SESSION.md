@@ -80,7 +80,9 @@ The combined build was tested there on 2026-12-31, without the owner; what is le
 
 ## AYN Odin 3 Max, about 45 minutes
 
-After the Duo. Known from AYN's page: Dragonwing Q8, 16 GB, 512 GB, one 6-inch 1920x1080 screen at 120 Hz, Android 15. The graphics chip should be an Adreno 830; point 1 says so for certain. Install `android/driver-menu` as D2R Dev, with game files whose code begins with `ef00e725`, copied from the computer or built on the device (then note the time).
+**State 2027-01-01** ([results](perf/2027-01-01-odin3.md)): points 1 and 2 passed, 6 for the launch screens. Point 5 passed for the picture, by the owner's eye, and for 60 FPS. **Open:** 3, 4, the comparison in 5, 7. Before any start by script, limit the fast cores (Pulse): three starts were stopped at 92 to 103 °C. For 120 FPS, set Android's screen to 120 Hz first.
+
+One 1920x1080 screen at 60 or 120 Hz, Adreno 830, 16 GB, Android 15. Install `android/driver-menu` as D2R Dev, with game files whose code begins with `ef00e725`, copied from the computer or built on the device (then note the time).
 
 | # | What | How | Time | Passes when |
 |---|---|---|---|---|
