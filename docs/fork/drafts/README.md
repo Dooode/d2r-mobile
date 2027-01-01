@@ -9,7 +9,7 @@ Open the files in a browser. The bar on top switches between situations. Nothing
 | [loading-v1.html](loading-v1.html), waits for the owner | loading screen: first start, every start, errors, one screen and two | [second-screen-round-2.md](../plans/second-screen-round-2.md) |
 | [companion-v3.html](companion-v3.html), **Lights out chosen 2026-12-31** | second screen: map motion, sharp pictures, two dark looks outside a game | [second-screen-round-2.md](../plans/second-screen-round-2.md) |
 | [companion-v4.html](companion-v4.html), **sharp pictures with larger numbers chosen, skills declined, 2026-12-31** | second screen: item sizes compared, three ideas for skill cells. The app moves each item further left of its number than the draft | [second-screen-round-2.md](../plans/second-screen-round-2.md#item-size-and-numbers) |
-| [update-v1.html](update-v1.html), waits for the owner | updating from inside the app: all eight screens in every situation, one screen and two, five languages. Can be clicked through from the new version to the finished update | [in-app-update.md](../plans/in-app-update.md#the-screens) |
+| [update-v1.html](update-v1.html), **approved 2027-01-01** | updating from inside the app: all eight screens in every situation, one screen and two, five languages. Can be clicked through from the new version to the finished update | [in-app-update.md](../plans/in-app-update.md#the-screens) |
 | [setup-v1.html](setup-v1.html) | first idea: one setup page | replaced by launcher-v2 |
 | [companion-v1.html](companion-v1.html) | first idea: empty space without ammunition | replaced by companion-v2 |
 
