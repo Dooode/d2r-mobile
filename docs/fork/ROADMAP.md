@@ -32,7 +32,7 @@ Beyond the list: [leaving out the cutscenes](plans/cutscenes-off.md) to save spa
 | # | Device | Graphics chip, screens | State | Next |
 |---|---|---|---|---|
 | 1 | AYN Thor Max | Adreno 740, two | main test device. Has `android/driver-menu` with Turnip 26.0.0 R8 | a heavy fight, a real change of act |
-| 2 | Retroid Pocket Duo | Adreno 722, two | has `android/combined` e923f208 since 2027-01-01. Right with its own driver, wrong with Turnip Duo v5.1 and TurnipZ 0.5.0 | stays with its own driver; the rest of the [list](TEST-SESSION.md#retroid-pocket-duo-about-25-minutes) |
+| 2 | Retroid Pocket Duo | Adreno 722, two | has `android/driver-menu` 604aa7ea with the options tabs since 2027-01-01. Right with its own driver, wrong with Turnip Duo v5.1 and TurnipZ 0.5.0 | stays with its own driver; the rest of the [list](TEST-SESSION.md#retroid-pocket-duo-about-25-minutes) |
 | 3 | AYN Odin 3 Max | Adreno 830, **one** | has `android/driver-menu` with Turnip Gen8 V41 since 2027-01-01: right, and 60 FPS in the owner's play ([figures](perf/2027-01-01-odin3.md)) | own driver and 120 FPS: starts by script get too hot, so the fast cores need a limit first ([list](TEST-SESSION.md#ayn-odin-3-max-about-45-minutes)) |
 
 ## Next, proposed
@@ -44,7 +44,7 @@ Beyond the list: [leaving out the cutscenes](plans/cutscenes-off.md) to save spa
 
 ## The import pack
 
-**Today's pack has the code `0ef78518`,** for game 1.0.34 and 1.0.35. It came with the options tabs on 2027-01-01 and is on no device yet. The Duo has the one before, `b95ea86f`, which fits only apps from e923f208 up to the tabs; the Thor and the Odin have `ef00e725`, for apps up to ceca3c3f. In it: the tab titles and section lines of the options, all rows of the Custom tab, the sharp item pictures, the game's gate, the original intro with the Cinematics menu, and no Russian. The row Graphics Driver is in it but hidden (`F_LATER` in `dm/host/dm_custom.c`).
+**Today's pack has the code `0ef78518`,** for game 1.0.34 and 1.0.35. It came with the options tabs on 2027-01-01 and is on the Duo since that day; the Thor and the Odin have `ef00e725`, for apps up to ceca3c3f. In it: the tab titles and section lines of the options, all rows of the Custom tab, the sharp item pictures, the game's gate, the original intro with the Cinematics menu, and no Russian. The row Graphics Driver is in it but hidden (`F_LATER` in `dm/host/dm_custom.c`).
 
 A pack takes about 5 minutes to build and has to be copied to each device, about 7,000 files. So changes that need one are collected. **Nobody should change what is listed in `dm/ios/tools/overlay_contract.py` without need,** or it has to be built again. Never run two pack builds from one checkout at the same time: both write `dm/ios/Gen`, and one deletes the other's pictures.
 
