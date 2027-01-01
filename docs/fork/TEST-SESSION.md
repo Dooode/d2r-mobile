@@ -46,7 +46,8 @@ Before: battery over 50%. Use D2R Dev. **Export the saves there first:** Customi
 
 | # | What | How | Time | Passes when |
 |---|---|---|---|---|
-| 19 | **The driver menu** ([plan](plans/drivers.md)). Installed on the Thor since 2027-01-01, with its game files | **First, on the Thor:** look at the character's cap in the main menu with the device's own driver and with Turnip 26.0.0 R8 (its ZIP is in Download); with 27.0.0-R2 it has blue and green squares. Customize, Change: go back to the device's own, play a minute, choose Turnip again, play; add a Turnip ZIP from Download with the controller only; remove one | 5 min | each choice is used at the next start (`boot.log`, "NVN driver"), Android's file window can be used on this device, all of it is readable on the lower screen |
+| 19 | **The driver menu** ([plan](plans/drivers.md)). Installed on the Thor since 2027-01-01, with its game files | Choosing between two Turnip drivers worked for the owner on the Thor (26.0.0 R8 is right, 27.0.0-R2 shows wrong colours). Left: Customize, Change: go back to the device's own, play a minute, choose Turnip again, play; add a Turnip ZIP from Download with the controller only; remove one | 5 min | each choice is used at the next start (`boot.log`, "NVN driver"), Android's file window can be used on this device, all of it is readable on the lower screen |
+| 20 | **Enlarged map without a border** on the second screen | in a game tap the map, look at all four corners, tap again; then leave the game with the map enlarged | 1 min | no border and nothing cut off at the corners; with the row under it, the map has its border again |
 
 For the apps of parts 1 to 13, part 1 can be left out with a pack from the computer; its code has to begin with `e635d4bf`.
 

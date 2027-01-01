@@ -24,7 +24,7 @@ import android.view.View;
 final class LightsOut extends View {
     private static final float WIDE = 760;   // of the title
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG); private final TextPaint text = new TextPaint(Paint.ANTI_ALIAS_FLAG); private final String line;
-    private Bitmap title; private StaticLayout words; private Shader warm; private float k, left, top, right, bottom, light = -1, black;
+    private Bitmap title; private StaticLayout words; private Shader warm; private float k, left, top, right, bottom, edge, light = -1, black;
 
     LightsOut(Context c, String line) { super(c); this.line = line; setClickable(true); text.setTypeface(c.getResources().getFont(R.font.launch)); text.setColor(0xff796e5a); }   // clickable: nothing under it can be touched
 
@@ -37,10 +37,10 @@ final class LightsOut extends View {
         text.setTextSize(34 * k); words = StaticLayout.Builder.obtain(line, 0, line.length(), text, Math.round(620 * k)).setAlignment(Layout.Alignment.ALIGN_CENTER).setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED).build();
         warm = new RadialGradient(0, 0, 1, 0x33784216, 0x00784216, Shader.TileMode.CLAMP); invalidate();
     }
-    // light: 0 = dark, 1 = nothing of this is left. black: the same over everything
-    void show(float left, float top, float right, float bottom, float light, float black) {
-        if (this.left == left && this.top == top && this.right == right && this.bottom == bottom && this.light == light && this.black == black) return;
-        this.left = left; this.top = top; this.right = right; this.bottom = bottom; this.light = light; this.black = black;
+    // edge: how wide the map's frame is at the moment. light: 0 = dark, 1 = nothing of this is left. black: the same over everything
+    void show(float left, float top, float right, float bottom, float edge, float light, float black) {
+        if (this.left == left && this.top == top && this.right == right && this.bottom == bottom && this.edge == edge && this.light == light && this.black == black) return;
+        this.left = left; this.top = top; this.right = right; this.bottom = bottom; this.edge = edge; this.light = light; this.black = black;
         setVisibility(light >= 1 && black <= 0 ? GONE : VISIBLE); invalidate();
     }
 
@@ -49,7 +49,7 @@ final class LightsOut extends View {
         float off = 1 - Math.max(0, light); int all = Math.round(255 * off);
         if (off > 0 && title != null) {
             c.drawColor(Math.round(178 * off) << 24);   // frame and slots: three tenths of their light
-            float edge = 8 * k; p.setShader(null); p.setColor(0xff030202); p.setAlpha(all); c.drawRect(left + edge, top + edge, right - edge, bottom - edge, p);
+            p.setShader(null); p.setColor(0xff030202); p.setAlpha(all); c.drawRect(left + edge, top + edge, right - edge, bottom - edge, p);
             float x = (left + right) / 2, y = (top + bottom) / 2; Matrix m = new Matrix(); m.setScale((right - left) * .58f, (bottom - top) * .6f); m.postTranslate(x, y); warm.setLocalMatrix(m);
             p.setColor(0xff000000); p.setAlpha(all); p.setShader(warm); c.drawRect(left + edge, top + edge, right - edge, bottom - edge, p); p.setShader(null);
             p.setAlpha(Math.round(.8f * all)); c.drawBitmap(title, x - title.getWidth() / 2f, y - 145 * k, p);

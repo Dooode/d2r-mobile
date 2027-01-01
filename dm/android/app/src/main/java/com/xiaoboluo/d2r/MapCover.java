@@ -13,11 +13,14 @@ import android.view.MotionEvent;
 import android.view.View;
 
 // What lies over the second screen's map: the stone around its window, the frame, the grip on its lower edge, level and experience, and on the whole-screen
-// map the numbers of the row that is gone then. It also takes the touches for the map. Sizes are for a screen 1080 high; k scales them
+// map the numbers of the row that is gone then. The whole-screen map has no frame: a screen with rounded corners, as on the Thor, would cut it off. It also
+// takes the touches for the map. Sizes are for a screen 1080 high; k scales them
 final class MapCover extends View {
     interface Touch { void hold(float y); void drag(float y); void release(boolean tap); }   // y: of the finger, in the window
 
     private static final float SLOP = 14;   // a finger that moves less than this only taps
+    static final float FRAME = 8;           // how far the frame reaches into the map's window
+    private static final float SIDE = 40;   // on the whole screen nothing comes nearer to the sides than this, so that rounded corners cut nothing off
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); private final Path shape = new Path(), sign = new Path(); private final Typeface font; private final Resources words; private final Touch touch;
     private Drawable stone; private CompanionRow row; private float k, left, top, right, bottom, t, light, press, from; private boolean held, moved; private int level = -1, exp; private String name = ""; private LinearGradient gold;
 
@@ -61,18 +64,18 @@ final class MapCover extends View {
     @Override protected void onDraw(Canvas c) {
         if (stone == null) return;
         c.save(); c.clipOutRect(left, top, right, bottom); stone.setBounds(0, 0, getWidth(), getHeight()); stone.draw(c); c.restore();
-        // The frame. It lights up under a finger, before anything moves
+        // The frame. It lights up under a finger, before anything moves. While the map grows it slides out over the edge of the screen
         ring(c, -2, 2, 0xff000000); ring(c, 0, 4, mix(0xff6a604b, 0xffffe2a0)); ring(c, 4, 3, 0xff0c0b0a); ring(c, 7, 1, mix(0xff37322a, 0xff8d7440));
         if (light <= 0) return;
         int seen = Math.round(255 * light);
         if (level > 0) {
-            float x0 = left + 8 * k, x1 = right - 8 * k, y = bottom - 8 * k, high = 6 * k;
+            float in = FRAME + (SIDE - FRAME) * t, x0 = left + in * k, x1 = right - in * k, y = bottom - 8 * k, high = 6 * k;
             if (level < 99) {
                 p.setStyle(Paint.Style.FILL); p.setColor(0xff14110c); p.setAlpha(seen * 3 / 4); c.drawRect(x0, y - high, x1, y, p);
                 if (gold == null) gold = new LinearGradient(0, y - high, 0, y, 0xffe0b45c, 0xff7d5418, Shader.TileMode.CLAMP);
                 p.setColor(0xff000000); p.setAlpha(seen); p.setShader(gold); c.drawRect(x0, y - high, x0 + (x1 - x0) * Math.min(1000, exp) / 1000, y, p); p.setShader(null);
             }
-            p.setStyle(Paint.Style.FILL); p.setTextAlign(Paint.Align.RIGHT); p.setTextSize(32 * k); p.setShadowLayer(4 * k, 0, 2 * k, 0xff000000); p.setColor(0xffc7b377); p.setAlpha(seen); c.drawText(name, right - 24 * k, y - high - 14 * k, p); p.clearShadowLayer();
+            p.setStyle(Paint.Style.FILL); p.setTextAlign(Paint.Align.RIGHT); p.setTextSize(32 * k); p.setShadowLayer(4 * k, 0, 2 * k, 0xff000000); p.setColor(0xffc7b377); p.setAlpha(seen); c.drawText(name, right - (24 + (SIDE - 24) * t) * k, y - high - 14 * k, p); p.clearShadowLayer();
         }
         // The grip says that this edge moves, and which way
         c.save(); c.translate((left + right) / 2, bottom - 30 * k * t); c.scale(k, k);
@@ -83,10 +86,10 @@ final class MapCover extends View {
         p.setStrokeWidth(5); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND); p.setColor(0xffe0bd74); p.setAlpha(seen); c.drawPath(sign, p); p.setStrokeCap(Paint.Cap.BUTT); p.setStrokeJoin(Paint.Join.MITER);
         c.restore(); p.setStyle(Paint.Style.FILL);
         float small = Math.max(0, Math.min(1, (t - .55f) * 2.3f)) * light;
-        if (small > 0 && row != null) { c.save(); c.translate(30 * k, getHeight() - 62 * k + 30 * k * (1 - t)); row.glance(c, small); c.restore(); }
+        if (small > 0 && row != null) { c.save(); c.translate(SIDE * k, getHeight() - 62 * k + 30 * k * (1 - t)); row.glance(c, small); c.restore(); }
     }
     private void ring(Canvas c, float in, float wide, int color) {
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(wide * k); p.setColor(color); float d = (in + wide / 2) * k; c.drawRect(left + d, top + d, right - d, bottom - d, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(wide * k); p.setColor(color); float d = (in + wide / 2 - FRAME * t) * k; c.drawRect(left + d, top + d, right - d, bottom - d, p);
     }
     private int mix(int a, int b) {
         int out = 0xff; for (int s = 16; s >= 0; s -= 8) { int x = a >> s & 255, y = b >> s & 255; out = out << 8 | Math.round(x + (y - x) * press); } return out;

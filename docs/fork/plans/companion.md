@@ -8,7 +8,7 @@ Draft, approved 2026-12-30: [companion-v2.html](../drafts/companion-v2.html). Th
 
 ## How it behaves
 
-- **Map:** takes most of the screen. One tap fills the screen and hides everything else, the next tap brings it back.
+- **Map:** takes most of the screen. One tap fills the screen and hides everything else, the next tap brings it back. The full-screen map has no border, because rounded screen corners cut it off (the owner on the Thor, 2027-01-01).
 - **Belt:** four slots with the exact potion in front and how many are in that column. A tap drinks it. An empty column stays in place, so the slots never move under the thumb.
 - **Ammunition:** arrows, bolts or throwing weapons. Orange when it runs low. **At zero the slot stays,** with a dark picture, an orange 0 and "No Arrows".
 - **Without a ranged weapon there is no such slot.** The four potions and the portal grow by 20% and fill the row, so they are easier to hit. The portal stays at the right edge in both layouts.

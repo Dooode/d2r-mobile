@@ -81,8 +81,8 @@ adb shell "run-as com.xiaoboluo.d2r.dev cp /data/local/tmp/new.zip files/drivers
 
 | Version | Device | Result |
 |---|---|---|
-| 26.0.0 R8 (K11MCH1), Mesa 26.0.0-devel git-5ac41be677 | AYN Thor, Adreno 740 | camp: same picture as the own driver, GPU 7% and main thread 16% less per frame. Fight and dungeon: right, by the owner's eye |
-| 27.0.0-R2 (StevenMXZ), Mesa 27.0.0-devel git-2648b2059f | AYN Thor, Adreno 740 | **wrong colours**: in the main menu the character's cap is covered with blue and green squares, the rest looks right. It passes the guard, and the log has no error. Seen by the owner on 2027-01-01. Probably the driver: the engine's code is the same as in the app that was right with 26.0.0 R8. In the emulator (llvmpipe, Mesa's software renderer) the same app, game files and character show a plain brown cap, so neither the files nor the shared code is at fault. Open: this driver, or how the engine treats Adreno. That needs the same menu on the Thor with its own driver and with 26.0.0 R8 |
+| 26.0.0 R8 (K11MCH1), Mesa 26.0.0-devel git-5ac41be677 | AYN Thor, Adreno 740 | camp: same picture as the own driver, GPU 7% and main thread 16% less per frame. Fight and dungeon: right, by the owner's eye. On 2027-01-01 also right in the main menu, where 27.0.0-R2 isn't |
+| 27.0.0-R2 (StevenMXZ), Mesa 27.0.0-devel git-2648b2059f | AYN Thor, Adreno 740 | **wrong colours**: in the main menu the character's cap is covered with blue and green squares, the rest looks right. It passes the guard, and the log has no error. Seen by the owner on 2027-01-01. **It is this driver:** with 26.0.0 R8 in the same app the cap is right, by the owner's eye, and so it is in the emulator (llvmpipe, Mesa's software renderer) |
 
 **The menu, checked in the emulator on 2026-12-31:** choosing, adding and removing by touch, moving around by controller, one and two screens, English and Spanish; a ZIP without a driver is refused, a fifth driver too; an added driver reaches the original main menu and passes the guard; a crashing one leads to the message.
 
