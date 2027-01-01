@@ -1,1 +1,5 @@
 blank_issues_enabled: false
+contact_links:
+  - name: iPhone, iPad, Mac or HarmonyOS
+    url: https://github.com/jhaizhou-ops/d2r-mobile/issues
+    about: This fork is for Android only. Please ask the original project.

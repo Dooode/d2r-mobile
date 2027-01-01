@@ -17,7 +17,8 @@
   [ ] The original front page moves to docs/UPSTREAM.md, so that iPhone, Mac and HarmonyOS readers still find it.
       LEGACY_DEVICES.md, MAC.md and OLDER_SYSTEMS.md link to its list of devices. README.es.md and README.zh-CN.md
       describe the original too: link them from there
-  [ ] The form for problems asks about Xcode and iPhones today: .github/ISSUE_TEMPLATE/problem.md
+  [ ] The form for problems (.github/ISSUE_TEMPLATE/problem.yml) opens, and its link to docs/SETUP.md on main works.
+      Issues are off in a new fork: Settings, General, Features, Issues
   [ ] Keep the heading "Get started": the button Open Guide in the app leads to it
 
   Then delete this comment.

@@ -90,4 +90,4 @@ Install the new APK over the old one. Your saves and settings stay. Some updates
 | **Building Stopped** | The reason is below it. **Try Again** continues where possible |
 | **The added driver didn't work** | You can play with the device's own. **Change Driver** opens the list |
 
-Something else? In the game, open the pause menu and choose **Share Diagnostics**. Attach the file to a [report](../../../issues/new/choose). It holds no saves, account or location, but look it over before you post it. Please never post game files, keys or links to them.
+Something else? In the game, open the pause menu and choose **Share Diagnostics**. Attach the file to a [report](../../../issues/new/choose). It holds no saves, account or location, but it does have the names of your characters. Look it over before you post it. Please never post game files, keys or links to them.

@@ -1,0 +1,93 @@
+name: Report a problem
+description: Something doesn't work on your Android handheld, or you tried a graphics driver and want to tell how it went.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. The [setup guide](https://github.com/Dooode/d2r-mobile/blob/main/docs/SETUP.md#when-something-goes-wrong) explains the app's messages and may already have the answer.
+
+        We can't help with getting game files. That takes your own console and your own copy of the game.
+  - type: dropdown
+    id: area
+    attributes:
+      label: What is it about?
+      options:
+        - Installing or opening the app
+        - Finding, checking or building the game files
+        - Picture or graphics driver
+        - Crash or freeze
+        - Slow, stutters or too hot
+        - Touch or controller
+        - Second screen
+        - Sound or vibration
+        - Saves
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what came instead? Does it happen every time? If the app showed a message, copy its exact words.
+      placeholder: |
+        1. I opened …
+        2. I chose …
+        3. Then …
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      placeholder: AYN Thor Max, Android 13
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: App version
+      description: The name of the release or of the APK you installed.
+    validations:
+      required: true
+  - type: dropdown
+    id: game
+    attributes:
+      label: Game version
+      description: The app's start screen shows it under "Game files ready".
+      options:
+        - 1.0.34
+        - 1.0.35
+        - I don't know
+    validations:
+      required: true
+  - type: dropdown
+    id: built
+    attributes:
+      label: Where were the game files built?
+      options:
+        - On the handheld, in the app
+        - On a computer
+        - Not built yet
+    validations:
+      required: true
+  - type: input
+    id: driver
+    attributes:
+      label: Graphics driver
+      description: Customize → Graphics Driver shows it. For a picture problem, please also try the device's own driver and tell us whether it looks right with that.
+      placeholder: The device's own, or the name and version of the one you added
+  - type: textarea
+    id: log
+    attributes:
+      label: Diagnostics file and pictures
+      description: |
+        In the game, open the pause menu, choose **Share Diagnostics** and save the file. Then drop it here, with a screenshot if there is something to see. It covers this start of the game and the one before, so after a crash, open the game again and share it then.
+
+        The file is a text with the game's log. It holds no saves, account or location, but it does have the names of your characters. Look it over before you post it. If the game doesn't start at all, leave this empty.
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Before you send it
+      options:
+        - label: There are no game files, keys, built files (the folder `android`) or links to any of them in this report. Reports with them are deleted.
+          required: true
