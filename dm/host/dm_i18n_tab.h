@@ -201,6 +201,7 @@ static const struct { const char *k, *zh, *en, *es, *mx, *pt, *ko; } k_dm_i18n[]
     { "dmCustomVoiceV1", "English", "English", "English", "English", "English", "English" },
     { "dmNoPortalScroll", "没有城镇传送卷轴。", "You have no town portal scrolls.", "No tienes pergaminos del portal de la ciudad.", "No tienes pergaminos de portal al poblado.", "Você não tem pergaminhos do Portal da Cidade.", "마을 차원문 두루마리가 없습니다." },
     { "dmNoIdentifyScroll", "没有鉴定卷轴。", "You have no identify scrolls.", "No tienes pergaminos de identificación.", "No tienes pergaminos de identificación.", "Você não tem pergaminhos de Identificação.", "감별 두루마리가 없습니다." },
+    { "dmTabGameplay", "游戏", "Gameplay", "Juego", "Juego", "Jogo", "게임플레이" },
     { "dmTabGameSettings", "游戏设定", "Settings", "Ajustes", "Config.", "Ajustes", "설정" },
     { "dmTabCustom", "自定义", "Custom", "Extras", "Extras", "Extras", "사용자" },
     { "dmChronRunewords", "符文之语", "Runewords", "P. rúnicas", "P. rúnicas", "Palavras Rúnicas", "룬워드" },

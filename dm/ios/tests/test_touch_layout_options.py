@@ -101,6 +101,37 @@ check('iOS', ANDROID + ('voice',))
 check('Mac', ANDROID + ('scale3d', 'voice'), DM_OVERLAY_MAC='1')
 for v in VARS: os.environ.pop(v, None)
 
+# The tab row, for touch and for the controller. A tab holds about 250 units. In the game's font at 36 points a Latin letter takes 29 at most on average ("Gameplay": 232), a
+# Chinese character 47, a Korean one 43, so: 8 letters, 5 characters
+TABS = """{ "type": "TabBarWidget", "name": "OptionsTabs", "fields": {
+                "tabCount": 5,
+                "inactiveFrames": [ 1, 1, 1, 1, 1 ],
+                "activeFrames": [ 0, 0, 0, 0, 0 ],
+                "textStrings": [ "@OptionsMenuVideo", "@Audio", "@Gameplay", "@GameSettingsTab", "@Controls" ],
+                "tabMessages": [
+                    "SettingsPanelMessage:CheckChanges:VideoOptionsPanel",
+                    "SettingsPanelMessage:CheckChanges:SoundOptionsPanel",
+                    "SettingsPanelMessage:CheckChanges:GameplayOptionsPanel",
+                    "SettingsPanelMessage:CheckChanges:OnlineGameOptionsPanel",
+                    "SettingsPanelMessage:CheckChanges:KeyBindingMenu",
+                ],
+} }"""
+LEGEND = '{ "type": "ButtonLegendWidget", "name": "Legend", "fields": { "rect": { "x": 0, "y": 0 } } }'
+def tabs(text):
+    bar = json.loads(re.sub(r',\s*([}\]])', r'\1', text)); return [n for n in (bar if isinstance(bar, list) else [bar]) if n['name'] == 'OptionsTabs'][0]['fields']
+touch, pad = tabs(layout._settings_tabs('[' + TABS + ',\n' + LEGEND + ']')[0]), tabs(layout.pad_settings(TABS))
+assert touch['textStrings'] == ['@Audio', '@dmTabGameplay', '@dmTabGameSettings', '@dmTabCustom'] and pad['textStrings'] == ['@dmTabCustom', '@Audio', '@dmTabGameplay', '@dmTabGameSettings', '@Controls']
+for bar in (touch, pad):
+    n = bar['tabCount']; assert n == len(bar['textStrings']) == len(bar['tabMessages']) == len(bar['activeFrames']) == len(bar['inactiveFrames'])
+    assert bar['textStyle']['pointSize'] == 36 and 'tabSize' not in bar   # a wider tab moves the title off its picture
+for key in ('dmTabGameplay', 'dmTabGameSettings', 'dmTabCustom'):
+    zh, en, es, mx, pt, ko = [r for r in dm_i18n.rows() if r[0] == key][0][1:7]
+    assert len(zh) <= 5 and len(ko) <= 5 and all(len(t or '') <= 8 for t in (en, es, mx, pt)), key
+
+# The line under a section title: y 150 from the font profile is for 180-unit rows, the controller's pages keep the original 100 (there it would cross the next row's text)
+page = '"rowHeight": "$OptionsTableRowHeight", "children": [ { "name": "Divider", "fields": { "rect": "$OptionsDividerRect" } } ]'
+assert '"OptionsDividerRect": { "x": 0, "y": 150 }' in layout.BIG_FONT[1] and '"rect": { "x": 0, "y": 90 }' in layout._pad_divider('x', page) and '$OptionsDividerRect' not in layout._pad_divider('x', page)
+
 host = host_rows(False)
 assert [host[k][0] for k in ('touch_swap_above', 'bright', 'scale3d', 'cam', 'fps_cap', 'q3d')] == [0, 0, 1, 0, 2, 0]
 assert [host[k][0] for k in ('second_screen', 'xp_bar', 'intro', 'rumble', 'driver')] == [1, 0, 1, 3, 0]

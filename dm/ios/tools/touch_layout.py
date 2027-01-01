@@ -1157,6 +1157,10 @@ def build_present(romfs, outdir):
 
 # ---------- 选项页：视频页签整页去掉（iPhone 自己能调亮度），其余页签里与触摸产品无关的项藏掉 ----------
 # ---------- Options pages: the whole video tab page is removed (the iPhone can adjust brightness itself), and items in the other tabs unrelated to the touch product are hidden ----------
+# The tabs of the options panel are 266 wide, and about 250 of it can hold text. At our text size (medium 28 -> 40) "Gameplay" broke into "Gamepla / y"; at 36 it fits. Wider tabs
+# don't help: the tab's picture keeps its size and the title slides off it to the right (tried at 340). Titles that are too long even at 36 come from our table, one short word each
+_TABS_TEXT = '"textStyle": { "options": { "lineWrap": true }, "pointSize": 36, "alignment": { "h": "center", "v": "center" }, "fontColor": "$FontColorWhite", "spacing": { "leading": 0.9, "kerning": 0.95 } },'
+_TABS_TITLES = (('"@Gameplay"', '"@dmTabGameplay"'), ('"@GameSettingsTab"', '"@dmTabGameSettings"'))   # "Jugabilidad" in Mexican Spanish; "Game Settings", "Ajustes de partida", "Configurações"
 def _settings_tabs(text):
     """页签条去掉第一个（视频）：个数与四个并列数组各去首项；第四项「控制」换成「自定义」。 | Remove the first item (video) from the tab strip: drop the first entry from the count and from each of the four parallel arrays; the fourth item 「控制」(Controls) is replaced with 「自定义」(Custom)."""
     n = 0
@@ -1165,15 +1169,11 @@ def _settings_tabs(text):
         return m.group(1) + ' ' + ', '.join(items[1:]) + ' ' + m.group(3)
     new = re.sub(r'("(?:inactiveFrames|activeFrames|textStrings)"\s*:\s*\[)([^\]]*)(\])', drop_first, text)
     new = re.sub(r'("tabMessages"\s*:\s*\[)([^\]]*)(\])', lambda m: m.group(1) + '\n' + ',\n'.join(x for x in [y.strip() for y in m.group(2).split(',')] if x and 'VideoOptionsPanel' not in x) + ',\n' + m.group(3), new)
-    # The original text size breaks "Gameplay" into "Gamepla / y" on a 266-wide tab in English; 36 instead of 40 fits
-    new, k = re.subn(r'"tabCount"\s*:\s*5,', '"tabCount": 4,\n                "textStyle": { "options": { "lineWrap": true }, "pointSize": 36, "alignment": { "h": "center", "v": "center" }, "fontColor": "$FontColorWhite", "spacing": { "leading": 0.9, "kerning": 0.95 } },', new)
+    new, k = re.subn(r'"tabCount"\s*:\s*5,', '"tabCount": 4,\n                ' + _TABS_TEXT, new)
     # 第四项原是「控制」（KeyBindingMenu，本平台不出现）：改成「自定义」，打开借来的视频页（见 _custom_page）
     # The fourth item was originally 「控制」(Controls) (KeyBindingMenu, which does not appear on this platform): changed to 「自定义」(Custom), opening the borrowed video page (see _custom_page)
     if new.count('"@Controls"') != 1 or new.count('SettingsPanelMessage:CheckChanges:KeyBindingMenu') != 1: raise SystemExit('touch_layout：页签条第四项不是原样「控制」，自定义页签没换')
-    # 第三项「游戏设定」：原版英文串 Game Settings 在 266 宽的页签里折成两行、第二行被截成「Se…」（英文版审计）；触屏页签条换成我们表里的串（中文不变、英文 Settings）。手柄版页签条是原版，不动
-    # Third item 「游戏设定」(Settings): the original English string Game Settings wraps to two lines in the 266-wide tab and the second line is truncated to "Se..." (English version audit); the touch tab bar uses the string from our table instead (Chinese unchanged, English Settings). The controller layout tab bar is the original and is left alone
-    if new.count('"@GameSettingsTab"') != 1: raise SystemExit('touch_layout：页签条第三项不是原样「游戏设定」（原版布局变了？）')
-    new = new.replace('"@GameSettingsTab"', '"@dmTabGameSettings"')
+    for a, b in _TABS_TITLES: new = _sub1(new, a, b)
     # 第四项「自定义」同理：原版串 KeyBindingTypeCustom 的西语「Personalizar」在页签里被截成「Persona…」（西语截图），页签用我们表里的短词（页面大标题仍用原版串）
     # The fourth item "Custom" likewise: the original string KeyBindingTypeCustom in Spanish "Personalizar" is truncated to "Persona…" in the tab (Spanish screenshot), so the tab uses the short word from our table (the page heading still uses the original string)
     new = new.replace('"@Controls"', '"@dmTabCustom"').replace('SettingsPanelMessage:CheckChanges:KeyBindingMenu', 'SettingsPanelMessage:CheckChanges:VideoOptionsPanel')
@@ -1271,8 +1271,11 @@ def _custom_page(text, pad=False):
             + body + glow + '            ] },\n        ] },\n    ]\n}\n'), n
 PRESENT['controller/console/videooptionspanelhd.json'] = _custom_page
 
-# Controller options page: the original tab bar is untouched, only the first item "Video" is replaced by "Custom"; the video page it opens is the Custom page above without the touch-only rows
-def pad_settings(s): return _sub1(s, '"@OptionsMenuVideo"', '"@KeyBindingTypeCustom"')   # original string: "Custom", follows the game language
+# Controller options page: the original tab bar with the text size and short titles of the touch row; the first item "Video" becomes "Custom" and opens the Custom page above
+# without the touch-only rows. The fifth item, "Controls", stays in the list: the game hides it on this platform
+def pad_settings(s):
+    for a, b in (('"@OptionsMenuVideo"', '"@dmTabCustom"'), ('"tabCount": 5,', '"tabCount": 5,\n                ' + _TABS_TEXT)) + _TABS_TITLES: s = _sub1(s, a, b)
+    return s
 def pad_custom_page(s): return _custom_page(s, pad=True)[0]
 # 挂进 PRESENT：build_ingame 对同一份文件（往选项页插「应用 / 默认 / 放弃」）会先套这里的变换再插按钮，不会出两份覆盖互相盖掉
 # Hooked into PRESENT: for the same file (inserting 「应用 / 默认 / 放弃」(Apply / Default / Discard) into the options page) build_ingame applies the transform here first and then inserts the buttons, so two overlays that overwrite each other are not produced
@@ -1333,11 +1336,18 @@ PAD_ROOT = {
                                               'ControllerCursorSpeed', 'ControllerWeaponSwapSeparateBindings'),   # ControllerRumbleEnabled stays: it switches the combat vibration on Android (dm_rumble.c)
     'onlinegameoptionspanelhd.json': _drop_rows('OfflineDifficultyScaling', 'OfflineSettingsEffectNote'),
 }
+# The line under a section title. The font profile, which touch and controller share, moves it to y 150 for touch's 180-unit rows (BIG_FONT above). These pages keep the original
+# 100-unit rows, where y 150 is the middle of the next row's text, so they get the original place back.
+def _pad_divider(rel, text):
+    a = '"rect": "$OptionsDividerRect"'
+    if a not in text or '"rowHeight": "$OptionsTableRowHeight"' not in text: raise SystemExit('touch_layout: %s (controller) has no section lines or other rows than expected (did the original layout change?)' % rel)
+    return text.replace(a, '"rect": { "x": 0, "y": 90 }')
 def build_pad_root(romfs, outdir):
     repl = {}
     for rel, fn in PAD_ROOT.items():
         path, text = read_layout(romfs, rel); new, n = fn(text)
         if n == 0: raise SystemExit('touch_layout：手柄版 %s 一处也没改到（原版布局变了？）' % rel)
+        new = _pad_divider(rel, new)
         o = os.path.join(outdir, 'padroot_' + rel.replace('/', '_')); open(o, 'w', encoding='utf-8').write(new); repl[path.lower()] = o
     return repl
 # 选项页的行距：原版每行 100 单位 = 3.9 毫米，相邻两行必然点串（热区审计）；改成 180 单位 = 7 毫米。列表本来就滚动，行内控件位置不动。

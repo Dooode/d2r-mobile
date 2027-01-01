@@ -199,6 +199,7 @@ dmCustomVoiceV0	中文	中文	中文		中文	中文	中文	Custom page, value be
 dmCustomVoiceV1	English	English	English		English	English	English	Custom page, value between the arrows (MOVIE_FFMPEG=1 only)
 dmNoPortalScroll	没有城镇传送卷轴。	You have no town portal scrolls.	No tienes pergaminos del portal de la ciudad.	No tienes pergaminos de portal al poblado.	Você não tem pergaminhos do Portal da Cidade.	У вас нет свитков возвращения.	마을 차원문 두루마리가 없습니다.	Message when Free Town Portal is off and no scroll is carried (dm_freetp.c)
 dmNoIdentifyScroll	没有鉴定卷轴。	You have no identify scrolls.	No tienes pergaminos de identificación.		Você não tem pergaminhos de Identificação.	У вас нет свитков распознания.	감별 두루마리가 없습니다.	Message when Free Identify is off and no scroll is carried (dm_cursor.c)
+dmTabGameplay	游戏	Gameplay	Juego	Juego	Jogo	Игра	게임플레이	Options tabs, touch and controller (touch_layout.py _TABS_TITLES): the original titles, but for Mexican Spanish, where "Jugabilidad" does not fit a tab
 dmTabGameSettings	游戏设定	Settings	Ajustes	Config.	Ajustes	Опции	설정	触屏设置页第三个子页签（原版英文 Game Settings 放不进页签；中文取原版串原文；葡语 Configurações 同样放不下，取与西语同义的短词 Ajustes）
 dmTabCustom	自定义	Custom	Extras		Extras	Своё	사용자	选项页第四个页签「自定义」（touch_layout.py 页签条）：原版 KeyBindingTypeCustom 的西语 Personalizar 放不进页签，换我们的短词；中英与原版同字；葡语 Personalizado 同样放不下，取与西语相同的 Extras（页内标题仍是 Personalizado）
 dmChronRunewords	符文之语	Runewords	P. rúnicas		Palavras Rúnicas	Руны	룬워드	编年史第三个页签（touch_layout.py _chronicle_killboard）：原版 Runewords 的西语 Palabras rúnicas 在 320 宽页签里被截断，换我们的短写；中英与原版同字
