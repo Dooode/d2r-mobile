@@ -12,7 +12,7 @@ Start here. This page says where things are, what you need, and what comes next.
 | What do we reuse from the sister project D2R-Rakanishu? | [RAKANISHU.md](RAKANISHU.md) |
 | How does a change get to GitHub? | [PUSHING.md](PUSHING.md) |
 | How will the screens look? | [drafts/](drafts/), every version is kept |
-| What will the GitHub page say? | [github-page/README.md](github-page/README.md) |
+| What will the GitHub page say? | [github-page/README.md](github-page/README.md), with a [setup guide](github-page/SETUP.md) |
 | Rules that must not be broken | [CLAUDE.md](../../CLAUDE.md) |
 
 ## What you need

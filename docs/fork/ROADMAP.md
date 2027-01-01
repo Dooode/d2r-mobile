@@ -16,7 +16,7 @@ Written 2026-12-30, state of 2027-01-01. Update the state column in the same com
 | 5 | [Cutscenes, then intro](plans/intro-and-cutscenes.md) | in the pack | yes | both work on the Duo, cutscenes also on the Thor | parts 16 to 18 on the Thor, a real change of act |
 | 6 | [Vibration strength](plans/vibration.md) | in the pack | yes | Thor | how it feels on the Duo |
 | 7 | [Building game files on the device](plans/on-device-build-phase-3.md) ([plan](plans/on-device-build.md)) | no | yes, identical to the computer's in an emulator | **never** | time and heat. First fix `cool.sh`: it stops guarding while only the start screen's process runs, and that one builds |
-| 8 | [GitHub page](github-page/README.md) and first release | – | the text | – | everything else |
+| 8 | [GitHub page](github-page/README.md) and first release | – | the text: front page and [setup guide](github-page/SETUP.md), 2027-01-01 | – | the list at the top of the page: graphics drivers on all three devices first, decided by the owner; then pictures, signing key, application ID |
 | 9 | [Classic by default, extras by choice](plans/classic-by-default.md) | in the pack | yes | no | part 5: a new character; comparison with the original |
 | 10 | [Remove Russian](plans/remove-russian.md) from the language switcher, the app and the pack | in the pack | yes | nobody looked | a look at the language list |
 | 11 | [Loading screen and second screen, round 2](plans/second-screen-round-2.md) | in the pack | rows 1 to 8 of its 15 improvements, the loading screen, the game's gate | all of it on the Duo ([test](perf/2026-12-31-duo.md)) | parts 11 to 17 and 20 on the Thor; the inventory question (row 13); then rows 9 to 12 |
