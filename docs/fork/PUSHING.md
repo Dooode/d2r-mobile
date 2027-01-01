@@ -83,7 +83,9 @@ After each merge: `git fetch origin`, then start the next branch from `origin/ma
 
 **The first one** has a [list of its own](plans/github-page.md#before-the-first-release).
 
-Nobody but upstream has upstream's signing key, so an APK from this fork can never update an installed upstream app, and uninstalling that app deletes its saves. Before the first release, give the fork its own application ID (`-PdmAppId=`), so that both can be installed and saves can move through export and import. Create the signing key once and back it up: losing it puts your own players in the same position.
+**Application ID and signing key never change.** Android takes an update only with the same ID and the same key. The ID is `io.github.dooode.d2rmobile`, chosen by the owner on 2027-01-01 and the default in `build.gradle`. It differs from the original's `com.xiaoboluo.d2r`, because nobody but upstream has upstream's key: so both apps install side by side, and saves move through export and import.
+
+**The key is only on the owner's own computer,** the one that publishes, in `~/d2r-signing`. It is made once, by `scripts/sign_release.sh`, at the first release. Back up the folder in two other places, and the password too. Without them nobody can ever update the app again. It is never in the repository, on GitHub, or in a chat with an assistant.
 
 ### Every release
 
@@ -106,7 +108,10 @@ Nobody but upstream has upstream's signing key, so an APK from this fork can nev
 
 4. **Pictures.** If a screen in them has changed, take new ones and replace the files in the release `assets`. Test characters only.
 5. **Say that you looked:** put the new version into the first line of the page. The page stays at about 800 words.
-6. `scripts/check.sh --strict --apk`, then the [handoff](#3-each-time) as always.
+6. `scripts/check.sh --strict --apk`, then the [handoff](#3-each-time) as always. **The app goes with it, unsigned:** `dm/android/python/make_bundle.sh app <folder>`, then `dm/android/tools/shell_apk.sh unsigned -PdmBuilder=<folder>/parts`. Put it into the handoff folder as `D2RMobile-android-unsigned.apk`, with `scripts/sign_release.sh`, `apksigner.jar` from the Android build tools, the release notes and the pictures. On the other computer **the owner** signs it, and installs that very file on a device before it is published:
+   ```bash
+   handoff/sign_release.sh handoff/D2RMobile-android-unsigned.apk handoff/apksigner.jar
+   ```
 7. **The release on GitHub** has the APK attached, always under the same file name, and isn't marked as a pre-release: only then does `releases/latest` find it. **Release notes:** the same points as in step 2, what to do about the game files, and the devices it was tested on.
 8. **After publishing,** open the page on GitHub once: links, pictures, download, form.
 

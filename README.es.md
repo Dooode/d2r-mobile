@@ -8,7 +8,7 @@ Plataformas: iPhone / iPad (iOS 26 o posterior; iOS 18 – 25 con la compilació
 
 Versión del juego: soporte completo para la última edición de Switch, la **1.0.35.0** (versión de PC 3.4.95035, contenido de la temporada 16); la **1.0.34.0** (PC 3.3.94012, temporada 15) sigue funcionando, y las herramientas distinguen ambas a partir de tus archivos del juego. HarmonyOS solo admite la 1.0.34.0 por ahora.
 
-English: [README.md](README.md) · 中文: [README.zh-CN.md](README.zh-CN.md)
+English: [docs/UPSTREAM.md](docs/UPSTREAM.md) · 中文: [README.zh-CN.md](README.zh-CN.md)
 
 <p align="center">
   <img src="https://github.com/jhaizhou-ops/d2r-mobile/releases/download/assets/hero_en.jpg" width="100%" alt="El juego ocupando toda la pantalla de borde a borde de un iPhone: Harrogath en dificultad Infierno, con el portal rojo a la Greater Rift">

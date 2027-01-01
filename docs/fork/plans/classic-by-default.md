@@ -69,7 +69,7 @@ A changed default must never change a running game by itself.
 2. **Three switches:** `endgame`, `quick_restart`, `runeword`. In the host: `dm_rift.c`, `dm_bossrush.c`, `dm_elysium.c`, `dm_runeword.c`, and hiding the button, the tab and the checkbox. `dm_kills.c` is part of the pack's code, so that change waits for the pack.
 3. **Page:** three rows, the new order of the preset, its two descriptions. In `touch_layout.py` and `ui_text.tsv`, so it goes into the [import pack](../ROADMAP.md#the-import-pack).
 4. **`docs/fork/FEATURES.md`:** every extra with what it does, its switch, its default and **who built it**, with a link to the pull request. From [PR-TRIAGE.md](../PR-TRIAGE.md), [CHANGES.md](../CHANGES.md) and upstream's README. Git alone isn't enough: upstream often commits contributions under its own name.
-5. **GitHub page:** the classic game first, then the extras as a list with names. [Draft](../github-page/README.md) changed on 2026-12-30.
+5. **GitHub page:** the classic game first, then the extras as a list with names. [The page](../../../README.md) has it.
 6. **Launch screens, Customize:** a row "Gameplay" with Original and Enhanced, so nobody has to look for the extras. Needs a drawing first, because the approved draft doesn't have it.
 
 ## A rule for everything new

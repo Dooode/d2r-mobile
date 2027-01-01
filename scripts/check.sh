@@ -50,6 +50,7 @@ run i18n_literals python3 dm/i18n/scan_literals.py
 run i18n_table python3 dm/ios/tools/dm_i18n.py --check
 run no_russian python3 scripts/no_russian.py
 run launch_title python3 dm/android/tools/gen_title.py --check
+run notices python3 dm/android/tools/gen_notices.py --check
 run mode_scan python3 dm/host/tests/mode_scan.py dm
 run native_write_scan python3 dm/host/tests/native_write_scan.py dm/host
 run lifecycle c $A/tests/lifecycle_dispatch_test.c lifecycle
@@ -96,6 +97,7 @@ if [ -x "${JAVA_HOME:-/nonexistent}/bin/javac" ]; then
   run java_map_motion java_test MapMotionTest $J/MapMotion.java
   run java_load_rules java_test LoadRulesTest $J/LoadRules.java
   run java_menu_focus java_test MenuFocusTest $J/MenuFocus.java $J/PadNav.java
+  if ls "$ANDROID_HOME"/build-tools/*/lib/apksigner.jar > /dev/null 2>&1; then run sign_release scripts/sign_release_test.sh; else skip "sign_release" "no Android build tools"; fi
   run java_share_log java_test ShareLogTest $J/ShareLog.java
   run java_save_summary java_test SaveSummaryReaderTest $J/widget/SaveSummaryReader.java
 else skip "Java tests" "no JDK 17 (JAVA_HOME)"; fi

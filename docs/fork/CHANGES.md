@@ -4,7 +4,7 @@ Everything this fork changed compared with [jhaizhou-ops/d2r-mobile](https://git
 
 **Add an entry in the same commit as the change:** what a player notices, who made it, and whether it ran on a device. For the raw list: `git log --first-parent 13fe1ed..HEAD`.
 
-## Not released yet
+## 2.4.0, the first release
 
 | Date | Change | From | Checked |
 |---|---|---|---|
@@ -67,7 +67,8 @@ Everything this fork changed compared with [jhaizhou-ops/d2r-mobile](https://git
 
 | Date | Change |
 |---|---|
-| 2027-01-01 | The front page for the first release is written anew, shorter and with devices, questions and known problems, and a setup guide for players: [github-page/](github-page/README.md). Neither is in its final place yet: [plan, decisions and what the first release needs](plans/github-page.md) |
+| 2027-01-01 | Everything for the first release. Version 2.4.0. The app has an ID of its own, `io.github.dooode.d2rmobile`, so it installs beside the original. `shell_apk.sh unsigned` makes the app without a signature, and `scripts/sign_release.sh` signs it on the owner's computer: it makes the key once, and refuses a second key, a changed app and a folder that travels. The license texts of the app's own parts are in the app (`gen_notices.py`). The front page and the setup guide are in their final places, the original's page is `docs/UPSTREAM.md`. Both said 7 GB of free space; with both folders copied whole it is 10. Two more tests in `scripts/check.sh` |
+| 2027-01-01 | The front page for the first release is written anew, shorter and with devices, questions and known problems, and a setup guide for players: [README.md](../../README.md) and [docs/SETUP.md](../SETUP.md). Neither is in its final place yet: [plan, decisions and what the first release needs](plans/github-page.md) |
 | 2027-01-01 | Every release updates the front page and the setup guide, by the steps in [PUSHING.md](PUSHING.md#every-release). `scripts/check.sh` has the part `page`: it fails when the app has a new version and the page wasn't looked at for it, and for gaps, dead links and pictures inside the repository. 75 parts |
 | 2027-01-01 | The form for reporting a problem asks about Android handhelds: what it is about, device, app and game version, where the game files were built, graphics driver, diagnostics file. Before, it asked about Xcode and iPhones. Questions about iPhone, Mac and HarmonyOS are sent to the original project |
 | 2027-01-01 | `scripts/cool.sh` also watches while the app builds game files with the game closed or in the background; before, it took that for "not running" and ended. A build doesn't pause in the background, so at the limit the app is closed, and the build goes on from its last step at the next start. `bench.sh record` finds the temperatures of a guard started by hand. No error line any more on a handheld without AYN's fan files, such as the Duo. Tests with invented readings, and the real script in the Android emulator beside a real build; not on a handheld yet |

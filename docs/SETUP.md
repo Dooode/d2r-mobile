@@ -15,7 +15,7 @@ From your own copy of the game to the first town, on the handheld alone.
 ## What you need
 
 - A device with a 64-bit ARM processor, Android 12 or later and Vulkan 1.1
-- About 7 GB of free space. Leaving out the cutscenes saves 1.2 GB of it later
+- About 10 GB of free space for both folders and what the app builds. Leaving out the cutscenes saves 1.2 to 2.1 GB of it later
 - Your own Nintendo Switch version of the game with the Reign of the Warlock expansion, version **1.0.34** or **1.0.35**, extracted to two folders. [How to get them from your console](GAME_FILES.md)
 
 | Folder | What has to be in it |
@@ -36,7 +36,7 @@ Computers often hide `.build.config`, because its name starts with a dot. Make s
 
 Keep `RomFS`: the game reads from it while you play.
 
-**Short of space?** Customize → **Cutscenes** → **Leave Out** deletes the story films from the game files on this device. To get them back, you have to copy the game data again.
+**Short of space?** The app needs only the files in the table above, and no others from `RomFS`. That way about 7 GB are enough. Customize → **Cutscenes** → **Leave Out** deletes the story films from the game files on this device. To get them back, you have to copy the game data again.
 
 ## Build on a computer instead
 

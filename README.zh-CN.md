@@ -8,7 +8,7 @@
 
 游戏版本：全面支持 Switch 最新版 **1.0.35.0**（对应 PC 版 3.4.95035，第十六赛季内容）；**1.0.34.0**（PC 版 3.3.94012，第十五赛季）照样能用，工具按你的游戏文件自动认版本。鸿蒙暂时只支持 1.0.34.0。
 
-English: [README.md](README.md) · Español: [README.es.md](README.es.md)
+English: [docs/UPSTREAM.md](docs/UPSTREAM.md) · Español: [README.es.md](README.es.md)
 
 <p align="center">
   <img src="https://github.com/jhaizhou-ops/d2r-mobile/releases/download/assets/hero_zh.jpg" width="100%" alt="iPhone 上全面屏铺满的游戏画面：地狱难度的哈洛加斯，红门通往秘境">

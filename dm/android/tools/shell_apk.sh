@@ -14,6 +14,7 @@
 #   shell_apk.sh [release] [gradle arguments...]      e.g. shell_apk.sh -PdmAppId=org.example.test (another application id, to install side by side)
 #   Default is a debug package (debuggable, for testing: art_compare.sh needs run-as); release = the package for publishing: a release build signed with the release key, whose key and password live on this machine in
 #   ${DM_ANDROID_SIGN:-~/.config/dm-android/release.env} (DM_ANDROID_KEYSTORE / DM_ANDROID_KEY_ALIAS / DM_ANDROID_KEY_PASS), never in the repository
+#   unsigned = the same package without a signature, for a key that is on another computer: scripts/sign_release.sh signs it there. This is how this fork is published
 # Products ($DM_ROOT/build/android_shell/): D2RMobile-android.apk; gen/ = the stand-in tables compiled in; ref/ = the real tables generated from this machine's game files (only for checking, never released)
 # Same approach as the iOS shell (dm/ios/tools/shell_build.sh): the three files "generated from game files and compiled in" (experience table, chronicle vault table, skill icon index) are replaced by stand-ins
 #   that read the imported files/dm/derived.tsv at run time (dm/host/dm_derived_rt.h); the brightness table dm_bright_levels.inc is compiled in as in the iOS shell (one bit per level number: follows day and night or not).
@@ -22,7 +23,7 @@
 #   found by #include "..." before the generated directory; the copy does not have them.
 # Environment: JAVA_HOME (JDK 17+), ANDROID_HOME (SDK 36 + NDK 29.0.14206865 + CMake 3.31.6); default Homebrew's openjdk@17 and ~/Library/Android/sdk
 set -u
-KIND=debug; [ "${1:-}" = release ] && { KIND=release; shift; }
+KIND=debug; case ${1:-} in release|unsigned) KIND=$1; shift ;; esac
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); DM=$(cd "$HERE/../.." && pwd)
 ROOT=${DM_ROOT:-$HOME/dm-work}; O=$ROOT/build/android_shell; G=$O/gen
 ROMFS=${DM_ROMFS_SRC:-$ROOT/data/switch/3.3.94012/Update/RomFS}
@@ -55,6 +56,7 @@ if [ $KIND = release ]; then
   SIGN=${DM_ANDROID_SIGN:-$HOME/.config/dm-android/release.env}; [ -f "$SIGN" ] || die "没有正式钥匙配置 $SIGN"
   set -a; . "$SIGN"; set +a; [ -f "${DM_ANDROID_KEYSTORE:-}" ] && [ -n "${DM_ANDROID_KEY_PASS:-}" ] || die "钥匙配置不全：$SIGN"
   TASK=:app:assembleRelease; OUT=$W/dm/android/app/build/outputs/apk/release/app-release.apk
+elif [ $KIND = unsigned ]; then unset DM_ANDROID_KEYSTORE; TASK=:app:assembleRelease; OUT=$W/dm/android/app/build/outputs/apk/release/app-release-unsigned.apk
 else unset DM_ANDROID_KEYSTORE; TASK=:app:assembleDebug; OUT=$W/dm/android/app/build/outputs/apk/debug/app-debug.apk; fi
 rm -f "$OUT"   # 增量打包会在旧 APK 上追加、留下空洞（实测 25 MB 的内容出了 46 MB），整份重写 | incremental packaging appends to the old APK and leaves holes (25 MB of content came out as 46 MB in a test); rewrite it whole
 gradle --no-daemon -q -p "$W/dm/android" $TASK -PdmGenDir="$G" -PdmPython="$PY" "$@" > "$O/build.log" 2>&1 || { grep -E "error|FAIL" "$O/build.log" | head -8; die "构建失败，日志 $O/build.log"; }
@@ -97,7 +99,9 @@ if [ $KIND = release ]; then
   want=$("$JAVA_HOME/bin/keytool" -list -v -keystore "$DM_ANDROID_KEYSTORE" -storepass "$DM_ANDROID_KEY_PASS" 2>/dev/null | sed -n 's/^.*SHA256: //p' | head -1 | tr -d ':' | tr 'A-F' 'a-f')
   [ -n "$got" ] && [ "$got" = "$want" ] || die "签名不是正式钥匙（APK $got / 钥匙 ${want}）"
   dn=$("$BT/apksigner" verify --print-certs "$A" 2>&1 | sed -n 's/.*certificate DN: //p' | head -1); [ "$dn" = "CN=D2R Mobile, O=D2R Mobile" ] || die "证书主体不对：$dn"
-  "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$A" | grep -q 'android:debuggable' && die "正式包是可调试的"
+fi
+if [ $KIND != debug ]; then
+  "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/aapt2" dump xmltree --file AndroidManifest.xml "$A" | grep -q 'android:debuggable' && die "正式包是可调试的"
 fi
 bad=$(unzip -l "$A" | awk '{print $4}' | grep -vx 'assets/builder\.zip' | grep -E '\.(xgs|patched\.bin|data)$|^assets/|overlay|derived\.tsv' | head -3)
 [ -z "$bad" ] || die "APK 里带了不该有的文件：$bad"

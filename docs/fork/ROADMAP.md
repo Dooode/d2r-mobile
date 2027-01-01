@@ -16,7 +16,7 @@ Written 2026-12-30, state of 2027-01-01. Update the state column in the same com
 | 5 | [Cutscenes, then intro](plans/intro-and-cutscenes.md) | in the pack | yes | both work on the Duo, cutscenes also on the Thor | parts 16 to 18 on the Thor, a real change of act |
 | 6 | [Vibration strength](plans/vibration.md) | in the pack | yes | Thor | how it feels on the Duo |
 | 7 | [Building game files on the device](plans/on-device-build-phase-3.md) ([plan](plans/on-device-build.md)) | no | yes, identical to the computer's in an emulator | **never** | time and heat |
-| 8 | [GitHub page and first release](plans/github-page.md) | – | front page, setup guide, form for problems, 2027-01-01 | – | [what the first release needs](plans/github-page.md#before-the-first-release) |
+| 8 | [GitHub page and first release](plans/github-page.md) | no | version 2.4.0 on `android/release-2.4.0`, 2027-01-01: pages, application ID, licences, signing script | – | [what the first release needs](plans/github-page.md#before-the-first-release) |
 | 9 | [Classic by default, extras by choice](plans/classic-by-default.md) | in the pack | yes | no | part 5: a new character; comparison with the original |
 | 10 | [Remove Russian](plans/remove-russian.md) from the language switcher, the app and the pack | in the pack | yes | nobody looked | a look at the language list |
 | 11 | [Loading screen and second screen, round 2](plans/second-screen-round-2.md) | in the pack | rows 1 to 8 of its 15 improvements, the loading screen, the game's gate | all of it on the Duo ([test](perf/2026-12-31-duo.md)) | parts 11 to 17 and 20 on the Thor; the inventory question (row 13); then rows 9 to 12 |
@@ -26,7 +26,7 @@ Beyond the list: [leaving out the cutscenes](plans/cutscenes-off.md) to save spa
 
 **State on 2027-01-01: ten of the first twelve are built and together on one branch. Testing and the release are behind.** All parts of the test are in [TEST-SESSION.md](TEST-SESSION.md). No full regression pass (below) is on record for either device.
 
-**Start new work from `android/driver-menu`.** It contains `android/combined` up to 4a7372c9 and with it the work of all other branches and this plan, and on top the options tabs (pack `0ef78518`) and the driver results from the Odin and the Duo. Only upstream pull request 352 (`android/pr-352`) is apart, it waits for a measurement on the Duo. The change log is [CHANGES.md](CHANGES.md), speed work has its own [plan](SPEED-PLAN.md), measurements are in [perf/](perf/). What we reuse from D2R-Rakanishu, and why its engine isn't faster than ours: [RAKANISHU.md](RAKANISHU.md).
+**Start new work from `android/release-2.4.0`,** which is `android/driver-menu` and the first release. `android/driver-menu` contains `android/combined` up to 4a7372c9 and with it the work of all other branches and this plan, and on top the options tabs (pack `0ef78518`) and the driver results from the Odin and the Duo. Only upstream pull request 352 (`android/pr-352`) is apart, it waits for a measurement on the Duo. The change log is [CHANGES.md](CHANGES.md), speed work has its own [plan](SPEED-PLAN.md), measurements are in [perf/](perf/). What we reuse from D2R-Rakanishu, and why its engine isn't faster than ours: [RAKANISHU.md](RAKANISHU.md).
 
 ## Devices, in order
 
@@ -40,7 +40,7 @@ Beyond the list: [leaving out the cutscenes](plans/cutscenes-off.md) to save spa
 
 1. One session on the Thor with the owner, about 45 minutes: parts 1, 3, 5, 6, 14 to 21, and a heavy fight. The newest app needs new game files, and part 1 builds them on the Thor.
 2. The Duo: sound, vibration, a heavy fight; then measure 352, because the GPU is the limit there.
-3. The first release (update 8): signing key, application ID, licences, and the rest of [its list](plans/github-page.md#before-the-first-release).
+3. The first release (update 8): building the game files once on a device, then the owner signs and publishes from another computer. [What is left](plans/github-page.md#before-the-first-release).
 4. The inventory question of round 2.
 5. **After the first release, wanted by the owner:** [updating from inside the app](plans/in-app-update.md) (update 12). Its screens are drawn in HTML and wait for the owner. Nothing is built before that.
 
