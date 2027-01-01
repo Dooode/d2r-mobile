@@ -22,6 +22,7 @@
 #include <errno.h>
 #include <jni.h>
 #include "vulkan_present.h"
+#include "vk_driver.h"
 #include "touch_android.h"
 #include "front_android.h"
 #include "lifecycle_dispatch.h"
@@ -215,6 +216,15 @@ static void share_log(void) {
     char p[1200]; snprintf(p, sizeof p, "%s/boot.log", g_runtime);
     LOG("诊断日志：玩家点了分享，交给系统分享面板");
     front_android_share_log(p);
+}
+
+// The graphics driver that the player chose (vk_driver.h), before nativeStart
+JNIEXPORT void JNICALL Java_com_xiaoboluo_d2r_DmActivity_nativeDriver(JNIEnv *env, jclass cls, jstring dir, jstring library, jstring hooks, jstring notes, jstring failed) {
+    (void)cls;
+    jstring from[] = {dir, library, hooks, notes, failed}; const char *s[5];
+    for (int i = 0; i < 5; i++) s[i] = from[i] ? (*env)->GetStringUTFChars(env, from[i], NULL) : NULL;
+    dm_vk_driver_choose(s[0], s[1], s[2], s[3], s[4]);
+    for (int i = 0; i < 5; i++) if (s[i]) (*env)->ReleaseStringUTFChars(env, from[i], s[i]);
 }
 
 JNIEXPORT jint JNICALL Java_com_xiaoboluo_d2r_DmActivity_nativeStart(JNIEnv *env, jclass cls, jstring files, jstring ext, jstring src, jstring lang) {

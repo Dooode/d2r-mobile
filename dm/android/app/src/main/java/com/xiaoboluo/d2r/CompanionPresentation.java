@@ -24,8 +24,8 @@ import java.util.function.Consumer;
 // What the second screen shows during the game: the live map with the belt, ammunition and town portal under it. Outside a game the same picture with the
 // lights out: the frame and the empty slots in the dark, and the title. During a cutscene it is black. The map is drawn by the engine
 // (dm/gfx/vulkan/engine/xbg_companion.h) and put into this window's surface by dm/android/companion_android.c.
-// A tap on the map gives it the whole screen, the next one brings the row back; it can also be pulled. Nothing is made again on the way: the surface has the
-// size of the whole screen at all times and is only moved and scaled, and what is around the map's window is drawn over it (MapCover.java).
+// A tap on the map gives it the whole screen, without the frame, the next one brings the row back; it can also be pulled. Nothing is made again on the way: the
+// surface has the size of the whole screen at all times and is only moved and scaled, and what is around the map's window is drawn over it (MapCover.java).
 // The window never takes the focus. Otherwise the game would stop hearing the controller after a touch on the second screen.
 final class CompanionPresentation extends Presentation implements SurfaceHolder.Callback {
     static native void nativeScreen(boolean there);   // for the Custom tab: its row is only there when the device has such a screen
@@ -119,7 +119,7 @@ final class CompanionPresentation extends Presentation implements SurfaceHolder.
         map.setPivotX(picture.fullWidth / 2f); map.setPivotY(picture.fullHeight / 2f);
         map.setScaleX(away * picture.width / picture.fullWidth + t); map.setScaleY(away * picture.height / picture.fullHeight + t);
         map.setTranslationY(away * (side - bottom) / 2f);   // from the middle of the screen to the middle of the window
-        float s = side * away, b = bottom * away; cover.show(s, s, w - s, h - b, t, light, press); dark.show(s, s, w - s, h - b, light, black);
+        float s = side * away, b = bottom * away; cover.show(s, s, w - s, h - b, t, light, press); dark.show(s, s, w - s, h - b, MapCover.FRAME * scale * away, light, black);
         row.setTranslationY(t * bottom); row.setAlpha(Math.max(0, 1 - t * .6f)); row.setVisibility(t >= 1 ? View.INVISIBLE : View.VISIBLE); row.light(light);
         size();
     }

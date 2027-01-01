@@ -17,45 +17,95 @@
 ## Design
 
 - **Customize screen:** SYSTEM or CUSTOM, and with CUSTOM a ZIP file picked in Android's own file picker. It is checked (size, file count, names, `meta.json`) and unpacked to app storage, because Android refuses to load a driver from shared storage.
-- **Custom tab:** a row "Graphics Driver" opens a list of the ZIP files in `Diablo 2 Mobile/Drivers`. It takes effect at the next start. The page comes from the pack and can't list files itself. **This row forces a new pack.**
-- **A bad driver can't lock the player out.** Loading fails: the system driver starts at once. The game crashes: a marker written before loading is still there at the next start, so the system driver is used and the start screen says so. The marker goes away after 300 frames. One such start is enough: Rakanishu waits for two, and doesn't count a start that the player ended, so a frozen picture never blocks the driver there. Ours counts every start that ends before 300 frames, except when Android closed the app for memory. Loading also counts as failed when `vkCreateDevice` fails.
+- **Custom tab:** a row "Graphics Driver" with SYSTEM and CUSTOM, because the page comes from the pack and can't list files itself. The choice among several drivers is on the Customize screen. The row is in the pack already (key `driver`, 0 or 1) and hidden: take `F_LATER` away in `dm_custom.c` to show it, no new pack is needed. It takes effect at the next start. A hidden row isn't saved either.
+- **A bad driver can't lock the player out.** Loading fails: the system driver starts at once. The game crashes: a note written before loading is still there at the next start, so the system driver is used and the start screen says so. The note goes away after 300 frames of the 3D scene. One such start is enough: Rakanishu waits for two, and doesn't count a start that the player ended, so a frozen picture never blocks the driver there. Ours counts every start that ends before 300 frames, except when Android closed the app for memory. Loading also counts as failed when `vkCreateDevice` fails.
 - **Separate caches per driver** for finished pipelines and for the lists of pipelines that crashed a driver (`gfx-pipe-skip`, `-suspect`, `-inflight`). Rakanishu shares them, so effects that crash one driver stay hidden on the other. The warm-up list is shared.
 
 ## State
 
-Steps 1 to 3 were built on 2026-12-30 on branch `android/drivers`. Nothing changes for the device's own driver: same workarounds, same file names. **Next: measure step 3 on both devices**, commit b2408e2 against the one after it.
+Steps 1 to 3 were built on 2026-12-30 on branch `android/drivers`. Nothing changes for the device's own driver: same workarounds, same file names. **Step 3 costs nothing on the Thor** ([figures](../perf/2026-12-31-thor-driver-table.md)); the Duo is still to be measured. Step 4 was built on 2026-12-31 on branch `android/driver-loader`. **A Turnip driver draws the camp correctly on the Thor and needs less time than the Thor's own** ([figures](../perf/2026-12-31-thor-turnip.md)). The owner played with it on 2026-12-31, a fight and a dungeon included: "All looks right". **The menu of step 5 was built the same day** on branch `android/driver-menu`, which also holds the combined test app (`android/combined`, 68bf35de). **Next: the owner tries the driver page on the Thor (part 19 of the [test session](../TEST-SESSION.md)), then the Duo.**
 
 - The engine asks for the driver ID and writes it to the log: `NVN driver id=… name=… info=…`. With Turnip none of Qualcomm's workarounds is on by default; the marker files still work.
 - Turnip gets `vk-pipeline-cache-turnip.bin`, and crash lists named after its build, so an effect that crashes one version is tried again with the next. The warm-up list is shared.
 - `DM_GFX_DRIVER_ID=18` pretends Turnip, for tests. On the Thor's own driver that turns on the shader rewrites it can't take, so it will crash there.
-- **Step 3 is done differently from Rakanishu.** There each function looks itself up at its first call and then reads a few atomic counters at every call. Ours are jumps through a table that is filled once (`vk_table.h`, `gen_vk_table.py`). That is a load and a jump, the same as the linker's own stub for a function in another library, so it should cost nothing. The machine code shows it for all 117 functions the engine calls; no device has measured it yet. A library that lacks one of them is refused by name before anything uses it.
-- **Checked:** `adreno_policy_test.cpp` and `test_vk_table.py`; the menu and a fight in an Android emulator through the table. There, a pipeline that crashed the pretended Turnip twice was skipped with it and still drawn with the other driver. No Turnip driver has run yet.
+- **Step 3 is done differently from Rakanishu.** There each function looks itself up at its first call and then reads a few atomic counters at every call. Ours are jumps through a table that is filled once (`vk_table.h`, `gen_vk_table.py`). That is a load and a jump, the same as the linker's own stub for a function in another library, so it should cost nothing. The machine code shows it for all 117 functions the engine calls; the Thor confirms it. A library that lacks one of them is refused by name before anything uses it.
+- **Checked:** `adreno_policy_test.cpp` and `test_vk_table.py`; the menu and a fight in an Android emulator through the table. There, a pipeline that crashed the pretended Turnip twice was skipped with it and still drawn with the other driver.
+
+### The loader (step 4)
+
+| File | What it does |
+|---|---|
+| `Drivers.java` | keeps the drivers and the notes in `files/drivers`, and decides at each start whether the chosen driver may be loaded |
+| `DriverZip.java`, `DriverElf.java` | check a ZIP and its libraries before anything of them is used. From Rakanishu |
+| `vk_driver.c` | writes the note, loads the driver, points the table at it; goes back to the system's driver if anything of the start fails, up to the finished graphics start |
+| `driverload.c`, `third_party/adrenotools/` | libadrenotools, in three libraries of their own. Nothing of them is in the process without a chosen driver |
+
+- **Android's loader takes the system driver without a word** when it can't load the other one. So the app looks into its own memory map whether the chosen file is really there.
+- **Only frames with 300 or more draws count.** The logo while the game loads shows more than 300 frames by itself, with about 107 draws each. With them, a driver that crashes in the menu would have passed. The menu has over 900.
+- The note is one file, `trying`, with the process ID. `failed` keeps the reason. Choosing the driver again removes both.
+- **Rakanishu's copy of libadrenotools crashes on the Thor** before it loads anything; ours is fixed. It no longer took the branch protection off the page with the system function that it calls ([details](../../../dm/third_party/adrenotools/README.md)). Rakanishu's own loader should therefore fail on such devices.
+- Left out compared with Rakanishu: a second chance after the first crash, its own `TU_DEBUG` setting (a line in `files/dm/env` does it).
+
+### The menu (step 5)
+
+Customize starts with the row "Graphics Driver". "Change" opens a page with the device's own driver and up to four added ones, each with Use and Remove, and "Add ZIP File" below. Android's file window opens in Download. A driver is in use as soon as it is added.
+
+- **A list instead of the draft's switch SYSTEM / CUSTOM:** two versions of Turnip can stay side by side, which is how players find the one that works.
+- **After a failure the start screen says so at once**, not one start later: "The added driver didn't work", with the button Change Driver. Play works meanwhile, with the device's own. On the page the driver then has "Try Again". When the game crashes within about two seconds after Play, Android closes the start screen with it and shows the home screen; the message is there when the app is opened again.
+- A ZIP that can't be used gets one of two answers: it holds no driver, or the driver doesn't fit this device or its Android version. The exact reason is in Android's log (`dm-launch`).
+- The row shows only on Qualcomm chips, and in test builds everywhere. The page can't tell a Turnip for the Adreno 740 from one for the 830: that shows at the start, and the guard catches it.
+- **The original intro counts as loading.** Logos, title and the first-start pages have 111 to 216 draws per frame, below the guard's 300. Whoever closes the app there gets "didn't work", although nothing is wrong. "Try Again" solves it.
+- Code: `LaunchPages.drivers()`, `LaunchActivity` (Graphics drivers), `Drivers.java`. Texts: `dmDriver…` in `android_text.tsv`, so no new pack.
+
+**Try a driver over adb** (D2R Dev only). Put the ZIP on the device and start the app; it is checked, chosen and deleted from there:
+
+```bash
+adb push turnip.zip /data/local/tmp/new.zip
+adb shell "run-as com.xiaoboluo.d2r.dev mkdir -p files/drivers"
+adb shell "run-as com.xiaoboluo.d2r.dev cp /data/local/tmp/new.zip files/drivers/new.zip"
+```
+
+`boot.log` then has `vk driver: loading …`, `NVN driver id=18 …` for Turnip, and in the menu `vk driver: … works: 300 frames of the 3D scene`. Back to the system's driver: remove `files/drivers/chosen`.
+
+**Checked on 2026-12-31:**
+
+| What | Emulator (Android 13) | AYN Thor |
+|---|---|---|
+| Its own driver, renamed and loaded from a ZIP | menu, works | camp, 30 s: 60 fps, GPU 13.4 ms, submit 6.9 ms, the same as [without the loader](../perf/2026-12-31-thor-driver-table.md) |
+| A driver that crashes while loading | the next start uses the system's | the same |
+| Libraries left packed in the APK (a build without `-PdmBuilder`) | works | |
+| A driver that needs a missing library; one without a device; a damaged ZIP | the system's driver in the same start; the damaged ZIP is refused and changes nothing | |
+| The game ended by hand while loading | counts as a failure | |
+
+**Turnip versions tried:**
+
+| Version | Device | Result |
+|---|---|---|
+| 26.0.0 R8 (K11MCH1), Mesa 26.0.0-devel git-5ac41be677 | AYN Thor, Adreno 740 | camp: same picture as the own driver, GPU 7% and main thread 16% less per frame. Fight and dungeon: right, by the owner's eye. On 2027-01-01 also right in the main menu, where 27.0.0-R2 isn't |
+| 27.0.0-R2 (StevenMXZ), Mesa 27.0.0-devel git-2648b2059f | AYN Thor, Adreno 740 | **wrong colours**: in the main menu the character's cap is covered with blue and green squares, the rest looks right. It passes the guard, and the log has no error. Seen by the owner on 2027-01-01. **It is this driver:** with 26.0.0 R8 in the same app the cap is right, by the owner's eye, and so it is in the emulator (llvmpipe, Mesa's software renderer) |
+
+**The menu, checked in the emulator on 2026-12-31:** choosing, adding and removing by touch, moving around by controller, one and two screens, English and Spanish; a ZIP without a driver is refused, a fifth driver too; an added driver reaches the original main menu and passes the guard; a crashing one leads to the message.
+
+**On the Thor, 2027-01-01:** the app with the menu is installed as D2R Dev. Turnip loads in it, through the logos, title and first-start pages up to the opening film. The game closed there, before the menu, gave "The added driver didn't work" on the lower screen, as described above. The owner then added 27.0.0-R2 on the driver page and removed 26.0.0 R8, and the game ran with it: the page works there. Open there: Android's file window by controller.
+
+**The guard can't see wrong colours.** It only notices a driver that stops the game. Before a driver is recommended, look at the main menu with a character, the camp, a fight and a dungeon. Others report a flickering second screen on the same device with 27.0.0-R3 (issue 13 of the StevenMXZ driver repository), so leave that one out.
+
+Not tried: other acts, long play with Turnip, Turnip on the Duo, anything on the Duo, a start that Android ended for memory (only the rule has a test), Android 14 and later.
 
 ## Steps
 
 1. Give the driver ID to the policy, with test cases for Turnip on 722 and 740. Nothing changes for today's players.
 2. Caches per driver.
 3. The forwarders alone, with the system driver, and measure them with `perf-bench`. **Stop here if they cost frame time on either device.**
-4. Take the rest of the loader, the ZIP checks and the guard, with the changes above. The licence texts go to `res/raw`.
-5. Rows on the Customize screen, then the Custom tab row with the next pack.
+4. ~~Take the rest of the loader, the ZIP checks and the guard, with the changes above. The licence texts go to `res/raw`.~~ Built.
+5. ~~Rows on the Customize screen~~, built. Then the Custom tab row, if at all: it would only repeat what Customize does, and it takes effect at the next start anyway.
 
-What to take from Rakanishu 1.1.0 (paths under `dm/`):
-
-| Piece | Lines | How |
-|---|---|---|
-| `driverload.c`, `third_party/adrenotools/` | about 10, library 3,200 | copy. Its loader and forwarders are replaced by our table |
-| `android/vk_driver.c`, `.h` | 220 | copy, and pass the driver ID on to the policy |
-| `DriverZip`, `DriverElf`, `DriverGuard`, `DriverLibrary` `.java` | about 1,020 | copy, with our guard rules |
-| `DriverStore.java` | 608 | adapt: it needs classes we don't have |
-| Hooks in `vulkan_present.cpp`, `jni_android.c`, `DmActivity.java`, `CMakeLists.txt`, `build.gradle` | about 100 | write into our versions by hand |
-| `ExitLog.java`: why Android ended the app last time | 54 | copy, for the guard |
-| Its loader and driver tests, `tools/check_driver_libs.py` | about 1,200 | copy |
-| `DriverPage.java`, `driver.xml`, `xbg_adreno_policy.h` | | leave: its own design, and our policy file is newer |
+Not used from Rakanishu 1.1.0: `DriverLibrary.java`, `DriverStore.java` and `DriverPage.java`. Our page uses `Drivers.java`.
 
 ## Challenges
 
-- Whether Turnip draws this game correctly on 722 and 740 is unknown until it runs. Try it by hand after step 4, before building any interface. **If both look wrong or are slower, stop there and offer it as experimental.**
-- Turnip 27.0.0-R3 is reported broken on Adreno 7xx. Keep a list of versions we tested.
+- Turnip draws the places seen so far correctly on the 740. The 722 is open.
+- Turnip 27.0.0-R3 is reported broken on Adreno 7xx. Add every version we try to the list above.
 - Finding the private linker function depends on Android's internals. A future Android can break it; then the system driver is used.
 - A driver runs with all of the app's rights. The checks look at its form only, so the screen says to use drivers from a source you trust.
 - Whether the Duo needs the dispatch guard with Turnip is open. Today's rule compares Qualcomm's version numbers, so with Turnip it would be off. Compare the camp screen with it on and off.

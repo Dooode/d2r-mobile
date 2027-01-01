@@ -60,7 +60,7 @@ Android has its own heat warning. At "severe" the build pauses until the warning
 ## Not checked, needs a handheld
 
 - Whether an app may read the temperature sensors on the Thor and the Duo. The log line `dm-pack: build from …, sensors true` tells.
-- Heat with AYN's own fan mode, and with two and four threads. `scripts/cool.sh` must run beside it, as in every test. If two threads are cool enough and not much slower, always use two.
+- Heat with AYN's own fan mode, and with two and four threads. `scripts/cool.sh` must run beside it, as in every test. Since 2027-01-01 it stays for the whole build, and when it gets too hot it closes the app at once, because a build doesn't pause in the background; the build goes on from its last step. If two threads are cool enough and not much slower, always use two.
 - Reading the game files from an SD card, and how long it takes on the Duo.
 - Playing with it. In the emulator the game started from the 1.0.35 pack and got to the choice of class, no further tried.
 

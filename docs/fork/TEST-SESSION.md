@@ -6,7 +6,7 @@ The assistant runs the commands, the owner walks the character and plays. `bench
 
 ## The new app, about 50 minutes
 
-On the Thor first, then the same on the Duo. Stop anywhere. **Thor, 2026-12-31:** parts 2, 4 and 8 passed ([figures](perf/2026-12-31-thor-play.md)). Open there: 1, 3, 5, 6, 7, and a real change of act.
+On the Thor first, then the same on the Duo. Stop anywhere. **Thor, 2026-12-31:** parts 2, 4 and 8 passed ([figures](perf/2026-12-31-thor-play.md)). Part 7 too: the table costs nothing ([figures](perf/2026-12-31-thor-driver-table.md)). Part 10 too ([figures](perf/2026-12-31-thor-turnip.md)). Open there: 1, 3, 5, 6, and a real change of act.
 
 Before: battery over 50%. Use D2R Dev. **Export the saves there first:** Customize, Export.
 
@@ -18,9 +18,10 @@ Before: battery over 50%. Use D2R Dev. **Export the saves there first:** Customi
 | 4 | **Vibration Strength** ([plan](plans/vibration.md)) | the same fight with Strong, Medium, Light, Off; a valuable drop with Loot Vibration on | 4 min | each value plays a sample while choosing; four different strengths, Light can still be felt, Off is off |
 | 5 | **Classic rules** | a new character with everything as it is: no button, gate or helper that the original lacks. Then Custom, preset ENHANCED: they are there | 5 min | nothing extra is in the way, and existing characters load |
 | 6 | **Saves** | get an item, Home at once, end the app, start again. Bluetooth sound off and on during play | 4 min | the item is there once, the sound comes back |
-| 7 | **The table for graphics drivers** ([plan](plans/drivers.md)) | two apps, with and without it, same camp: `record table 90`, `record no-table 90` | 8 min | submit CPU time within its error. Only then custom drivers go on |
+| 7 | **The table for graphics drivers** ([plan](plans/drivers.md)) | two apps, with and without it, `bench.sh auto` for 60 s each, in the order with, without, without, with. Needs nobody at the device | 7 min | submit CPU time within its error. Only then custom drivers go on |
 | 8 | **Cutscenes** ([plan](plans/intro-and-cutscenes.md), with the two lines that start one) | the Act 2 film from the camp: listen, watch the lips and subtitles, tap, Home and back, then hold the screen; again with A held, and with other buttons | 4 min | sound and picture stay together to the end, no stutter, both ways skip, the character hasn't moved, the lower screen shows the title |
 | 9 | **Leaving out the cutscenes** ([plan](plans/cutscenes-off.md)). Last, because the films are gone afterwards | note the free space in Android's settings; Customize, Cutscenes, Leave Out; look again; start the Act 2 film with the two lines | 2 min | about 1.2 GB more free space, the game starts, and it goes on at once where the film was |
+| 10 | **A Turnip driver** ([plan](plans/drivers.md), "Try a driver over adb"). Needs a build with the loader and a ZIP for the Adreno 740 or 722. **Passed on the Thor on 2026-12-31** with Turnip 26.0.0 R8, which is still chosen in D2R Dev; open on the Duo. `bench.sh auto` first, then a look at the same spots as before | the menu, camp, a fight, a dungeon; then back to the device's own driver and the same again | 10 min per driver | no black blocks, white squares or missing grass. Frame rate, GPU and submit time against the device's own go into `perf/` |
 
 **In a second app, `android/round-2`** (same pack, installs over the first one):
 
@@ -41,7 +42,20 @@ Before: battery over 50%. Use D2R Dev. **Export the saves there first:** Customi
 | 17 | **The game's gate** | watch it while starting, on both screens | 1 min | the pictures blend without a jump and are sharp enough; the logo follows without black in between |
 | 18 | **Cinematics** in the main menu | open, close with X and with B, play the opening film, hold to skip; Options, tap every tab | 2 min | as on a PC |
 
-Not in the app yet: choosing a driver. For the apps of parts 1 to 13, part 1 can be left out with a pack from the computer; its code has to begin with `e635d4bf`.
+**In a fourth app, `android/driver-menu`**: the third one with the driver loader, so do parts 14 to 18 with it as well. Same new game files (`ef00e725`):
+
+| # | What | How | Time | Passes when |
+|---|---|---|---|---|
+| 19 | **The driver menu** ([plan](plans/drivers.md)). Installed on the Thor since 2027-01-01, with its game files | Choosing between two Turnip drivers worked for the owner on the Thor (26.0.0 R8 is right, 27.0.0-R2 shows wrong colours). Left: Customize, Change: go back to the device's own, play a minute, choose Turnip again, play; add a Turnip ZIP from Download with the controller only; remove one | 5 min | each choice is used at the next start (`boot.log`, "NVN driver"), Android's file window can be used on this device, all of it is readable on the lower screen |
+| 20 | **Enlarged map without a border** on the second screen | in a game tap the map, look at all four corners, tap again; then leave the game with the map enlarged | 1 min | no border and nothing cut off at the corners; with the row under it, the map has its border again |
+
+**In the newest app, `android/combined`** since 2027-01-01. It contains all four above, so every part can be done with it. It needs new game files (`b95ea86f`): part 1 builds them on the device, or copy them from the computer:
+
+| # | What | How | Time | Passes when |
+|---|---|---|---|---|
+| 21 | **Experience Bar** | look at the lower screen in a game; Options, Custom, User Interface, Experience Bar on, Apply; look again, also with the map enlarged; off again | 1 min | no bar at first, also with the settings of an earlier app; it comes and goes at once; "Level" stays where it is |
+
+For the apps of parts 1 to 13, part 1 can be left out with a pack from the computer; its code has to begin with `e635d4bf`.
 
 ## AYN Thor Max, about 30 minutes
 

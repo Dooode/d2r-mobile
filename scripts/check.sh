@@ -44,6 +44,8 @@ run late_frames python3 scripts/late_frames.py --selftest
 run bundle_files bundle_files
 run pack_cache python3 dm/tools/tests/test_pack_cache.py
 run pack_list python3 dm/tools/tests/test_pack_list.py
+run page python3 scripts/page_check.py
+run page_check python3 scripts/page_check_test.py
 run i18n_literals python3 dm/i18n/scan_literals.py
 run i18n_table python3 dm/ios/tools/dm_i18n.py --check
 run no_russian python3 scripts/no_russian.py
@@ -58,6 +60,7 @@ run webm c $A/tests/test_webm.c webm -fsanitize=address,undefined -fno-sanitize-
 run log_trim c $A/tests/test_log_trim.c log_trim
 run audio_reopen c $A/tests/test_audio_reopen.c audio_reopen -w -I$A/tests/fake_aaudio -Idm/host -lpthread
 run pin_policy c $A/tests/pin_policy_test.c pin_policy
+run vk_driver c $A/tests/test_vk_driver.c vk_driver -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=all
 run touch_assets python3 $A/tests/test_touch_assets.py
 if python3 -c 'import numpy, PIL' 2> /dev/null; then run sharpen python3 $A/tests/test_sharpen.py; else skip "sharpen" "no numpy or Pillow"; fi
 run touch_snapshot touch_snapshot
@@ -85,6 +88,9 @@ if [ -x "${JAVA_HOME:-/nonexistent}/bin/javac" ]; then
   run java_game_folder java_test GameFolderTest $J/GameFolder.java $J/Films.java
   run java_films java_test FilmsTest $J/Films.java $J/GameFolder.java
   run java_pack_job java_test PackJobTest $J/PackJob.java $J/PackParts.java $J/PackProgress.java $J/GameLock.java $J/GameFolder.java $J/Films.java
+  run java_driver_zip java_test DriverZipTest $J/DriverZip.java
+  run java_driver_elf java_test DriverElfTest $J/DriverElf.java
+  run java_drivers java_test DriversTest $J/Drivers.java $J/DriverZip.java $J/DriverElf.java $J/PackParts.java $A/tests/DriverZipTest.java $A/tests/DriverElfTest.java
   run java_game_lock java_test GameLockTest $J/GameLock.java
   run java_pad_nav java_test PadNavTest $J/PadNav.java $J/MenuFocus.java
   run java_map_motion java_test MapMotionTest $J/MapMotion.java

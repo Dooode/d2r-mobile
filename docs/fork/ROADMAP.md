@@ -1,47 +1,48 @@
 # Roadmap
 
-Written 2026-12-30. Update the state column in the same commit as the work.
+Written 2026-12-30, state of 2027-01-01. Update the state column in the same commit as the work.
 
-**Goal:** the best way to play Diablo II: Resurrected on two-screen Android handhelds: set up on the device, a useful second screen, and as close to the original as the player wants.
+**Goal:** the classic Diablo II: Resurrected experience on Android handhelds, set up on the device, with a useful second screen where there is one. Custom features built by other contributors are there for players who turn them on; they are off at first.
 
 ## Updates, in order
 
-| # | Update | Possible? | New pack? | State |
-|---|---|---|---|---|
-| 0 | [Save when the app is left, sound after coming back](plans/save-and-sound.md) | Yes. Faults in today's app | no | built 2026-12-30 on branch `android/save-and-sound`, all tests pass, not on a device yet |
-| 1 | [Orange trees](plans/orange-trees.md): fault or autumn? | Unknown until compared with a PC | no | needs a device |
-| 2 | [Second screen companion](plans/companion.md) | Yes. The map is the hard part | for icons and the switch | [draft](drafts/companion-v2.html) approved 2026-12-30, not started |
-| 3 | [Launch screens, folder, SD card, saves](plans/launch-screens.md) | Yes | no, but the game's art on them comes with one | [draft](drafts/launcher-v2.html) approved 2026-12-30. Started: safe save import is done on branch `android/launch-screens`, not on a device yet |
-| 4 | [Custom graphics drivers](plans/drivers.md) | Yes, most of it from Rakanishu. Correct picture unproven | for the row in the Custom tab | planned |
-| 5 | [Cutscenes, then intro](plans/intro-and-cutscenes.md) | Yes, without the server check | for menu texts and the intro | built. Cutscenes play on the Thor. The intro is on branch `android/combined`, not on a device yet |
-| 6 | [Vibration strength](plans/vibration.md) | Yes, weaker than today | for the row | planned |
-| 7 | [Building game files on the device](plans/on-device-build.md) | Yes, ported from Rakanishu. Identical result unproven | no | screens approved 2026-12-30; phase 0 is meant for a session of its own, branch `android/on-device-build` |
-| 8 | [GitHub page](github-page/README.md) and first release | – | – | text drafted |
+| # | Update | New pack? | Built | On a handheld | Open |
+|---|---|---|---|---|---|
+| 0 | [Save when the app is left, sound after coming back](plans/save-and-sound.md) | no | yes | saving works on both, also during a film | sound after Bluetooth goes away and comes back |
+| 1 | [Orange trees](plans/orange-trees.md): fault or autumn? | no | – | – | the same spot on a PC or a Switch, by the owner |
+| 2 | [Second screen companion](plans/companion.md) | in the pack | yes, but for the heading arrow | works on both | its cost: 0.49 ms of GPU time on the Duo in one run, 0.3 allowed; the Thor is not measured |
+| 3 | [Launch screens, folder, SD card, saves](plans/launch-screens.md) | no | yes | starts on both; export and import on the Duo | SD card, folder choice with a controller |
+| 4 | [Custom graphics drivers](plans/drivers.md) | no | yes, with a page under Customize | Thor: Turnip 26.0.0 R8 is right and needs 7% less GPU time, 27.0.0-R2 shows wrong colours | the Duo; back to the device's own driver; adding one with a controller only |
+| 5 | [Cutscenes, then intro](plans/intro-and-cutscenes.md) | in the pack | yes | both work on the Duo, cutscenes also on the Thor | parts 16 to 18 on the Thor, a real change of act |
+| 6 | [Vibration strength](plans/vibration.md) | in the pack | yes | Thor | how it feels on the Duo |
+| 7 | [Building game files on the device](plans/on-device-build-phase-3.md) ([plan](plans/on-device-build.md)) | no | yes, identical to the computer's in an emulator | **never** | time and heat |
+| 8 | [GitHub page and first release](plans/github-page.md) | – | front page, setup guide, form for problems, 2027-01-01 | – | [what the first release needs](plans/github-page.md#before-the-first-release) |
+| 9 | [Classic by default, extras by choice](plans/classic-by-default.md) | in the pack | yes | no | part 5: a new character; comparison with the original |
+| 10 | [Remove Russian](plans/remove-russian.md) from the language switcher, the app and the pack | in the pack | yes | nobody looked | a look at the language list |
+| 11 | [Loading screen and second screen, round 2](plans/second-screen-round-2.md) | in the pack | rows 1 to 8 of its 15 improvements, the loading screen, the game's gate | all of it on the Duo ([test](perf/2026-12-31-duo.md)) | parts 11 to 17 and 20 on the Thor; the inventory question (row 13); then rows 9 to 12 |
 
-**Start new work from `android/pr-349`.** It has the finished Custom tab and the framerate cap from upstream pull request 349, and is being tested on the Thor (2026-12-30). The change log is [CHANGES.md](CHANGES.md), speed work has its own [plan](SPEED-PLAN.md), measurements are in [perf/](perf/). What we reuse from D2R-Rakanishu, and why its engine isn't faster than ours: [RAKANISHU.md](RAKANISHU.md).
+Beyond the list: [leaving out the cutscenes](plans/cutscenes-off.md) to save space, [fewer stutters on the Thor](perf/2026-12-30-thor-cores.md), and three faults found on the Duo and fixed.
 
-## One more pack, not four
+**State on 2027-01-01: ten of the twelve are built and together on one branch. Testing and the release are behind.** All parts of the test are in [TEST-SESSION.md](TEST-SESSION.md). No full regression pass (below) is on record for either device.
 
-A pack takes about 5 minutes to build and has to be copied to each device, about 7,000 files. The packs for the Custom tab are built, in `next/` of the project folder, and contain none of the following. Updates 2, 4, 5 and 6 would each force another one. So put everything into **one further pack**, even if the feature comes later:
+**Start new work from `android/combined`.** It contains the work of all other branches, this plan, and `android/driver-menu` up to 51a5df0e. Only upstream pull request 352 (`android/pr-352`) is apart, it waits for a measurement on the Duo. The change log is [CHANGES.md](CHANGES.md), speed work has its own [plan](SPEED-PLAN.md), measurements are in [perf/](perf/). What we reuse from D2R-Rakanishu, and why its engine isn't faster than ours: [RAKANISHU.md](RAKANISHU.md).
 
-- four rows: Second Screen, Vibration Strength, Graphics Driver, Intro and Title Screen
-- potion, scroll, tome, quiver and throwing weapon pictures
-- `android/launcher/`: logo videos, frames, buttons and fonts for the launch screens
-- the texts that `MOVIE_FFMPEG=1` restores
+## Next, proposed
 
-The app must hide a row until its feature works. That has to be in place before the pack is built. Never run two pack builds from one checkout at the same time: both write `dm/ios/Gen`, and one deletes the other's pictures.
+1. One session on the Thor with the owner, about 45 minutes: parts 1, 3, 5, 6, 14 to 21, and a heavy fight. The newest app needs new game files, and part 1 builds them on the Thor.
+2. The Duo: sound, vibration, a heavy fight; then measure 352, because the GPU is the limit there.
+3. The first release (update 8): signing key, application ID, licences, and the rest of [its list](plans/github-page.md#before-the-first-release).
+4. The inventory question of round 2.
+
+## The import pack
+
+**Today's pack has the code `b95ea86f`,** for game 1.0.34 and 1.0.35. It came with the row Experience Bar on 2027-01-01 and is on no device yet; both have the one before, `ef00e725`, which only fits apps up to ceca3c3f. In it: all rows of the Custom tab, the sharp item pictures, the game's gate, the original intro with the Cinematics menu, and no Russian. The row Graphics Driver is in it but hidden (`F_LATER` in `dm/host/dm_custom.c`).
+
+A pack takes about 5 minutes to build and has to be copied to each device, about 7,000 files. So changes that need one are collected. **Nobody should change what is listed in `dm/ios/tools/overlay_contract.py` without need,** or it has to be built again. Never run two pack builds from one checkout at the same time: both write `dm/ios/Gen`, and one deletes the other's pictures.
 
 ## Working in parallel
 
-One clone on the internal disk, one branch, one `DM_ROOT` and one set of files per session. Only one session uses the devices.
-
-| Session | Branch | Files |
-|---|---|---|
-| Custom tab, frame rate, everything on the devices | `android/pr-349` | engine, Custom tab, `scripts/bench.sh` |
-| Launch screens | `android/launch-screens`, after `android/save-and-sound` | `SaveTransfer.java`, `DmActivity.java`, `jni_android.c`, new launcher classes |
-| Building on the device, phase 0 | `android/on-device-build` | `dm/tools/d2rm_android.py`, new scripts beside it |
-
-Good for a further session: steps 1 and 2 of [drivers.md](plans/drivers.md), once `android/pr-349` no longer changes the engine. Not in parallel: anything that changes the Custom tab or its texts, because it all goes into one pack.
+One clone on the internal disk, one branch, one `DM_ROOT` and one set of files per session. Only one session uses a device, and it says so to the others. Not in parallel: anything that changes the Custom tab, its texts or the item pictures, because it all goes into one pack.
 
 ## How each update is done
 
@@ -54,7 +55,7 @@ Good for a further session: steps 1 and 2 of [drivers.md](plans/drivers.md), onc
 7. **Save the test build:** `scripts/test_build.py save` ([how](README.md#the-app-and-game-files-for-testing)).
 8. **Hand off** with `scripts/handoff.sh`. Pushing happens on the other computer.
 
-Every new feature gets a switch, and switched off it must cost nothing. That is also the way back if something goes wrong.
+Every new feature gets a switch, and switched off it must cost nothing. That is also the way back if something goes wrong. **If it changes the original's rules or plays for the player, it is off for new players and names its author** ([why](plans/classic-by-default.md#a-rule-for-everything-new)).
 
 ## Regression pass
 
@@ -92,12 +93,21 @@ About 20 minutes per device. Keep `boot.log` and the screenshots.
 - The ammunition slot stays at zero. Without a ranged weapon its space is used for something better.
 - On two screens all controls are on the bottom one. Landscape only. Everything works by controller.
 - Building on the device is an addition. Building on a computer stays.
+- This fork stands for the classic game. Custom features of other contributors stay, and the player turns them on (2026-12-30).
+- No Russian in the language switchers and in the compiled game files (2026-12-30).
+- Outside a game the second screen shows the map frame and the empty slots in the dark, "Lights out" (2026-12-31).
+- The second screen gets the sharp item pictures, at most 2.5 times as large as the game's own, in the middle of their slots. Larger numbers were tried and taken back (2026-12-31).
+- No skills on the second screen (2026-12-31).
 
 ## Decided by default, say so if you want it differently
 
-- The first companion needs the small map open on the main screen too. The final one doesn't.
+- With the second screen on, the map leaves the main screen. The map key shows it there too.
 - The town portal button follows the "Free Town Portal" switch: on, it is free; off, it uses a scroll.
 - Reading `.nsp` files with keys stays out of the app.
 - A bow on the second weapon set keeps the ammunition slot, so the potions don't move at a weapon switch.
 - Building goes on if the player leaves the screen, although the screen asks to stay.
 - Home screen widgets open the launch screen too.
+- Players who already have the app keep their settings. Only a new player starts with the classic game.
+- Greater Rift, Boss Rush, Elysium and the Kill Board share one switch, Endgame Modes, off at first.
+- The larger stash, Trove, Pouch and Chronicle stash stay in every mode: items in them would become unreachable.
+- Characters with Cyrillic names keep working. The app never deletes the Russian voice files from the player's folder.

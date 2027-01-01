@@ -129,6 +129,8 @@ static const struct { const char *k, *zh, *en, *es, *mx, *pt, *ko; } k_dm_i18n[]
     { "dmCustomIntroDesc", "启动时先播放标志和标题画面（需要重启）。", "Plays logos and title screen first (restart required).", "Muestra los logotipos y el título (requiere reiniciar).", "Muestra los logotipos y el título (requiere reiniciar).", "Mostra os logotipos e o título (requer reinício).", "로고와 타이틀 화면으로 시작합니다(재시작 필요)." },
     { "dmCustomSecondScreen", "副屏", "Second Screen", "Segunda pantalla", "Segunda pantalla", "Segunda tela", "보조 화면" },
     { "dmCustomSecondScreenDesc", "在副屏上显示地图、腰带和城镇传送门。", "Shows the map, belt, and town portal on the second screen.", "Muestra mapa, cinturón y portal en la segunda pantalla.", "Muestra mapa, cinturón y portal en la segunda pantalla.", "Mostra o mapa, o cinto e o portal na segunda tela.", "보조 화면에 지도, 허리띠, 마을 차원문을 표시합니다." },
+    { "dmCustomXpBar", "经验条", "Experience Bar", "Barra de experiencia", "Barra de experiencia", "Barra de experiência", "경험치 바" },
+    { "dmCustomXpBarDesc", "在副屏的地图上显示升级进度。", "Shows progress to the next level on the second screen.", "Muestra el avance de nivel en la segunda pantalla.", "Muestra el avance de nivel en la segunda pantalla.", "Mostra o avanço de nível na segunda tela.", "보조 화면에 다음 레벨까지의 진행도를 표시합니다." },
     { "dmCustomRumble", "震动强度", "Vibration Strength", "Intensidad de vibración", "Intensidad de vibración", "Intensidade da vibração", "진동 세기" },
     { "dmCustomRumbleV0", "关", "OFF", "NINGUNA", "NINGUNA", "NENHUMA", "끔" },
     { "dmCustomRumbleD0", "设备不会震动。", "The device never vibrates.", "El dispositivo no vibra nunca.", "El dispositivo no vibra nunca.", "O aparelho nunca vibra.", "기기가 진동하지 않습니다." },

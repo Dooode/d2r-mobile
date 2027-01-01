@@ -2,7 +2,37 @@
 
 **Wanted:** the app opens with the burning logo and a Play button. From there the player gets the game files, builds them if needed, chooses a graphics driver, and exports or imports saves. By touch or controller, on one screen or two.
 
+**Next:** a [loading screen](second-screen-round-2.md#1-loading-screen) between Play and the game, planned 2026-12-31.
+
 Draft, approved 2026-12-30: [launcher-v2.html](../drafts/launcher-v2.html). The first draft is kept as [setup-v1.html](../drafts/setup-v1.html). Details: [drivers.md](drivers.md), [on-device-build.md](on-device-build.md).
+
+## State, 2026-12-30
+
+Branch `android/launch-screens`. All tests pass, and every page was looked at in an Android emulator with stand-in files.
+
+**On the AYN Thor since 13:55, as 15f402c since 14:02,** in a test build together with save and sound and `android/late-frames`. Seen there: the logo on the upper screen and the controls on the lower one, version 1.0.35 found and ready 0.24 s after the start, one press of A starts the game with the saved character. Home and the icon bring the running game back. The rest of the list below is open.
+
+**Look:** the owner asked for the style of Blizzard's Diablo II site instead of the draft's fire: "DIABLO 2" in white, "MOBILE" in grey, on dark stone. Our own letters come from `dm/android/tools/gen_title.py`, the text is Alegreya Sans, which that site uses too. The site's heading font is Blizzard's and can't be in a public repository.
+
+| Works | Not built yet |
+|---|---|
+| Start with every message about the game files, Play, Customize | Game art. Everything is drawn |
+| Search in four places on every storage, an own folder, the question when several are ready | An own folder list, in case Android's window can't be used with a controller |
+| Check: 18 archives, `.build.config`, built files, game version, app version | Nintendo Switch files and building. They are recognized, and the page says to build on a computer |
+| Export and import of saves | Driver row |
+| Touch, direction pad, left stick, + for Play | A page for the import of built files. It is still a line of text |
+| Two screens, on the Thor | A message when the SD card is taken out during play |
+
+**First test on a device,** about 20 minutes. Use D2R Dev. The first step saves what is there.
+
+1. Open the app. Customize, Export. The row names the ZIP.
+2. Where are the controls? Done on the Thor and the Duo. If a two-screen device shows everything on one screen, `adb logcat -s dm-launch` names each display and why it wasn't used.
+3. Move with the direction pad, then the left stick. A selects, B goes back, + starts. Touch something: the frame disappears. Press a direction: it returns.
+4. Play. No white flash, the characters are there, the built files aren't copied again.
+5. Home, then the icon: the running game returns. The same from a widget.
+6. Put the exported ZIP into `Saves import`, then Import. It says that nothing is new.
+7. Customize, Show Details, Other Folder: can Android's window be used with a controller, and on which screen does it open?
+8. With HDMI: the controls stay on the device.
 
 ## The three screens
 
@@ -20,6 +50,8 @@ They show at every start. There is no checkbox to skip them.
 | First start | Game files needed | Get Game Files | off |
 | Folder gone, SD card out | Game files not found | Get Game Files | off |
 | App is newer than the files | Game files need an update | Update Files | off |
+| Files of two game versions, or incomplete | Game files don't match, or are incomplete | Show Details | off |
+| Several folders are ready | Several game folders found | Choose | off, until one is chosen |
 | Building was interrupted | Building isn't finished | Continue | off |
 | Custom driver failed | The custom driver didn't work | Change Driver | on, with the system driver |
 
@@ -39,8 +71,8 @@ Each check has its own line and says what to do when it fails. Building on a com
 
 - **One screen:** the controls lie over the logo.
 - **Two screens:** logo, and while building the opening gate, on the top screen. Everything to read or press is on the bottom screen.
-- Landscape only (`sensorLandscape`). The draft has the real sizes of the Thor. The Duo's second screen is assumed to be 1920×1080 until we read it.
-- **A TV on HDMI is a second display too.** The controls must not move there, so only a built-in second screen counts. How both devices report theirs has to be read first.
+- Landscape only (`sensorLandscape`). The draft has the real sizes of the Thor. The Duo's second screen has 1280×960.
+- **A TV on HDMI is a second display too.** The controls must not move there, so only the handheld's own second screen counts. Android can draw only on displays with `FLAG_PRESENTATION`, and stock Android sets that flag for plugged-in displays, not for built-in ones. So a lower screen may call itself external. The app decides by shape first: the Thor's 1240×1080 is nearly square, no TV is. Read on 2026-12-30: display 4, "Screen-2", built-in, with `FLAG_PRESENTATION`, 60 and 120 Hz. **The Duo's, if it is 1920×1080 as we assume, has the shape of a TV** and counts only if Android calls it built-in. If it doesn't, the Duo shows one screen until we have read its values.
 - Text on the lower screens is larger than on the main screen: the Thor's has about 420 pixels per inch.
 
 ## Controller
@@ -88,14 +120,15 @@ With Android's animations turned off, the logo stands still.
 Diablo 2 Mobile/
   android/        built game files (can be deleted after the import)
   data/           game archives
-  Drivers/        graphics drivers as ZIP
   Saves export/   created by the app
   Saves import/   created by the app
 ```
 
 ## Finding the folder
 
-The app looks by itself and asks only when it finds none or several. The player's own choice comes first. Then, on internal storage and every SD card: `Download/Diablo 2 Mobile`, `Diablo 2 Mobile`, `Download/S2X/D2R Mobile`, `S2X/D2R Mobile`, and last `Download/data`.
+The app looks by itself and asks only when it finds none or several. The player's own choice comes first. Then, on every storage, internal first: `Download/Diablo 2 Mobile`, `Diablo 2 Mobile`, `Download/S2X/D2R Mobile`, `S2X/D2R Mobile`, and last `Download/data`.
+
+**`.build.config` must be in `data`.** Computers hide it because of the dot, so it is easily left out. The game then stops with an error page, so the check names it. **The product code alone doesn't say whether built files fit:** the app also compares the code of the touch pictures' sources, the first line of `overlay.manifest`. The check does the same.
 
 Android's window can't select a storage's top level or `Download` itself, only folders inside. It returns `primary:…` or `<card id>:…`, which we turn into a real path. Anything else is refused with a clear message.
 
@@ -104,7 +137,7 @@ Android's window can't select a storage's top level or `Download` itself, only f
 - **Export:** `Saves export/D2R saves 2026-12-30 14-05-09.zip`, all characters, shared stash and settings. No colons, SD cards refuse them. Written under a temporary name first, so a half-written file never looks finished.
 - **Import:** every ZIP or save in `Saves import`, through the code that exists (`SaveTransfer.importFrom`). It only adds: a character that already exists stays as it is, the shared stash is merged, and a failed import is undone. Imported files move to `Saves import done/<date>`.
 - The old `export` and `save-import` triggers keep working.
-- **The import itself is safe since 2026-12-30** (branch `android/launch-screens`, tests only, not on a device yet):
+- **The import itself is safe since 2026-12-30** (tests only, not on a device yet):
   - Every stash and Chronicle that came in is remembered by its contents (`files/save-transfer-ledger`), so the same backup never adds gold or items twice. An export carries that record along.
   - A journal (`files/save-transfer-journal`) lets the next start finish an import that Android ended.
   - Files are checked before the first change. "Zanna" and "zanna" are one character. A Mac's `._` files are ignored.
@@ -119,7 +152,7 @@ Android's window can't select a storage's top level or `Download` itself, only f
 5. **Two screens.**
 6. **Game art:** `android/launcher/` in the pack, then the animated logo.
 7. **Rename** in the code, `d2rm_android.py`, the docs and the `verify` skill.
-8. Driver rows with [drivers.md](drivers.md), building with [on-device-build.md](on-device-build.md). Until then the app doesn't show them.
+8. ~~Driver rows with [drivers.md](drivers.md)~~, built as a page of their own; building with [on-device-build.md](on-device-build.md). Until then the app doesn't show them.
 
 No step forces a new pack. Step 6 only shows with one.
 

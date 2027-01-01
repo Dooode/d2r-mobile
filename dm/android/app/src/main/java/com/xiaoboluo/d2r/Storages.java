@@ -44,6 +44,19 @@ final class Storages {
         if (!part.renameTo(file(c))) throw new IOException("game-folder");
     }
 
+    static Drivers drivers(Context c) { return new Drivers(new File(c.getFilesDir(), "drivers"), android.os.Build.VERSION.SDK_INT); }
+    // Drivers can be added on Qualcomm's chips only. A test build shows them everywhere, for the emulator
+    static boolean takesDrivers() { return BuildConfig.DEBUG || android.os.Build.SOC_MANUFACTURER.matches("(?i)QTI|Qualcomm.*") || new File("/dev/kgsl-3d0").exists(); }
+    // Did Android close this process of ours to free memory? Then a driver isn't to blame (Drivers.failure)
+    static boolean closedForMemory(Context c, int pid) {
+        android.app.ActivityManager m = c.getSystemService(android.app.ActivityManager.class);
+        java.util.List<android.app.ApplicationExitInfo> last = m.getHistoricalProcessExitReasons(c.getPackageName(), pid, 1);
+        if (last.isEmpty()) return false;
+        int reason = last.get(0).getReason();
+        return reason == android.app.ApplicationExitInfo.REASON_LOW_MEMORY || !android.app.ActivityManager.isLowMemoryKillReportSupported()
+            && reason == android.app.ApplicationExitInfo.REASON_SIGNALED && last.get(0).getStatus() == android.system.OsConstants.SIGKILL;
+    }
+
     static GameFolder find(Context c) { return GameFolder.find(new ArrayList<>(all(c).values()), chosen(c), imported(c), WANTED, BUILDS); }
 
     static java.util.List<GameFolder> several(Context c) { return GameFolder.several(new ArrayList<>(all(c).values()), chosen(c), imported(c), WANTED); }

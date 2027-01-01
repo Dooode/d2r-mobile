@@ -83,6 +83,12 @@ print(len(keys), len(found))' "$DM" "$L") || die "核不了原生库里的字符
 X=$O/apk_x; rm -rf "$X" && mkdir -p "$X" && (cd "$X" && unzip -q "$A") || die "解不开 APK"
 leak=$(LC_ALL=C grep -raoE -- "/Users/[A-Za-z0-9._-]+|$HOME" "$X" | head -3)
 [ -z "$leak" ] || die "APK 里带着本机路径：$leak"
+# The loader for a graphics driver of the player's (vk_driver.h) is in the APK, and libdm.so doesn't need it: without such a driver it isn't loaded
+for l in dm_driverload hook_impl main_hook; do
+  [ -f "$X/lib/arm64-v8a/lib$l.so" ] || die "lib$l.so is missing in the APK"
+done
+needs=$("${DM_NDK:-$(ls -d "$ANDROID_HOME"/ndk/* | tail -1)}"/toolchains/llvm/prebuilt/*/bin/llvm-readelf -d "$L" | grep NEEDED) || die "can't read which libraries libdm.so needs"
+case $needs in *vulkan*|*driverload*|*hook*) die "libdm.so must not need libvulkan or the driver loader: $needs" ;; esac
 # 正式包：签名必须是正式钥匙（证书指纹与钥匙库一致、主体只有项目名），且不可调试
 # Release package: the signature must be the release key (certificate fingerprint equal to the keystore's, subject only the project name), and it must not be debuggable
 if [ $KIND = release ]; then

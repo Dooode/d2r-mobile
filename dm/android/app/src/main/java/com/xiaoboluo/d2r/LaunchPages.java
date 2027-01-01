@@ -12,10 +12,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-// Builds the pages of the launch screens from the state in LaunchActivity: Start, Game Files, the check of a folder, building, Customize, and the dialog.
+// Builds the pages of the launch screens from the state in LaunchActivity: Start, Game Files, the check of a folder, building, Customize, graphics drivers, and the dialog.
 // A page is made new on every change. It also tells which controls a controller can reach, in rows and columns (MenuFocus)
 final class LaunchPages {
-    static final int PLAY = 1, FIX = 2, CUSTOM = 3, BACK = 4, GUIDE = 5, CHOOSE = 6, USE = 7, OTHER = 8, EXPORT = 9, IMPORT = 10, FILES = 11, PICK = 12, PICKS = 6, SOURCE = 18, STOP = 19, FILMS = 20, DIALOG = 21;   // PICK to PICK + PICKS - 1: one for each folder
+    static final int PLAY = 1, FIX = 2, CUSTOM = 3, BACK = 4, GUIDE = 5, CHOOSE = 6, USE = 7, OTHER = 8, EXPORT = 9, IMPORT = 10, FILES = 11, PICK = 12, PICKS = 6, SOURCE = 18, STOP = 19, FILMS = 20, DRIVER = 21, ADD = 22, OWN = 23, USES = 24, REMOVES = 28, DIALOG = 32;   // PICK to PICK + PICKS - 1: one for each folder. USES and REMOVES: one for each driver (Drivers.MOST)
 
     private final LaunchActivity a; private final LaunchLook l; private final boolean two; private final float width;   // width of the stage; its height is 1080
     private final FrameLayout stage;
@@ -28,7 +28,7 @@ final class LaunchPages {
         host.removeAllViews();
         host.setBackground(two || a.page != LaunchActivity.START && a.page != LaunchActivity.BUILD ? l.plate() : null);
         host.addView(stage, new FrameLayout.LayoutParams(l.px(width), l.px(1080), Gravity.CENTER));
-        switch (a.page) { case LaunchActivity.FILES: files(); break; case LaunchActivity.CHECK: check(); break; case LaunchActivity.CUSTOM: custom(); break; case LaunchActivity.PICK: pick(); break; case LaunchActivity.BUILD: build(); break; default: start(); }
+        switch (a.page) { case LaunchActivity.FILES: files(); break; case LaunchActivity.CHECK: check(); break; case LaunchActivity.CUSTOM: custom(); break; case LaunchActivity.PICK: pick(); break; case LaunchActivity.DRIVERS: drivers(); break; case LaunchActivity.BUILD: build(); break; default: start(); }
         legend();
         if (a.dialog != null) dialog(a.dialog);
     }
@@ -76,7 +76,10 @@ final class LaunchPages {
     private void start() {
         boolean can = a.playable(); int at = a.situation;
         TextView head = null, note = null, fix = null;
-        if (at == GameFolder.READY) { head = sign(strong(s(R.string.dmLaunchReady), false), LaunchLook.TICK, 8); note = note(a.place()); }
+        if (at == GameFolder.READY && a.driverFailed) {
+            head = strong(s(R.string.dmDriverFailedHead), true); note = note(s(R.string.dmDriverFailedNote));
+            fix = button(FIX, 0, 0, s(R.string.dmDriverChangeGo), l.button, true, () -> a.open(LaunchActivity.DRIVERS));
+        } else if (at == GameFolder.READY) { head = sign(strong(s(R.string.dmLaunchReady), false), LaunchLook.TICK, 8); note = note(a.place()); }
         else if (at >= 0) {
             boolean mixed = at == GameFolder.BROKEN && GameFolder.mixed(a.game, GameFolder.use(a.game, a.app, Storages.WANTED)) && a.game.bad == 0;
             int[] t = at == GameFolder.FIRST ? new int[] { R.string.dmLaunchFirst, R.string.dmLaunchFirstNote, R.string.dmLaunchGet }
@@ -193,8 +196,8 @@ final class LaunchPages {
     private float films(FrameLayout panel, GameFolder f, int at, float y, float w) {
         if (f.films.there > 0) return row(panel, FILMS, at, R.string.dmLaunchRowFilms, a.filming >= 0 ? s(R.string.dmLaunchFilmsWork, a.filming + "%") : s(R.string.dmLaunchFilmsIn, gb(f.films.there)), false, s(R.string.dmLaunchFilmsGo), !a.busy, () -> a.askFilms(f), y, w);
         LinearLayout in = column(Gravity.CENTER_VERTICAL); add(in, left(l.text(s(R.string.dmLaunchRowFilms), l.label, LaunchLook.LABEL, true)), 0, -1, 0);
-        add(in, l.fit(left(l.text(s(R.string.dmLaunchFilmsOut), l.desc, LaunchLook.NOTE, false)), l.desc, 17), 0, l.desc * 1.4f, 2); put(panel, in, 50, y, w - 100, l.row + 14);
-        return y + l.row + 14;
+        add(in, l.fit(left(l.text(s(R.string.dmLaunchFilmsOut), l.desc, LaunchLook.NOTE, false)), l.desc, 17), 0, l.desc * 1.4f, 2); put(panel, in, 50, y, w - 100, l.row + air);
+        return y + l.row + air;
     }
 
     // ---- Building on this device, and how it ended ----
@@ -235,19 +238,50 @@ final class LaunchPages {
         title(R.string.dmLaunchCustomize);
         float w = l.panel; FrameLayout panel = new FrameLayout(a); panel.setBackground(l.frame(false)); panel.setClipChildren(false);
         boolean on = a.situation != GameFolder.FIRST && !a.busy; String wait = s(R.string.dmLaunchBusy);
+        if (two && a.takesDrivers) air = 4;   // three sections have to fit
         float y = 26;
+        if (a.takesDrivers) {
+            y = section(panel, R.string.dmDriverSection, y, w); String name = s(R.string.dmDriverOwn); for (Drivers.Driver d : a.added) if (d.id().equals(a.driver)) name = d.name;
+            y = row(panel, DRIVER, 0, R.string.dmDriver, a.driverFailed ? s(R.string.dmDriverFailed) : name, a.driverFailed, s(R.string.dmDriverChange), !a.busy, () -> a.open(LaunchActivity.DRIVERS), y, w) + 10;
+        }
         y = section(panel, R.string.dmLaunchSaves, y, w);
-        y = row(panel, EXPORT, 0, R.string.dmLaunchExport, a.exported != null ? a.exported : s(R.string.dmLaunchExportText), false, a.busy ? wait : s(R.string.dmLaunchExportGo), on, () -> a.saves(true), y, w);
-        y = row(panel, IMPORT, 1, R.string.dmLaunchImport, a.waiting > 0 ? s(R.string.dmLaunchImportReady, a.waiting) : s(R.string.dmLaunchImportText), false, a.busy ? wait : s(R.string.dmLaunchImportGo), on, a::askImport, y, w);
+        y = row(panel, EXPORT, 1, R.string.dmLaunchExport, a.exported != null ? a.exported : s(R.string.dmLaunchExportText), false, a.busy ? wait : s(R.string.dmLaunchExportGo), on, () -> a.saves(true), y, w);
+        y = row(panel, IMPORT, 2, R.string.dmLaunchImport, a.waiting > 0 ? s(R.string.dmLaunchImportReady, a.waiting) : s(R.string.dmLaunchImportText), false, a.busy ? wait : s(R.string.dmLaunchImportGo), on, a::askImport, y, w);
         y = section(panel, R.string.dmLaunchFiles, y + 10, w);
         boolean ready = a.situation == GameFolder.READY; int head = ready ? R.string.dmLaunchReady : a.situation == GameFolder.FIRST ? R.string.dmLaunchFirst : a.situation == GameFolder.NO_ACCESS ? R.string.dmLaunchAccess
             : a.situation == GameFolder.MISSING ? R.string.dmLaunchMissing : a.situation == GameFolder.OLD ? R.string.dmLaunchOld : a.situation == GameFolder.SEVERAL ? R.string.dmLaunchSeveral
             : a.situation == GameFolder.PAUSED ? R.string.dmLaunchPaused : a.situation == GameFolder.BUILD ? a.app == null ? R.string.dmLaunchBuild : R.string.dmLaunchOld : R.string.dmLaunchBroken;
-        y = row(panel, FILES, 2, R.string.dmLaunchFiles, ready ? a.place() : s(head), !ready, s(R.string.dmLaunchDetails), !a.busy, () -> { if (a.situation == GameFolder.SEVERAL) a.open(LaunchActivity.PICK); else if (a.game != null) a.check(a.game); else a.open(LaunchActivity.FILES); }, y, w);
-        if (ready && films(a.game)) y = films(panel, a.game, 3, y, w);
-        put(stage, panel, (width - w) / 2, 112, w, y + 30);
-        foot(button(BACK, 4, 0, s(R.string.dmLaunchBack), 33, true, a::back));
-        start = on ? EXPORT : FILES;
+        y = row(panel, FILES, 3, R.string.dmLaunchFiles, ready ? a.place() : s(head), !ready, s(R.string.dmLaunchDetails), !a.busy, () -> { if (a.situation == GameFolder.SEVERAL) a.open(LaunchActivity.PICK); else if (a.game != null) a.check(a.game); else a.open(LaunchActivity.FILES); }, y, w);
+        if (ready && films(a.game)) y = films(panel, a.game, 4, y, w);
+        put(stage, panel, (width - w) / 2, 112, w, y + (air < 14 ? 20 : 30));
+        foot(button(BACK, 5, 0, s(R.string.dmLaunchBack), 33, true, a::back));
+        start = a.takesDrivers && !a.busy ? DRIVER : on ? EXPORT : FILES;
+    }
+    // ---- The device's own graphics driver, and the ones that the player added ----
+    private void drivers() {
+        title(R.string.dmDriver);
+        float w = l.panel, y = 26; FrameLayout panel = new FrameLayout(a); panel.setBackground(l.frame(false)); panel.setClipChildren(false); int n = Math.min(Drivers.MOST, a.added.size()); boolean on = !a.busy;
+        y = driver(panel, 0, OWN, s(R.string.dmDriverOwn), s(R.string.dmDriverOwnText), false, a.driver == null, null, null, y, w);
+        for (int i = 0; i < n; i++) {
+            Drivers.Driver d = a.added.get(i); boolean chosen = d.id().equals(a.driver), failed = chosen && a.driverFailed;
+            y = driver(panel, i + 1, USES + i, d.name, failed ? s(R.string.dmDriverFailed) : d.about, failed, chosen && !failed, d.id(), d, y, w);
+        }
+        put(stage, panel, (width - w) / 2, 112, w, y + 26);
+        put(stage, note(s(R.string.dmDriverNote)), (width - w) / 2, 112 + y + 26 + 18, w, -1);
+        foot(button(ADD, n + 1, 0, s(a.busy ? R.string.dmLaunchBusy : R.string.dmDriverAdd), 33, on, a::addDriver), button(BACK, n + 1, 1, s(R.string.dmLaunchBack), 33, true, a::back));
+        start = ADD;
+    }
+    // Use, or a tick for the one in use; and Remove for one that was added
+    private float driver(FrameLayout panel, int at, int id, String name, String text, boolean warn, boolean inUse, String choice, Drivers.Driver added, float y, float w) {
+        float h = l.row + 14, b = 230, x = w - 50 - b; LinearLayout in = column(Gravity.CENTER_VERTICAL); boolean on = !a.busy;
+        add(in, l.fit(left(l.text(name, l.label, LaunchLook.LABEL, true)), l.label, 17), 0, l.label * 1.4f, 0);
+        if (!text.isEmpty()) add(in, l.fit(left(l.text(text, l.desc, warn ? LaunchLook.WARN : LaunchLook.NOTE, false)), l.desc, 17), 0, l.desc * 1.4f, 2);
+        put(panel, in, 50, y, w - 100 - 2 * b - 50, h);
+        if (added != null) { TextView r = button(REMOVES + id - USES, at, 1, s(R.string.dmDriverRemove), l.button, on, () -> a.removeDriver(added)); r.setContentDescription(s(R.string.dmDriverRemove) + ": " + name); put(panel, r, x, y + (h - 76) / 2, b, 76); }
+        x -= b + 20;
+        if (inUse) { TextView t = sign(l.text(s(R.string.dmDriverInUse), l.desc, LaunchLook.LABEL, true), LaunchLook.TICK, 8); t.setGravity(Gravity.CENTER); FrameLayout box = new FrameLayout(a); box.addView(t, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER)); put(panel, box, added == null ? x + b + 20 : x, y, b, h); }
+        else { TextView u = button(id, at, 0, s(warn ? R.string.dmLaunchAgain : R.string.dmLaunchSeveralUse), l.button, on, () -> a.useDriver(choice)); u.setContentDescription(u.getText() + ": " + name); put(panel, u, added == null ? x + b + 20 : x, y + (h - 76) / 2, b, 76); }
+        return y + h;
     }
     // Several folders are ready: which one?
     private void pick() {
@@ -264,10 +298,11 @@ final class LaunchPages {
         View line = new View(a); line.setBackgroundColor(0xff6f5a35); put(panel, line, 50, y + 58, w - 100, 2);
         return y + 66;
     }
+    private float air = 14;   // what a row is higher than its text
     // The whole row can be tapped
     private float row(FrameLayout panel, int id, int at, int name, String text, boolean warn, String act, boolean on, Runnable run, float y, float w) { return row(panel, id, at, s(name), text, warn, act, on, run, y, w); }
     private float row(FrameLayout panel, int id, int at, String name, String text, boolean warn, String act, boolean on, Runnable run, float y, float w) {
-        float h = l.row + 14; LinearLayout in = column(Gravity.CENTER_VERTICAL);
+        float h = l.row + air; LinearLayout in = column(Gravity.CENTER_VERTICAL);
         add(in, left(l.text(name, l.label, on ? LaunchLook.LABEL : 0xff787570, true)), 0, -1, 0);
         add(in, l.fit(left(l.text(text, l.desc, !on ? 0xff787570 : warn ? LaunchLook.WARN : LaunchLook.NOTE, false)), l.desc, 17), 0, l.desc * 1.4f, 2);
         put(panel, in, 50, y, w - 100 - 330, h);
