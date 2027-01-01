@@ -15,8 +15,8 @@ Written 2026-12-30, state of 2027-01-01. Update the state column in the same com
 | 4 | [Custom graphics drivers](plans/drivers.md) | no | yes, with a page under Customize | Thor: Turnip 26.0.0 R8 is right and needs 7% less GPU time, 27.0.0-R2 shows wrong colours | the Duo; back to the device's own driver; adding one with a controller only |
 | 5 | [Cutscenes, then intro](plans/intro-and-cutscenes.md) | in the pack | yes | both work on the Duo, cutscenes also on the Thor | parts 16 to 18 on the Thor, a real change of act |
 | 6 | [Vibration strength](plans/vibration.md) | in the pack | yes | Thor | how it feels on the Duo |
-| 7 | [Building game files on the device](plans/on-device-build-phase-3.md) ([plan](plans/on-device-build.md)) | no | yes, identical to the computer's in an emulator | **never** | time and heat. First fix `cool.sh`: it stops guarding while only the start screen's process runs, and that one builds |
-| 8 | [GitHub page](github-page/README.md) and first release | – | the text: front page and [setup guide](github-page/SETUP.md), 2027-01-01 | – | the list at the top of the page: graphics drivers on all three devices first, decided by the owner; then pictures, signing key, application ID |
+| 7 | [Building game files on the device](plans/on-device-build-phase-3.md) ([plan](plans/on-device-build.md)) | no | yes, identical to the computer's in an emulator | **never** | time and heat |
+| 8 | [GitHub page and first release](plans/github-page.md) | – | front page, setup guide, form for problems, 2027-01-01 | – | [what the first release needs](plans/github-page.md#before-the-first-release) |
 | 9 | [Classic by default, extras by choice](plans/classic-by-default.md) | in the pack | yes | no | part 5: a new character; comparison with the original |
 | 10 | [Remove Russian](plans/remove-russian.md) from the language switcher, the app and the pack | in the pack | yes | nobody looked | a look at the language list |
 | 11 | [Loading screen and second screen, round 2](plans/second-screen-round-2.md) | in the pack | rows 1 to 8 of its 15 improvements, the loading screen, the game's gate | all of it on the Duo ([test](perf/2026-12-31-duo.md)) | parts 11 to 17 and 20 on the Thor; the inventory question (row 13); then rows 9 to 12 |
@@ -29,15 +29,14 @@ Beyond the list: [leaving out the cutscenes](plans/cutscenes-off.md) to save spa
 
 ## Next, proposed
 
-1. Fix the temperature guard (`cool.sh`, update 7).
-2. One session on the Thor with the owner, about 45 minutes: parts 1, 3, 5, 6, 14 to 20, and a heavy fight.
-3. The Duo: sound, vibration, a heavy fight; then measure 352, because the GPU is the limit there.
-4. The first release (update 8): signing key, application ID, licences, the page.
-5. The inventory question of round 2.
+1. One session on the Thor with the owner, about 45 minutes: parts 1, 3, 5, 6, 14 to 21, and a heavy fight. The newest app needs new game files, and part 1 builds them on the Thor.
+2. The Duo: sound, vibration, a heavy fight; then measure 352, because the GPU is the limit there.
+3. The first release (update 8): signing key, application ID, licences, and the rest of [its list](plans/github-page.md#before-the-first-release).
+4. The inventory question of round 2.
 
 ## The import pack
 
-**Today's pack has the code `ef00e725`,** for game 1.0.34 and 1.0.35. Both devices have it. In it: all rows of the Custom tab, the sharp item pictures, the game's gate, the original intro with the Cinematics menu, and no Russian. The row Graphics Driver is in it but hidden (`F_LATER` in `dm/host/dm_custom.c`).
+**Today's pack has the code `b95ea86f`,** for game 1.0.34 and 1.0.35. It came with the row Experience Bar on 2027-01-01 and is on no device yet; both have the one before, `ef00e725`, which only fits apps up to ceca3c3f. In it: all rows of the Custom tab, the sharp item pictures, the game's gate, the original intro with the Cinematics menu, and no Russian. The row Graphics Driver is in it but hidden (`F_LATER` in `dm/host/dm_custom.c`).
 
 A pack takes about 5 minutes to build and has to be copied to each device, about 7,000 files. So changes that need one are collected. **Nobody should change what is listed in `dm/ios/tools/overlay_contract.py` without need,** or it has to be built again. Never run two pack builds from one checkout at the same time: both write `dm/ios/Gen`, and one deletes the other's pictures.
 

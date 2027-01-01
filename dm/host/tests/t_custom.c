@@ -72,6 +72,10 @@ int main(void) {
     CHECK(second == 1 && left_out(K("second_screen"))); has_second = 1; CHECK(!left_out(K("second_screen"))); has_second = 0;
     change(K("second_screen"), 0); CHECK(second == 1); press("AcceptChanges"); CHECK(second == 0 && has("second_screen=0") && preset_of() == PS_NONE); second = -1; boot(); CHECK(!dm_custom_get("second_screen") && second == 0);
     change(PRESET, PS_ALL); CHECK(!shown(K("second_screen"))); press("CancelChanges"); press("ResetToDefaults"); press("AcceptChanges"); CHECK(second == 1 && has("second_screen=1"));
+    // Its experience bar: off for everybody until the player wants it, also with an earlier version's file; no row without such a screen, and no extra either
+    CHECK(!dm_custom_get("xp_bar") && left_out(K("xp_bar"))); has_second = 1; CHECK(!left_out(K("xp_bar"))); has_second = 0;
+    change(K("xp_bar"), 1); press("AcceptChanges"); CHECK(has("xp_bar=1") && preset_of() == PS_NONE); boot(); CHECK(dm_custom_get("xp_bar") == 1); press("ResetToDefaults"); press("AcceptChanges"); CHECK(has("xp_bar=0"));
+    { char was[4096]; FILE *o = fopen(file, "r"); size_t z = fread(was, 1, sizeof was - 1, o); was[z] = 0; fclose(o); put("free_tp=1\n"); boot(); CHECK(!dm_custom_get("xp_bar") && dm_custom_get("free_tp")); put(was); boot(); CHECK(extras(0)); }
     // Rows the pack has before the app can do it: never shown, never written
     CHECK(left_out(K("driver")) && !left_out(K("free_tp")) && !has("driver=0") && dm_custom_get("driver") == 0);
     // Vibration: strong as before, a sample while choosing, in effect after Apply, all four values come back from the file
