@@ -84,6 +84,7 @@ adb shell "run-as com.xiaoboluo.d2r.dev cp /data/local/tmp/new.zip files/drivers
 | 26.0.0 R8 (K11MCH1), Mesa 26.0.0-devel git-5ac41be677 | AYN Thor, Adreno 740 | camp: same picture as the own driver, GPU 7% and main thread 16% less per frame. Fight and dungeon: right, by the owner's eye. On 2027-01-01 also right in the main menu, where 27.0.0-R2 isn't |
 | 27.0.0-R2 (StevenMXZ), Mesa 27.0.0-devel git-2648b2059f | AYN Thor, Adreno 740 | **wrong colours**: in the main menu the character's cap is covered with blue and green squares, the rest looks right. It passes the guard, and the log has no error. Seen by the owner on 2027-01-01. **It is this driver:** with 26.0.0 R8 in the same app the cap is right, by the owner's eye, and so it is in the emulator (llvmpipe, Mesa's software renderer) |
 | Gen8 V41, patched (StevenMXZ), Mesa 27.0.0-devel git-da3f9ea9b1 | AYN Odin 3 Max, Adreno 830 | right in menus, camp, moor and den, by the owner's eye on 2027-01-01, 60 FPS at the cap. Not compared with the own driver ([figures](../perf/2027-01-01-odin3.md)) |
+| Duo v5.1 (vauzi, sherft2607), Mesa 27.0.0-devel git-74920caaa0 | Retroid Pocket Duo, Adreno 722 | **wrong**: the cloth of a tent in the camp is pure black, and the owner saw more black areas outside, 2027-01-01. Ropes, posts and crates at the same place are lit as they should be, so it is one kind of surface, not the black tiles of upstream issue 320. The dispatch check doesn't help: it was on (`gfx-dispatch-guard` = 1) when the picture was taken. No error in the log, and it passes the guard. The device's own driver is right, by the owner's eye |
 
 **The menu, checked in the emulator on 2026-12-31:** choosing, adding and removing by touch, moving around by controller, one and two screens, English and Spanish; a ZIP without a driver is refused, a fifth driver too; an added driver reaches the original main menu and passes the guard; a crashing one leads to the message.
 
@@ -107,11 +108,12 @@ Not used from Rakanishu 1.1.0: `DriverLibrary.java`, `DriverStore.java` and `Dri
 
 ## Challenges
 
-- Turnip draws the places seen so far correctly on the 740. The 722 is open.
+- Turnip draws the places seen so far correctly on the 740 and the 830. On the 722 the one version tried, Duo v5.1, doesn't: the Duo stays with its own driver.
 - Turnip 27.0.0-R3 is reported broken on Adreno 7xx. Add every version we try to the list above.
 - Finding the private linker function depends on Android's internals. A future Android can break it; then the system driver is used.
 - A driver runs with all of the app's rights. The checks look at its form only, so the screen says to use drivers from a source you trust.
-- Whether the Duo needs the dispatch guard with Turnip is open. Today's rule compares Qualcomm's version numbers, so with Turnip it would be off. Compare the camp screen with it on and off.
+- Whether the Duo needs the dispatch check with Turnip is still open. Today's rule compares Qualcomm's version numbers, so with Turnip it is off. Six pictures of the camp with it off and six with it on showed no black tiles, and it doesn't cure the black tent. So the rule stays as it is.
+- To find the surface that Duo v5.1 draws black: stand at the tent and switch off one shader rewrite per start (`gfx-nan-minmax`, `gfx-quad-derivatives`, `gfx-warp32`, `gfx-ldc-fold`, `gfx-forward-temps` = 0), then Mesa's own switches through `files/dm/env` (`TU_DEBUG=nolrz`, `sysmem`, `noubwc`). Only worth it if Turnip turns out faster there: in two short runs in the camp, 15.3 and 15.4 ms of GPU time per frame, not compared with the own driver.
 
 ## Tests
 
