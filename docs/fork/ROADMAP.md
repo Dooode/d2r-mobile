@@ -36,7 +36,7 @@ Beyond the list: [leaving out the cutscenes](plans/cutscenes-off.md) to save spa
 
 ## The import pack
 
-**Today's pack has the code `b95ea86f`,** for game 1.0.34 and 1.0.35. It came with the row Experience Bar on 2027-01-01 and is on no device yet; both have the one before, `ef00e725`, which only fits apps up to ceca3c3f. In it: all rows of the Custom tab, the sharp item pictures, the game's gate, the original intro with the Cinematics menu, and no Russian. The row Graphics Driver is in it but hidden (`F_LATER` in `dm/host/dm_custom.c`).
+**Today's pack has the code `b95ea86f`,** for game 1.0.34 and 1.0.35. It came with the row Experience Bar on 2027-01-01 and is on the Duo since that day; the Thor has the one before, `ef00e725`, which only fits apps up to ceca3c3f. In it: all rows of the Custom tab, the sharp item pictures, the game's gate, the original intro with the Cinematics menu, and no Russian. The row Graphics Driver is in it but hidden (`F_LATER` in `dm/host/dm_custom.c`).
 
 A pack takes about 5 minutes to build and has to be copied to each device, about 7,000 files. So changes that need one are collected. **Nobody should change what is listed in `dm/ios/tools/overlay_contract.py` without need,** or it has to be built again. Never run two pack builds from one checkout at the same time: both write `dm/ios/Gen`, and one deletes the other's pictures.
 
