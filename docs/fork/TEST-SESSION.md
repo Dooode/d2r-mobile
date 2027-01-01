@@ -76,7 +76,7 @@ The combined build was tested there on 2026-12-31, without the owner; what is le
 4. `start aside`, `start pipeways`, as above.
 5. One line in `boot.log`: `NVN arena chunk cached=0 … flags=`. Without 0x8 in the flags, try `DM_GFX_READBACK_CACHED=1`.
 6. Play: no black boxes, a fight at Framerate Cap 40 or 30.
-7. **Done 2027-01-01:** the own driver is right, `Turnip-Duo-v5.1.zip` draws a tent in the camp black ([table](plans/drivers.md)). The Duo stays with its own driver. If another one is tried: `TurnipZ-0.5.0.zip` in its Download folder names the Adreno 722 too; look at the same tent first. Originally: first the device's own driver, then `Turnip-Duo-v5.1.zip` from its Download folder (made for this device). Look at the top of the camp for black boxes: our workaround for them only works with Qualcomm's driver. Not 26.0.0 R8, which doesn't know the Adreno 722, and not `Turnip-8Gen3-Peanuts-…-2648b2059f.zip` first: it is the same Mesa state as 27.0.0-R2, which shows wrong colours on the Thor.
+7. **Done 2027-01-01:** the own driver is right, `Turnip-Duo-v5.1.zip` draws a tent in the camp black ([table](plans/drivers.md)). `TurnipZ-0.5.0.zip` scrambles the whole screen. The Duo stays with its own driver. Originally: first the device's own driver, then `Turnip-Duo-v5.1.zip` from its Download folder (made for this device). Look at the top of the camp for black boxes: our workaround for them only works with Qualcomm's driver. Not 26.0.0 R8, which doesn't know the Adreno 722, and not `Turnip-8Gen3-Peanuts-…-2648b2059f.zip` first: it is the same Mesa state as 27.0.0-R2, which shows wrong colours on the Thor.
 
 ## AYN Odin 3 Max, about 45 minutes
 

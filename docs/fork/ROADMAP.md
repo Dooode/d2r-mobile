@@ -12,7 +12,7 @@ Written 2026-12-30. Update the state column in the same commit as the work.
 | 1 | [Orange trees](plans/orange-trees.md): fault or autumn? | Unknown until compared with a PC | no | needs a device |
 | 2 | [Second screen companion](plans/companion.md) | Yes. The map is the hard part | for icons and the switch | [draft](drafts/companion-v2.html) approved 2026-12-30, not started |
 | 3 | [Launch screens, folder, SD card, saves](plans/launch-screens.md) | Yes | no, but the game's art on them comes with one | [draft](drafts/launcher-v2.html) approved 2026-12-30. Started: safe save import is done on branch `android/launch-screens`, not on a device yet |
-| 4 | [Custom graphics drivers](plans/drivers.md) | Yes, most of it from Rakanishu. Turnip 26.0.0 R8 is right and faster on the Thor, Gen8 V41 is right on the Odin, Duo v5.1 draws black areas on the Duo | for the row in the Custom tab, which can wait | loader and menu are built, 2026-12-31, branch `android/driver-menu`. On the Thor since 2027-01-01, where the owner changes drivers with it, and on the Duo |
+| 4 | [Custom graphics drivers](plans/drivers.md) | Yes, most of it from Rakanishu. Turnip 26.0.0 R8 is right and faster on the Thor, Gen8 V41 is right on the Odin, both tried on the Duo are wrong there | for the row in the Custom tab, which can wait | loader and menu are built, 2026-12-31, branch `android/driver-menu`. On the Thor since 2027-01-01, where the owner changes drivers with it, and on the Duo |
 | 5 | [Cutscenes, then intro](plans/intro-and-cutscenes.md) | Yes, without the server check | for menu texts and the intro | built. Cutscenes play on the Thor. The intro is on branch `android/combined`, not on a device yet |
 | 6 | [Vibration strength](plans/vibration.md) | Yes, weaker than today | for the row | planned |
 | 7 | [Building game files on the device](plans/on-device-build.md) | Yes, ported from Rakanishu. Identical result unproven | no | screens approved 2026-12-30; phase 0 is meant for a session of its own, branch `android/on-device-build` |
@@ -25,7 +25,7 @@ Written 2026-12-30. Update the state column in the same commit as the work.
 | # | Device | Graphics chip, screens | State | Next |
 |---|---|---|---|---|
 | 1 | AYN Thor Max | Adreno 740, two | main test device. Has `android/driver-menu` with Turnip 26.0.0 R8 | a heavy fight, a real change of act |
-| 2 | Retroid Pocket Duo | Adreno 722, two | has `android/driver-menu` since 2027-01-01. Right with its own driver, black areas with Turnip Duo v5.1 | stays with its own driver; the rest of the [list](TEST-SESSION.md#retroid-pocket-duo-about-25-minutes) |
+| 2 | Retroid Pocket Duo | Adreno 722, two | has `android/driver-menu` since 2027-01-01. Right with its own driver, wrong with Turnip Duo v5.1 and TurnipZ 0.5.0 | stays with its own driver; the rest of the [list](TEST-SESSION.md#retroid-pocket-duo-about-25-minutes) |
 | 3 | AYN Odin 3 Max | Adreno 830, **one** | has `android/driver-menu` with Turnip Gen8 V41 since 2027-01-01: right, and 60 FPS in the owner's play ([figures](perf/2027-01-01-odin3.md)) | own driver and 120 FPS: starts by script get too hot, so the fast cores need a limit first ([list](TEST-SESSION.md#ayn-odin-3-max-about-45-minutes)) |
 
 ## One more pack, not four

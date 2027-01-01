@@ -85,6 +85,7 @@ adb shell "run-as com.xiaoboluo.d2r.dev cp /data/local/tmp/new.zip files/drivers
 | 27.0.0-R2 (StevenMXZ), Mesa 27.0.0-devel git-2648b2059f | AYN Thor, Adreno 740 | **wrong colours**: in the main menu the character's cap is covered with blue and green squares, the rest looks right. It passes the guard, and the log has no error. Seen by the owner on 2027-01-01. **It is this driver:** with 26.0.0 R8 in the same app the cap is right, by the owner's eye, and so it is in the emulator (llvmpipe, Mesa's software renderer) |
 | Gen8 V41, patched (StevenMXZ), Mesa 27.0.0-devel git-da3f9ea9b1 | AYN Odin 3 Max, Adreno 830 | right in menus, camp, moor and den, by the owner's eye on 2027-01-01, 60 FPS at the cap. Not compared with the own driver ([figures](../perf/2027-01-01-odin3.md)) |
 | Duo v5.1 (vauzi, sherft2607), Mesa 27.0.0-devel git-74920caaa0 | Retroid Pocket Duo, Adreno 722 | **wrong**: the cloth of a tent in the camp is pure black, and the owner saw more black areas outside, 2027-01-01. Ropes, posts and crates at the same place are lit as they should be, so it is one kind of surface, not the black tiles of upstream issue 320. The dispatch check doesn't help: it was on (`gfx-dispatch-guard` = 1) when the picture was taken. No error in the log, and it passes the guard. The device's own driver is right, by the owner's eye |
+| TurnipZ 0.5.0 (alexsanz0902), Mesa 27.0.0-devel git-052b2a04bc | Retroid Pocket Duo, Adreno 722 | **unusable**: the whole main screen is coloured stripes, nothing can be made out, 2027-01-01. It looks as if the picture is read in another memory layout than it was written in; not looked into. The second screen, which Android draws, is right. 60 FPS, no error in the log, and it passes the guard |
 
 **The menu, checked in the emulator on 2026-12-31:** choosing, adding and removing by touch, moving around by controller, one and two screens, English and Spanish; a ZIP without a driver is refused, a fifth driver too; an added driver reaches the original main menu and passes the guard; a crashing one leads to the message.
 
@@ -108,7 +109,7 @@ Not used from Rakanishu 1.1.0: `DriverLibrary.java`, `DriverStore.java` and `Dri
 
 ## Challenges
 
-- Turnip draws the places seen so far correctly on the 740 and the 830. On the 722 the one version tried, Duo v5.1, doesn't: the Duo stays with its own driver.
+- Turnip draws the places seen so far correctly on the 740 and the 830. On the 722 both versions tried are wrong, Duo v5.1 and TurnipZ 0.5.0: the Duo stays with its own driver.
 - Turnip 27.0.0-R3 is reported broken on Adreno 7xx. Add every version we try to the list above.
 - Finding the private linker function depends on Android's internals. A future Android can break it; then the system driver is used.
 - A driver runs with all of the app's rights. The checks look at its form only, so the screen says to use drivers from a source you trust.
