@@ -82,10 +82,13 @@ adb shell "run-as com.xiaoboluo.d2r.dev cp /data/local/tmp/new.zip files/drivers
 | Version | Device | Result |
 |---|---|---|
 | 26.0.0 R8 (K11MCH1), Mesa 26.0.0-devel git-5ac41be677 | AYN Thor, Adreno 740 | camp: same picture as the own driver, GPU 7% and main thread 16% less per frame. Fight and dungeon: right, by the owner's eye |
+| 27.0.0-R2 (StevenMXZ), Mesa 27.0.0-devel git-2648b2059f | AYN Thor, Adreno 740 | **wrong colours**: in the main menu the character's cap is covered with blue and green squares, the rest looks right. It passes the guard, and the log has no error. Seen by the owner on 2027-01-01. Probably the driver: the engine's code is the same as in the app that was right with 26.0.0 R8. Not proven yet, as the same menu has not been looked at with another driver in this app |
 
 **The menu, checked in the emulator on 2026-12-31:** choosing, adding and removing by touch, moving around by controller, one and two screens, English and Spanish; a ZIP without a driver is refused, a fifth driver too; an added driver reaches the original main menu and passes the guard; a crashing one leads to the message.
 
-**On the Thor, 2027-01-01:** the app with the menu is installed as D2R Dev. Turnip loads in it, through the logos, title and first-start pages up to the opening film. The game closed there, before the menu, gave "The added driver didn't work" on the lower screen, as described above. Open there: the driver page itself, and Android's file window by controller.
+**On the Thor, 2027-01-01:** the app with the menu is installed as D2R Dev. Turnip loads in it, through the logos, title and first-start pages up to the opening film. The game closed there, before the menu, gave "The added driver didn't work" on the lower screen, as described above. The owner then added 27.0.0-R2 on the driver page and removed 26.0.0 R8, and the game ran with it: the page works there. Open there: Android's file window by controller.
+
+**The guard can't see wrong colours.** It only notices a driver that stops the game. Before a driver is recommended, look at the main menu with a character, the camp, a fight and a dungeon. Others report a flickering second screen on the same device with 27.0.0-R3 (issue 13 of the StevenMXZ driver repository), so leave that one out.
 
 Not tried: other acts, long play with Turnip, Turnip on the Duo, anything on the Duo, a start that Android ended for memory (only the rule has a test), Android 14 and later.
 
