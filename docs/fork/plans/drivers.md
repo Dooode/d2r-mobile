@@ -23,7 +23,7 @@
 
 ## State
 
-Steps 1 to 3 were built on 2026-12-30 on branch `android/drivers`. Nothing changes for the device's own driver: same workarounds, same file names. **Step 3 costs nothing on the Thor** ([figures](../perf/2026-12-31-thor-driver-table.md)); the Duo is still to be measured. Step 4 was built on 2026-12-31 on branch `android/driver-loader`. **A Turnip driver draws the camp correctly on the Thor and needs less time than the Thor's own** ([figures](../perf/2026-12-31-thor-turnip.md)). The owner played with it on 2026-12-31, a fight and a dungeon included: "All looks right". **The menu of step 5 was built the same day** on branch `android/driver-menu`, which also holds the combined test app (`android/combined`, 68bf35de). **Next: the menu on the Thor, then the Duo.**
+Steps 1 to 3 were built on 2026-12-30 on branch `android/drivers`. Nothing changes for the device's own driver: same workarounds, same file names. **Step 3 costs nothing on the Thor** ([figures](../perf/2026-12-31-thor-driver-table.md)); the Duo is still to be measured. Step 4 was built on 2026-12-31 on branch `android/driver-loader`. **A Turnip driver draws the camp correctly on the Thor and needs less time than the Thor's own** ([figures](../perf/2026-12-31-thor-turnip.md)). The owner played with it on 2026-12-31, a fight and a dungeon included: "All looks right". **The menu of step 5 was built the same day** on branch `android/driver-menu`, which also holds the combined test app (`android/combined`, 68bf35de). **Next: the owner tries the driver page on the Thor (part 19 of the [test session](../TEST-SESSION.md)), then the Duo.**
 
 - The engine asks for the driver ID and writes it to the log: `NVN driver id=… name=… info=…`. With Turnip none of Qualcomm's workarounds is on by default; the marker files still work.
 - Turnip gets `vk-pipeline-cache-turnip.bin`, and crash lists named after its build, so an effect that crashes one version is tried again with the next. The warm-up list is shared.
@@ -85,7 +85,9 @@ adb shell "run-as com.xiaoboluo.d2r.dev cp /data/local/tmp/new.zip files/drivers
 
 **The menu, checked in the emulator on 2026-12-31:** choosing, adding and removing by touch, moving around by controller, one and two screens, English and Spanish; a ZIP without a driver is refused, a fifth driver too; an added driver reaches the original main menu and passes the guard; a crashing one leads to the message.
 
-Not tried: other acts, long play and heavy fights with Turnip, the menu on a device, two screens with a real driver, Turnip on the Duo, anything on the Duo, a start that Android ended for memory (only the rule has a test), Android 14 and later.
+**On the Thor, 2027-01-01:** the app with the menu is installed as D2R Dev. Turnip loads in it, through the logos, title and first-start pages up to the opening film. The game closed there, before the menu, gave "The added driver didn't work" on the lower screen, as described above. Open there: the driver page itself, and Android's file window by controller.
+
+Not tried: other acts, long play with Turnip, Turnip on the Duo, anything on the Duo, a start that Android ended for memory (only the rule has a test), Android 14 and later.
 
 ## Steps
 

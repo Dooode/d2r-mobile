@@ -17,6 +17,17 @@ At the cap this is no higher frame rate but spare time: for heavy fights, a high
 
 **Picture:** screenshots of the same spot match: grass, torches, embers, shadows, rain, the character and the bars. No black blocks, no white squares. None of the workarounds for Qualcomm's driver was on. No graphics errors in the log, no crash in four starts.
 
+**In real play**, from the log of the owner's session with Turnip, about 23 minutes of menus, camp, fights and a dungeon with the player's own settings. No comparison: there is no such session with the own driver.
+
+| One-second means | Median | Worst 5% | Worst |
+|---|---|---|---|
+| Frame rate | 60.0 | 59.8 | 46.7 |
+| GPU per frame | 12.4 ms | 14.5 ms | 20.4 ms |
+| Submit, CPU per frame | 6.3 ms | 7.9 ms | 9.2 ms |
+| Draws | 945 | 2527 | 3165 |
+
+In the 238 seconds with more than 1500 draws the median was 60.0 fps and 13.1 ms.
+
 **First start:** Turnip built 437 pipelines in 8.8 s. From the second on it takes 0.5 s, like the own driver.
 
 **How:** AYN Thor Max, game 1.0.35, commit cabb05b, camp at the place where the character appears, 1094 draws, 54 passes, 3D scale fixed at 0.75, cap 60, charging, fan on. Four recordings of 60 s with `scripts/bench.sh auto`, in the order Turnip, own, own, Turnip. The error comes from how far two runs with the same driver lie apart.

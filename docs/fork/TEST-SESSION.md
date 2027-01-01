@@ -46,7 +46,7 @@ Before: battery over 50%. Use D2R Dev. **Export the saves there first:** Customi
 
 | # | What | How | Time | Passes when |
 |---|---|---|---|---|
-| 19 | **The driver menu** ([plan](plans/drivers.md)) | Customize, Change: go back to the device's own, play a minute, choose Turnip again, play; add a Turnip ZIP from Download with the controller only; remove one | 5 min | each choice is used at the next start (`boot.log`, "NVN driver"), Android's file window can be used on this device, all of it is readable on the lower screen |
+| 19 | **The driver menu** ([plan](plans/drivers.md)). Installed on the Thor since 2027-01-01, with its game files | Customize, Change: go back to the device's own, play a minute, choose Turnip again, play; add a Turnip ZIP from Download with the controller only; remove one | 5 min | each choice is used at the next start (`boot.log`, "NVN driver"), Android's file window can be used on this device, all of it is readable on the lower screen |
 
 For the apps of parts 1 to 13, part 1 can be left out with a pack from the computer; its code has to begin with `e635d4bf`.
 
