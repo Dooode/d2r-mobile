@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include "../dm_input.h"
 
 uint32_t dm_cur_tick(void) { return 0; }
 int dm_loadscreen_down(void) { return 1; }   // 读取画面判定在 diag.c；触点单测当作已撤 | the loading screen check is in diag.c; the touch point unit test treats it as already down
@@ -15,6 +16,7 @@ void dm_actions_pump(void) {}
 uint64_t dm_swapskill_filter(uint64_t b) { return b; }   // 副手组技能（dm_actions.c）：不压键 | swap-set skill (dm_actions.c): does not suppress keys
 uint64_t dm_runeword_pad_filter(uint64_t b) { return b; }   // 手柄模式符文之语清单（dm_runeword.c）：不吃键 | Runeword list in controller mode (dm_runeword.c): swallow no buttons
 uint64_t dm_padmode_page_filter(uint64_t b) { return b; }   // 手柄模式我们自己的页（dm_padmode.c）：不吃键 | Our own pages in controller mode (dm_padmode.c): swallow no buttons
+int t_page_stick; uint64_t dm_padmode_page_stick(uint64_t b, int32_t *x, int32_t *y) { if (!t_page_stick || !(*x || *y)) return b; b |= *y > 0 ? DM_BTN_UP : *y < 0 ? DM_BTN_DOWN : *x < 0 ? DM_BTN_LEFT : DM_BTN_RIGHT; *x = *y = 0; return b; }   // a test sets t_page_stick for a page that takes the stick
 int dm_padmode_input_gate(uint64_t *b) { (void)b; return 0; }   // 手柄 / 触屏切换事务的输入闸（dm_padmode.c）：没在切 | Input gate of the controller / touch switch transaction (dm_padmode.c): not switching
 void dm_cam_remap_stick(int32_t *lx, int32_t *ly, int32_t *rx, int32_t *ry) { (void)lx; (void)ly; (void)rx; (void)ry; }   // 镜头实验的摇杆换算（dm_cam.c）：镜头关着，原样不动 | stick conversion of the camera experiment (dm_cam.c): camera off, unchanged
 int dm_padmode_current(void) { return 0; }   // 手柄 / 触屏模式（dm_padmode.c）：触屏 | Controller / touch mode (dm_padmode.c): touch
@@ -54,6 +56,7 @@ void dm_inv_sort_grid(uint32_t owner, uint32_t type, int page) { (void)owner; (v
 // 自定义页开关（dm_custom.c）：测试里一律按缺省开（顶部血条百分比 boss_pct，dm_cursor.c ui_boss_pct_pump）
 // Custom page switches (dm_custom.c): always on, the default, in tests (the top health bar percentage boss_pct, dm_cursor.c ui_boss_pct_pump)
 int dm_custom_get(const char *key) { (void)key; return 1; }
+int dm_bag_scroll_use(uint8_t *b, uint64_t pl, uint32_t tome, uint32_t scroll, const char *none) { (void)b; (void)pl; (void)tome; (void)scroll; (void)none; return 0; }   // using an identify scroll (dm_actions.c): free identify is on in tests, never called
 int dm_diag_difficulty(void) { return -1; }
 uint64_t dm_fs_commit_count(void) { return 0; }
 void dm_held_equip(int bodyloc) { (void)bodyloc; }

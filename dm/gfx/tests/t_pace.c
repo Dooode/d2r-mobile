@@ -38,6 +38,10 @@ int main(void) {
         double got = nvn_pace_hz(h[i].scr, h[i].floor); int ok = got > h[i].want - 1e-9 && got < h[i].want + 1e-9;
         printf("%-52s 期望 %7.3f Hz → 真结果 %7.3f Hz %s\n", h[i].why, h[i].want, got, ok ? "✓" : "✗"); fail += !ok; n++;
     }
+    // Android's framerate cap: the chosen rate on any screen, and exactly the screen's fraction where the two (nearly) divide
+    static const struct { double scr, cap, want; } cap[] = { {60, 30, 30}, {60, 40, 40}, {60, 60, 60}, {120, 30, 30}, {120, 40, 40}, {120, 60, 60}, {120, 120, 120}, {119.88, 120, 119.88}, {119.88, 40, 39.96}, {59.94, 60, 59.94},
+        {90, 60, 60}, {90, 40, 40}, {144, 60, 60}, {60, 120, 120}, {0, 60, 60} };
+    for (int i = 0; i < (int)(sizeof cap / sizeof *cap); i++) { double got = nvn_cap_hz(cap[i].scr, cap[i].cap); int ok = got > cap[i].want - 1e-6 && got < cap[i].want + 1e-6; if (!ok) printf("cap %g on %g Hz: %g, want %g ✗\n", cap[i].cap, cap[i].scr, got, cap[i].want); fail += !ok; n++; }
     printf("== %d 项，失败 %d ==\n", n, fail);
     return fail != 0;
 }

@@ -8,7 +8,7 @@ On an Apple silicon Mac this project can be built into a native macOS App, `D2R 
 
 ## Requirements
 
-Apple silicon (Intel Macs are not supported; see "[Which devices are supported](../README.md#which-devices-are-supported)" in the README for every device). Two tiers by system:
+Apple silicon (Intel Macs are not supported; see "[Which devices are supported](UPSTREAM.md#which-devices-are-supported)" in the README for every device). Two tiers by system:
 
 | Your system | How to build | Output |
 |---|---|---|
@@ -41,7 +41,7 @@ Double-click the App. The first launch asks you to choose the **game resource fo
 
 A key reference is then shown once; afterwards it is under Help in the menu bar.
 
-Language: the first launch follows the system language (Chinese systems start in Chinese, Spanish in Spanish, Russian in Russian, Korean in Korean, Portuguese in Portuguese, everything else in English). To change it: Options → Custom, the language switch in the first row → Accept All → close and reopen the App. The language row has six options in two rows of three (the Portuguese option is last).
+Language: the first launch follows the system language (Chinese systems start in Chinese, Spanish in Spanish, Korean in Korean, Portuguese in Portuguese, everything else in English). To change it: Options → Custom, Text Language in the last section → Accept All → close and reopen the App.
 
 ## Keyboard ↔ gamepad
 

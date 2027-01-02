@@ -8,7 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.view.View;
 import android.widget.RemoteViews;
-import com.xiaoboluo.d2r.DmActivity;
+import com.xiaoboluo.d2r.LaunchActivity;
 import com.xiaoboluo.d2r.R;
 import java.text.NumberFormat;
 import java.util.concurrent.ExecutorService;
@@ -54,8 +54,8 @@ public abstract class HeroWidgetProvider extends AppWidgetProvider {
     private RemoteViews render(Context context,int id,SaveSummaryReader.Result summary) {
         /* 每次更新新建RemoteViews，不累积跨进程操作表。 | Recreate RemoteViews for each update instead of accumulating cross-process operations. */
         RemoteViews views=new RemoteViews(context.getPackageName(),layoutResource());
-        Intent open=new Intent(context,DmActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        Intent open=new Intent(context,LaunchActivity.class).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);   // as the home screen icon: returns to a running game instead of closing it
         views.setOnClickPendingIntent(R.id.widget_card,PendingIntent.getActivity(context,0,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
         Intent refresh=new Intent(context,getClass()).setAction(ACTION_REFRESH).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id);
         views.setOnClickPendingIntent(R.id.widget_refresh,PendingIntent.getBroadcast(context,id,refresh,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));

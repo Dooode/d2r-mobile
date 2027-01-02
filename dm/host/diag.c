@@ -9,6 +9,7 @@
 #include "dm_hud_exp.h"
 #include "dm_elysium.h"
 #include "dm_bossrush.h"
+#include "dm_film_save.h"
 #include <TargetConditionals.h>
 #include <fcntl.h>
 #include <dirent.h>
@@ -1715,8 +1716,10 @@ static uint32_t frz_snapshot(uint64_t G, int *nmon, int *php) {   // 冻没冻�
 static void freeze_world_obs(const uint64_t *rc) { uint64_t *r = (uint64_t *)rc; static uint64_t fq[0x1500 / 8], fg[0x200 / 8]; if (atomic_load(&g_dm_frozen)) { fg[0x170 / 8] = 0; fg[0x188 / 8] = (uint64_t)(uintptr_t)fq; r[0] = (uint64_t)(uintptr_t)fg; } }
 static void freeze_client_obs(const uint64_t *rc) { uint64_t *r = (uint64_t *)rc; static uint32_t fu[0x200 / 4]; if (atomic_load(&g_dm_frozen) && r[0]) { fu[0x124 / 4] = 1u << 23; r[0] = (uint64_t)(uintptr_t)fu; } }
 static void freeze_anim_obs(const uint64_t *rc) { uint64_t *r = (uint64_t *)rc; static uint32_t fu[0x200 / 4]; if (atomic_load(&g_dm_frozen) && r[0]) { fu[0] = 9; r[0] = (uint64_t)(uintptr_t)fu; } }
+static void film_tick(void);
 static void freeze_render_obs(const uint64_t *rc) { (void)rc; static uint64_t t0; static int was; module_t *m = main_mod(); if (!m) return; uint32_t *dt = (uint32_t *)((uintptr_t)m->base + DA(0x20cebb8)); uint64_t *wt = (uint64_t *)((uintptr_t)m->base + DA(0x3114208));
-    if (atomic_load(&g_dm_frozen)) { if (!was) { was = 1; t0 = *wt; } *dt = 0; *wt = t0; } else was = 0; }
+    if (atomic_load(&g_dm_frozen)) { if (!was) { was = 1; t0 = *wt; } *dt = 0; *wt = t0; } else was = 0;
+    film_tick(); }
 static _Atomic int g_frz_by_panel;   // 当前这次冻结是面板引起的（不是测试时间窗） | The current freeze was caused by a panel (not a test time window)
 // 每个出图帧调（dm_cursor.c 面板状态泵）：解冻本来在拍入口做，但拍入口不走的时候轮不到——面板冻着时切到暂停菜单（原版暂停，拍停）、点「保存并退出」、换角色，
 // 冻结状态会一直挂到下一个角色进局第 0 拍。所以算冻结的面板已不在屏上、而拍入口连着 10 帧没来解冻，就在这里解。
@@ -1726,6 +1729,18 @@ void dm_freeze_frame(int want) { static int idle;
     if (!atomic_load(&g_dm_frozen) || !atomic_load(&g_frz_by_panel) || want) { idle = 0; return; }
     if (++idle < 10) return; idle = 0; atomic_store(&g_dm_frozen, 0); atomic_store(&g_frz_by_panel, 0); if (mtl_world_frozen) mtl_world_frozen(0);
     LOG("面板冻结：解冻（面板已不在屏上而拍入口没在走：原版暂停 / 退出 / 换角色）"); }
+// A film inside a game stops the ticks like the pause menu does, but with a byte of its own (the main loop reads it at main+0x2c150c). That byte can't be released for
+// a save: the film's window reads it too (main+0xbbfe34) and would end the film. So the game's thread runs the server's steps itself (dm_film_save.h), out of gate 13,
+// which the main loop passes once per frame, stopped or not. Only with the world frozen.
+static _Atomic int g_film_tick;   // 0 off, 1 one step per frame, 2 a step is running
+static int film_holds(void) { module_t *m = main_mod(); return m && *(volatile uint8_t *)(m->base + DA(0x2e29be0)) == 1; }
+static void film_tick(void) {
+    module_t *m = main_mod(); int on = 1;
+    if (!m || !hold_dl() || !film_holds() || !atomic_compare_exchange_strong(&g_film_tick, &on, 2)) return;
+    uint8_t *b = m->base; dm_film_step_t s = { hold_dl(), b + DA(0x2d64fe0), (int (*)(uint32_t))(b + DA(0x5d5120)), (void (*)(uint32_t))(b + DA(0x5d5310)),
+                                               (void **)(b + DA(0x2d9f438)), (void (*)(dm_sysmsg_t *))(b + DA(0x2e3820)) };
+    dm_film_step(&s); on = 2; atomic_compare_exchange_strong(&g_film_tick, &on, 1);
+}
 static int g_frz_on;   // 四个冻结入口门已挂上（freeze_attach） | The four freeze entry gates are attached (freeze_attach)
 static int freeze_attach(void) {   // 挂冻结用的四个入口门（产物里有门 10–13 才行），挂过就不再挂。返回 1 = 能冻 | Attach the four entry gates used for freezing (needs gates 10–13 in the product); attached only once. Returns 1 = can freeze
     static int tried; if (tried) return g_frz_on; tried = 1;
@@ -1742,16 +1757,24 @@ static int freeze_attach(void) {   // 挂冻结用的四个入口门（产物里
 static _Atomic int g_bgsave; static uint8_t g_bg_pause[2];
 static int save_unpause_begin(void) {   // 1 = 冻住世界并放开了暂停；0 = 游戏没停着（不用做）；-1 = 产物没有冻结门，做不了 | 1 = froze the world and released the pause; 0 = the game is not stopped (nothing to do); -1 = the product has no freeze gates, cannot do it
     uint8_t *b = NULL; for (int i = 0; i < g_nmod; i++) if (!strcmp(g_mod[i].name, "main")) b = (uint8_t *)g_mod[i].base;
-    if (!b || !in_game()) return 0; volatile uint8_t *f = b + DA(0x2d5ff51), *g = b + DA(0x2d5ff67); if (!*f && !*g) return 0;
+    if (!b || !in_game()) return 0; volatile uint8_t *f = b + DA(0x2d5ff51), *g = b + DA(0x2d5ff67); int film = film_holds(); if (!*f && !*g && !film) return 0;
     if (!freeze_attach()) { LOG("【红】停着存盘：游戏停着，但产物里没有冻结门 10–13，不放开暂停（这次存不了）"); return -1; }
     atomic_store(&g_frz_by_panel, 0); atomic_store(&g_bgsave, 1); atomic_store(&g_dm_frozen, 1);   // 先冻、后放开：放开后的第一拍世界就已经是空跑 | Freeze first, then release: the world is already idle on the first tick after release
     int nm = 0, hp = 0; uint32_t h = g_lastG ? frz_snapshot(g_lastG, &nm, &hp) : 0;
+    if (film) { atomic_store(&g_film_tick, 1); LOG("save during a film: world frozen, ticks run beside the film (%d monsters / mercenaries, snapshot %08x, player life %d)", nm, h, hp); return 1; }
     g_bg_pause[0] = *f; g_bg_pause[1] = *g; *f = 0; *g = 0;
     LOG("停着存盘：游戏停着 → 冻住世界、临时放开原版暂停（怪 / 佣兵 %d 个，快照 %08x，玩家生命 %d）", nm, h, hp);
     return 1;
 }
 static void save_unpause_end(void) {
     if (!atomic_load(&g_bgsave)) return;
+    if (atomic_load(&g_film_tick)) {   // stop first and let a running tick finish, then unfreeze
+        int on = 1; for (int i = 0; i < 2000 && !atomic_compare_exchange_strong(&g_film_tick, &on, 0); i++) { on = 1; usleep(1000); }
+        if (atomic_exchange(&g_film_tick, 0)) LOG("【红】save during a film: a tick still runs after 2 s");
+        int nm = 0, hp = 0; uint32_t h = g_lastG ? frz_snapshot(g_lastG, &nm, &hp) : 0;
+        atomic_store(&g_bgsave, 0); atomic_store(&g_dm_frozen, 0);
+        LOG("save during a film: unfrozen (%d monsters / mercenaries, snapshot %08x, player life %d)", nm, h, hp); return;
+    }
     uint8_t *b = NULL; for (int i = 0; i < g_nmod; i++) if (!strcmp(g_mod[i].name, "main")) b = (uint8_t *)g_mod[i].base;
     if (b) { *(volatile uint8_t *)(b + DA(0x2d5ff51)) = g_bg_pause[0]; *(volatile uint8_t *)(b + DA(0x2d5ff67)) = g_bg_pause[1]; }   // 先恢复暂停、后解冻：解冻后的拍不再走 | Restore the pause first, then unfreeze: ticks after unfreezing no longer advance
     int nm = 0, hp = 0; uint32_t h = g_lastG ? frz_snapshot(g_lastG, &nm, &hp) : 0;
@@ -1896,7 +1919,16 @@ static void *loadscreen_delayed_close(void *arg) {
 }
 static void (*g_sharelog_cb)(void);   // 外壳登记的「分享诊断日志」回调（iOS：dm/ios/Sources/dm_sharelog.m 打包日志、弹系统分享面板）；游戏主线程调 | The 「分享诊断日志」(Share Diagnostics) callback registered by the shell (iOS: dm/ios/Sources/dm_sharelog.m packs the logs and presents the system share sheet); called on the game main thread
 void dm_sharelog_init(void (*cb)(void)) { g_sharelog_cb = cb; }
+// The first real picture of the game (dm_front.h): some frames after the message, because the menu's character comes a little later than its background
+#include "dm_front.h"
+uint64_t dm_guest_frame(void);
+static _Atomic uint64_t g_front_at;
+int dm_front(void) {
+    int dm_movie_on(void); uint64_t now = dm_guest_frame(), at = atomic_load(&g_front_at);
+    return !now ? DM_FRONT_NOTHING : dm_movie_on() || (at && now >= at + 5) ? DM_FRONT_SHOWN : DM_FRONT_BLACK;
+}
 static void loadscreen_on_uimsg(const char *cat, const char *act, const char *arg) {
+    if (!atomic_load(&g_front_at) && dm_front_message(cat, act, arg)) atomic_store(&g_front_at, dm_guest_frame() + 1);
     // 建角起名面板开着没有（hle_swkbd.c / 前端输入框据此按游戏的角色名规则拦字符：游戏自己只收 2–15 个英文字母，见 hle_swkbd.c 头注）
     // 我们的底栏直接开任务面板、不经原版的任务提示按钮，提示字节没人清：任务面板一打开就清（= 已读）。本回调在客户端主线程，与游戏自己读写这个字节同线程
     // Whether the character creation naming panel is open (hle_swkbd.c / the front-end input box use it to block characters according to the game's character name rules: the game itself accepts only 2–15 English letters, see the header comment of hle_swkbd.c)

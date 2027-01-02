@@ -11,6 +11,7 @@ int dm_uiscreen_ingame(void) { return ingame; }
 void dm_ui_rect(int *x,int *y,int *w,int *h) { *x=0; *y=uy; *w=2360; *h=1326; }
 void dm_uiscreen_set_ingame(int on) { ingame=on; }
 void dm_custom_on_uimsg(const char *cat,const char *act,const char *arg) { (void)cat; (void)act; (void)arg; }
+int dm_custom_get(const char *key) { (void)key; return 1; }
 void dm_elysium_arm(int on) { (void)on; }
 static int checks,fails;
 #define CHECK(c) do { checks++; if(!(c)) { fails++; printf("FAIL line %d: %s\n",__LINE__,#c); } } while(0)

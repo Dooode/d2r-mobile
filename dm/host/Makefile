@@ -43,6 +43,7 @@ SRC=\
 	dm_bright.c \
 	dm_cam.c \
 	dm_cloudsync.c \
+	dm_companion.c \
 	dm_cursor.c \
 	dm_cursor_item.c \
 	dm_custom.c \
@@ -52,6 +53,7 @@ SRC=\
 	dm_freetp.c \
 	dm_hud.c \
 	dm_i18n.c \
+	dm_idle.c \
 	dm_kills.c \
 	dm_lootfilter.c \
 	dm_movie_decode.c \
@@ -65,6 +67,7 @@ SRC=\
 	dm_respec.c \
 	dm_rift.c \
 	dm_rift_ui.c \
+	dm_rumble.c \
 	dm_runeword.c \
 	dm_rwlv_core.c \
 	dm_shoprefresh.c \

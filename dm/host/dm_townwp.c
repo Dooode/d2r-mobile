@@ -22,6 +22,7 @@
 // Town level ids and waypoint object class ids (objects.txt row numbers) for the five acts: 1 / 119, 40 / 156, 75 / 237, 103 / 398, 109 / 429.
 #include "hle.h"
 #include "dm_port.h"
+#include "dm_custom.h"
 #include "dm_unit.h"
 #include <math.h>
 #include <stdint.h>
@@ -56,9 +57,9 @@ void svc_join_spawn(uint64_t *regs, int corpse) {
     uint8_t *B = main_base(); typedef uint64_t (*spot_fn)(int, uint64_t, int, int, int32_t *, int32_t *, int);
     spot_fn orig = (spot_fn)(B + DA(0x5596c0)); int ver = (int)(uint32_t)regs[0], lv = (int)(uint32_t)regs[2], type = (int)(uint32_t)regs[3], size = (int)(uint32_t)regs[6]; uint64_t act = regs[1];
     int32_t *px = (int32_t *)(uintptr_t)regs[4], *py = (int32_t *)(uintptr_t)regs[5]; int cls = town_cls(lv);
-    const char *off = getenv("DM_TOWNWP_OFF"); int no = off && *off && strcmp(off, "0");   // 测试开关 DM_TOWNWP_OFF=1 不改（uireg 公共环境带 =1，wp 局再写 =0） | Test switch DM_TOWNWP_OFF=1 leaves it unchanged (the uireg common environment carries =1, and the wp run then sets =0)
+    const char *off = getenv("DM_TOWNWP_OFF"); int no = (off && *off && strcmp(off, "0")) || !dm_custom_get("town_wp");   // 测试开关 DM_TOWNWP_OFF=1 不改（uireg 公共环境带 =1，wp 局再写 =0） | Test switch DM_TOWNWP_OFF=1 leaves it unchanged (the uireg common environment carries =1, and the wp run then sets =0)
     if (type != 0 || !cls || no || getenv("DM_C2S_REPLAY")) { regs[0] = orig(ver, act, lv, type, px, py, size);
-        if (!corpse && !g_sp.calls++) LOG("城镇小站落点：%s，原版出生点 %d,%d（关卡 %d）", !cls ? "进局不在城镇" : no ? "DM_TOWNWP_OFF" : "回放原版录制", *px, *py, lv);
+        if (!corpse && !g_sp.calls++) LOG("城镇小站落点：%s，原版出生点 %d,%d（关卡 %d）", !cls ? "进局不在城镇" : no ? "开关关着（自定义页 town_wp / DM_TOWNWP_OFF）" : "回放原版录制", *px, *py, lv);
         return; }
     if (corpse && g_sp.on && g_sp.lv == lv && g_sp.room) {   // 尸体：就用玩家那次定下的点，在它 3 格内找能站的空格——两次各自挑方向会落到不同的两处（Mac 实测第二、四幕尸体离人 9–11 格） | Corpse: just use the point settled in the player's call and find a free standable cell within 3 cells of it - picking directions separately in the two calls would land in two different places (measured on Mac: in acts 2 and 4 the corpse was 9–11 cells from the player)
         int32_t pos[2] = { g_sp.sx, g_sp.sy }; uint64_t r2 = ((uint64_t (*)(uint64_t, int32_t *, uint64_t, int, int, int, int, int, int))(B + DA(0x4d2c60)))(g_sp.room, pos, 0, size, 0x1c09, 0x1c09, 0, 3, 1);

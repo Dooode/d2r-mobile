@@ -1,5 +1,7 @@
 # Contributing
 
+> **In this fork:** run `scripts/check.sh` instead of the tables below, and write new comments and docs in English only. The rules on game content and the string table still apply. The text below is upstream's.
+
 中文: [CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md)
 
 This page covers three things: what you must be able to run before changing anything, the three rules of this repository, and what to attach when reporting a problem. How the parts work is not repeated here; see [dm/README.md](dm/README.md) and [dm/verify/README.md](dm/verify/README.md).

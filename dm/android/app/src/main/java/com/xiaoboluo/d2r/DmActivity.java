@@ -14,6 +14,7 @@ import android.os.Environment;
 import android.provider.Settings;
 import android.system.ErrnoException;
 import android.system.Os;
+import android.text.format.Formatter;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.SpanWatcher;
@@ -23,13 +24,14 @@ import android.text.TextWatcher;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.inputmethod.BaseInputConnection;
+import android.view.inputmethod.InputMethodSubtype;
+import android.view.inputmethod.InputMethodManager;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
-import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -40,7 +42,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.ref.WeakReference;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -52,6 +53,7 @@ import java.util.Locale;
 import java.util.Set;
 
 public class DmActivity extends Activity implements SurfaceHolder.Callback, DisplayManager.DisplayListener {
+    static native void nativeDriver(String dir, String library, String hooks, String notes, String failed);
     static native int nativeStart(String filesDir, String extDir, String romfsSrc, String lang);
     static native void nativeSurface(Object surface, int w, int h);
     static native void nativeRefresh(float hz);
@@ -81,23 +83,33 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     static native void nativePad(long buttons, int lx, int ly, int rx, int ry);
     static native void nativePadMode(int pad);
     static native void nativePadGlyph(int glyph);
+    static native int nativeFront();   // how far the game's start is, see LoadingScreen.Game
 
     private static WeakReference<DmActivity> current = new WeakReference<>(null);
     private static volatile int bootFailure;
+    private static final int ENDED = -8;   // not a failure: "Exit Diablo II" in the game's main menu (jni_android.c dm_game_ended)
     private AlertDialog inputDialog;
 
     private SurfaceView view;
-    private FrameLayout gameFrame;
+    private FrameLayout root, gameFrame;
+    private LoadingScreen loading;   // over the game until its menu is there, and when something went wrong
     private TouchOverlay touchOverlay;
     private boolean started;
     private boolean importing, savesTransferred;
+    private boolean failed;      // an error page is shown, the game can't start any more in this process
+    private GameFolder folder;   // where the game files are
+    private final Runnable retry = this::startHost;
     private boolean libraryLoaded;
-    private boolean resumed;
+    private static boolean driverSettled;
+    private boolean resumed, drawn;   // drawn: the gate is on the screen. Loading the library keeps the main thread busy, so it comes after that
     private boolean sharingLog;
     private DisplayManager displays;
     private CamSensor camSensor;
     private CamButtons camButtons;
     private CamThreats camThreats;
+    private CompanionPresentation companion;   // the second screen
+    private static volatile boolean secondScreen;   // "Second Screen" in the Custom tab. The engine tells it once it has read the settings
+    private boolean visible;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -117,7 +129,11 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
         view.getHolder().addCallback(this);
         gameFrame = new FrameLayout(this);
         gameFrame.addView(view, new FrameLayout.LayoutParams(-1, -1));
-        setContentView(gameFrame);
+        root = new FrameLayout(this); root.addView(gameFrame, new FrameLayout.LayoutParams(-1, -1)); cover();
+        root.getViewTreeObserver().registerFrameCommitCallback(() -> root.post(this::drawn)); root.postDelayed(this::drawn, 1500);   // the second one in case Android never tells
+        setContentView(root);
+        // Android 16 no longer sends the back gesture as a key
+        if (android.os.Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::leave);
         immersive();
     }
 
@@ -136,12 +152,12 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     // events do not go to PadInput: it calls native methods, which throw UnsatisfiedLinkError while the library is not loaded and kill the app
     // (#178: connecting a controller after installing a new version, before the import, crashed it). The system handles them as on any other screen
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
-        if (libraryLoaded && PadInput.onKey(e)) return true;
+        if (loading != null && loading.key(e) || libraryLoaded && PadInput.onKey(e)) return true;
         return super.dispatchKeyEvent(e);
     }
 
     @Override public boolean onGenericMotionEvent(MotionEvent e) {
-        if (libraryLoaded && PadInput.onMotion(e)) return true;
+        if (loading != null && loading.motion(e) || libraryLoaded && PadInput.onMotion(e)) return true;
         return super.onGenericMotionEvent(e);
     }
 
@@ -183,11 +199,8 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     // Resources are read where the player put them (default Download/S2X/D2R Mobile/data), which needs "all files access"; without it, guide the player to the system settings page and start after returning
     private boolean ensureFileAccess() {
         if (Environment.isExternalStorageManager()) return true;
-        TextView t = new TextView(this);
-        t.setText(R.string.dmAndroidPermission);
-        t.setTextSize(20); t.setPadding(64, 64, 64, 64);
-        t.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()))));
-        setContentView(t);
+        cover(); loading.error(getString(R.string.dmLaunchAllowTitle), getString(R.string.dmLaunchAllowText), new String[] { getString(R.string.dmLaunchContinue), getString(R.string.dmLaunchHome) },
+            () -> startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName()))), this::finish);
         return false;
     }
 
@@ -207,50 +220,37 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     // Older import packs lack it and still import; when a new import pack lacks it, the old copy is removed
     private static final String[] OPTIONAL_ITEMS = {"overlay_variants"};
 
-    private static String readText(File f) {
-        try { return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8); } catch (IOException e) { return null; }
-    }
-
-    private static String packProduct(String info) {
-        if (info != null) for (String line : info.split("\n")) if (line.startsWith("PRODUCT=")) return line.substring(8).trim();
-        return null;
-    }
-
     // true = 可以接着启动；false = 正在导入或已显示错误
     // true = startup can continue; false = importing, or an error is shown
-    private boolean ensureImported(File source) {
+    private boolean ensureImported(GameFolder folder) {
         if (importing) return false;
-        File runtime = new File(getFilesDir(), "dm");
-        String want = readText(new File(source, "pack_info.txt")), have = readText(new File(runtime, "pack_info.txt"));
-        if (want != null && !want.equals(have)) {
-            String product = packProduct(want);
-            if (!BuildConfig.DM_PRODUCT.equals(product)) { showStartError(getString(R.string.dmAndroidImportVersion, product)); return false; }
-            importing = true;
-            TextView t = new TextView(this);
-            t.setTextSize(20); t.setPadding(64, 64, 64, 64); t.setText(getString(R.string.dmAndroidImporting, 0));
-            setContentView(t);
-            new Thread(() -> {
-                String error = null;
-                try { importPack(source, runtime, percent -> runOnUiThread(() -> t.setText(getString(R.string.dmAndroidImporting, percent)))); }
-                catch (IOException e) { error = e.getMessage() == null ? e.toString() : e.getMessage(); }
-                String failure = error;
-                runOnUiThread(() -> {
-                    importing = false;
-                    if (failure != null) showStartError(getString(R.string.dmAndroidImportFailed, failure));
-                    else startHost();
-                });
-            }, "dm-import").start();
-            return false;
-        }
+        GameFolder.Pack have = Storages.imported(this), use = GameFolder.use(folder, have, Storages.WANTED), any = folder != null && folder.pack != null ? folder.pack : have;
         // 已导入的是给别的版本做的（App 升级了、导入包没重做）：同样要重做导入包。开发时直接推进来的没有 pack_info.txt，不核
         // The imported pack was made for another version (the app was updated, the pack was not remade): it has to be remade too.
         // Files pushed directly during development have no pack_info.txt and are not checked
-        String product = packProduct(have);
-        if (have != null && !BuildConfig.DM_PRODUCT.equals(product)) { showStartError(getString(R.string.dmAndroidImportVersion, product)); return false; }
-        return true;
+        if (use == null && any != null) { showStartError(any.missing != null ? getString(R.string.dmAndroidImportFailed, "missing " + any.missing) : BuildConfig.DM_PRODUCT.equals(any.product) ? getString(R.string.dmAndroidInvalidOverlay) : getString(R.string.dmAndroidImportVersion, any.product)); return false; }
+        if (use == null || use == have) return true;
+        File source = use.dir, runtime = new File(getFilesDir(), "dm");
+        importing = true;
+        cover(); loading.copy(); LoadingScreen page = loading;
+        new Thread(() -> {
+            String error = null, head = getString(R.string.dmLoadStopped);
+            try { importPack(source, runtime, page::copied); }
+            catch (NoSpace e) { head = getString(R.string.dmLoadSpace); error = getString(R.string.dmLoadSpaceText, Formatter.formatShortFileSize(this, e.needs), Formatter.formatShortFileSize(this, e.free)); }
+            catch (IOException e) { error = getString(R.string.dmAndroidImportFailed, e.getMessage() == null ? e.toString() : e.getMessage()); }
+            String failure = error, title = head;
+            runOnUiThread(() -> {
+                importing = false; if (isDestroyed()) return;
+                if (failure != null) showStartError(title, failure);
+                else startHost();
+            });
+        }, "dm-import").start();
+        return false;
     }
 
-    private interface Progress { void percent(int p); }
+    private interface Progress { void copied(long done, long total); }
+    private static final class NoSpace extends IOException { final long needs, free; NoSpace(long needs, long free) { super("no space"); this.needs = needs; this.free = free; } }
+    private static final long SPARE = 64L << 20;   // left free beside the copy, for saves and logs
 
     private static void importPack(File source, File runtime, Progress progress) throws IOException {
         for (String item : IMPORT_ITEMS) if (!new File(source, item).exists()) throw new IOException("missing " + item);
@@ -259,14 +259,15 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
         File part = new File(runtime, "import.part");
         deleteTree(part);
         long sum = 0;
-        for (String item : items) sum += treeSize(new File(source, item));
-        final long total = sum;
-        long[] done = {0}; int[] shown = {-1};
+        long work = 0; for (String item : items) { File f = new File(source, item); sum += treeSize(f, 0); work += treeSize(f, EACH); }
+        final long total = sum, all = work;
+        // Before the first byte: the old copy stays until the new one is complete, so all of it has to fit in beside
+        if (!runtime.isDirectory() && !runtime.mkdirs()) throw new IOException("mkdir " + runtime.getName());
+        long free = runtime.getUsableSpace(); if (free < total + SPARE) throw new NoSpace(total + SPARE, free);
+        long[] done = {0};
         byte[] buffer = new byte[1 << 20];
         for (String item : items) copyTree(new File(source, item), new File(part, item), buffer, bytes -> {
-            done[0] += bytes;
-            int p = (int) (done[0] * 100 / Math.max(1, total));
-            if (p != shown[0]) { shown[0] = p; progress.percent(p); }
+            done[0] += bytes; progress.copied(done[0], all);
         });
         for (String item : items) {
             File from = new File(part, item), to = new File(runtime, item);
@@ -279,10 +280,11 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
 
     private interface Copied { void bytes(long n); }
 
-    private static long treeSize(File f) {
-        if (!f.isDirectory()) return f.length();
+    private static final long EACH = 512 << 10;   // a file costs as much time as this many bytes more: a pack has about 7,000, most of them small
+    private static long treeSize(File f, long each) {
+        if (!f.isDirectory()) return f.length() + each;
         long n = 0; File[] list = f.listFiles();
-        if (list != null) for (File c : list) n += treeSize(c);
+        if (list != null) for (File c : list) n += treeSize(c, each);
         return n;
     }
 
@@ -299,6 +301,7 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
         try (InputStream in = new FileInputStream(from); OutputStream out = new FileOutputStream(to)) {
             for (int n; (n = in.read(buffer)) > 0; ) { out.write(buffer, 0, n); copied.bytes(n); }
         }
+        copied.bytes(EACH);
     }
 
     private static void deleteTree(File f) throws IOException {
@@ -313,7 +316,7 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     private void transferSaves(File game) {
         String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date());
         for (SaveTransfer.Result r : SaveTransfer.run(game, new File(getFilesDir(), "save"), stamp)) {
-            String where = r.path == null ? null : "Download/S2X/D2R Mobile/" + r.path;
+            String where = r.path == null ? null : Storages.shortPath(this, new File(game, r.path));
             String text = switch (r.kind) {
                 case SaveTransfer.EXPORTED -> getString(R.string.dmAndroidSaveExported, where);
                 case SaveTransfer.EXPORT_EMPTY -> getString(R.string.dmAndroidSaveExportEmpty);
@@ -330,13 +333,42 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
         }
     }
 
+    // Which graphics driver this start uses (Drivers). Once in each process: the note that this process writes must not be taken for the last one's
+    private void settleDriver() {
+        if (driverSettled) return;
+        driverSettled = true;
+        Drivers drivers = Storages.drivers(this);
+        try {
+            // Debug builds, for tests over adb: a ZIP put here with run-as is added and chosen. Removing "chosen" goes back to the device's own
+            File zip = new File(drivers.dir, "new.zip");
+            if (BuildConfig.DEBUG && zip.isFile()) {
+                try { drivers.choose(drivers.add(zip, Os.sysconf(android.system.OsConstants._SC_PAGESIZE))); }
+                finally { Files.deleteIfExists(zip.toPath()); }
+            }
+            Drivers.Driver d = drivers.chosen();
+            if (d == null) return;
+            String failed = drivers.failure(pid -> Storages.closedForMemory(this, pid));
+            // The linker reads a library from the APK too, if Android hasn't unpacked it (build.gradle useLegacyPackaging)
+            android.content.pm.ApplicationInfo app = getApplicationInfo();
+            String hooks = new File(app.nativeLibraryDir, "libmain_hook.so").isFile() ? app.nativeLibraryDir : app.sourceDir + "!/lib/arm64-v8a";
+            nativeDriver(d.dir.getPath(), d.library, hooks, drivers.dir.getPath(), failed);
+        } catch (IOException e) { android.util.Log.w("dm", "graphics driver: " + e); }
+    }
+    private void drawn() { if (drawn || isDestroyed()) return; drawn = true; startHost(); }
     private void startHost() {
         if (bootFailure != 0) { showBootFailure(); return; }
-        if (started || importing || !resumed || !ensureFileAccess()) return;
-        File downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-        if (!libraryLoaded && !savesTransferred) { savesTransferred = true; transferSaves(new File(downloads, "S2X/D2R Mobile")); }
-        if (!libraryLoaded && !ensureImported(new File(downloads, "S2X/D2R Mobile/android"))) return;
-        if (gameFrame.getParent() == null) setContentView(gameFrame);
+        if (started || importing || !resumed || !drawn || !ensureFileAccess()) return;
+        // The launch screens hold the lock while they export or import saves
+        if (!GameLock.take(getFilesDir())) { view.removeCallbacks(retry); view.postDelayed(retry, 200); return; }
+        File earlier = new File(Environment.getExternalStorageDirectory(), "Download/S2X/D2R Mobile");
+        if (!libraryLoaded) { folder = Storages.find(this); if (loading != null) loading.pictures(folder); }
+        if (!libraryLoaded && !savesTransferred) {
+            savesTransferred = true; File home = Storages.home(folder);
+            transferSaves(home);
+            if (!home.equals(earlier)) transferSaves(earlier);
+        }
+        if (!libraryLoaded && !ensureImported(folder)) return;
+        failed = false; if (loading != null) loading.start();
         if (!libraryLoaded) {
             // 与 jni_android.c 选运行目录同一条规则：内部目录有主程序就用内部目录，否则用外部私有目录
             // Same rule as jni_android.c's choice of runtime directory: internal storage when it has the main module, otherwise external private storage
@@ -345,6 +377,7 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
             try { Os.setenv("DM_DERIVED", new File(runtime, "derived.tsv").getAbsolutePath(), true); } catch (ErrnoException e) { showStartError(getString(R.string.dmAndroidStorage)); return; }
             try { System.loadLibrary("dm"); libraryLoaded = true; }
             catch (UnsatisfiedLinkError error) { showStartError(getString(R.string.dmAndroidLibrary)); return; }
+            settleDriver();
         }
         if (touchOverlay == null) {
             int[] gameIds = {R.string.dmAndroidAttack, R.string.dmAndroidSkill1, R.string.dmAndroidSkill2, R.string.dmAndroidSkill3, R.string.dmAndroidSkill4,
@@ -369,14 +402,8 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
         if (ext == null) { showStartError(getString(R.string.dmAndroidStorage)); return; }
         nativeSurface(view.getHolder().getSurface(), view.getWidth(), view.getHeight());
         updateRefresh();
-        // 资源目录缺省 Download/S2X/D2R Mobile/data；没有这个目录、而早先的 Download/data 在时沿用早先的位置，已装好的手机不必搬数据。
-        // 按目录判断而不按 .build.config：它也可以由导入的覆盖层提供，资源目录里就没有。
-        // The resource directory defaults to Download/S2X/D2R Mobile/data; when that directory does not exist but the earlier
-        // Download/data does, the earlier one is kept, so existing installs need not move their data. The test is the directory,
-        // not .build.config: the imported overlay can provide that file, and then the resource directory has none.
-        File data = new File(downloads, "S2X/D2R Mobile/data"), earlier = new File(downloads, "data");
-        if (!data.isDirectory() && earlier.isDirectory()) data = earlier;
-        String src = data.getAbsolutePath();
+        // Where the search found the archives (GameFolder). Without any, the start fails there and the message says so
+        String src = (folder != null && folder.data != null ? folder.data : new File(earlier, "data")).getAbsolutePath();
         int result = nativeStart(getFilesDir().getAbsolutePath(), ext.getAbsolutePath(), src, Locale.getDefault().toLanguageTag());
         if (result < 0) {
             int resource = switch (result) {
@@ -405,13 +432,45 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
             camButtons = new CamButtons(this); gameFrame.addView(camButtons, new FrameLayout.LayoutParams(-1, -1)); }
         if (camButtons != null) camButtons.start();
         if (camThreats != null) camThreats.start();
+        updateCompanion();
         nativeFocus(3);
     }
 
-    private void showStartError(String message) {
-        TextView t = new TextView(this);
-        t.setText(message); t.setTextSize(20); t.setPadding(64, 64, 64, 64);
-        setContentView(t);
+    // The map on the device's second screen, only while the game is visible
+    private void updateCompanion() {
+        android.view.Display there = started && visible ? CompanionPresentation.find(displays, view.getDisplay()) : null, d = secondScreen && loading == null ? there : null;
+        if (started && visible) CompanionPresentation.nativeScreen(there != null);
+        if (companion != null && (d == null || !companion.isShowing() || companion.getDisplay().getDisplayId() != d.getDisplayId())) { companion.dismiss(); companion = null; }
+        if (companion != null || d == null) return;
+        companion = new CompanionPresentation(this, d, this::touchTick);
+        try { companion.show(); } catch (WindowManager.InvalidDisplayException e) { android.util.Log.w("dm", "companion: " + e); companion = null; }
+    }
+
+    // Called by the native worker thread (text_input_jni.c): at startup, and when the player changes the row
+    private static void secondScreen(boolean on) {
+        secondScreen = on; DmActivity activity = current.get();
+        if (activity != null) activity.runOnUiThread(() -> { if (!activity.isDestroyed()) activity.updateCompanion(); });
+    }
+
+    // Back leaves the game running, as it did when this was the app's first screen. From an error page it leads to the launch screens
+    private void leave() { if (failed) finish(); else moveTaskToBack(true); }
+    @SuppressWarnings("deprecation") @Override public void onBackPressed() { leave(); }
+
+    // The loading screen: over the game from the start, and again when something goes wrong later
+    private void cover() {
+        if (loading != null) return;
+        loading = new LoadingScreen(this, () -> started ? nativeFront() : 0, started, () -> { loading = null; updateCompanion(); });
+        loading.pictures(folder); root.addView(loading.view, new FrameLayout.LayoutParams(-1, -1)); updateLoading();
+    }
+    private void updateLoading() { if (loading != null) loading.screens(LaunchActivity.lowerDisplay(displays), visible); }
+
+    private void showStartError(String message) { showStartError(getString(R.string.dmLoadFailed), message); }
+    private void showStartError(String title, String message) {
+        failed = true; cover(); updateCompanion(); updateLoading();
+        String back = getString(R.string.dmLaunchHome);
+        // Once the native library is loaded, only a new process can try again
+        if (libraryLoaded) loading.error(title, message, new String[] { back }, this::finish);
+        else loading.error(title, message, new String[] { getString(R.string.dmLaunchAgain), back }, this::startHost, this::finish);
     }
 
     // 原生线程只投递主线程工作，不持有 Activity，也不直接操作视图。
@@ -419,6 +478,7 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     private static void showNativeFailure(int code) {
         bootFailure = code;
         DmActivity activity = current.get();
+        if (code == ENDED && (activity == null || activity.isDestroyed())) android.os.Process.killProcess(android.os.Process.myPid());
         if (activity != null) activity.runOnUiThread(() -> {
             if (!activity.isDestroyed()) activity.showBootFailure();
         });
@@ -426,6 +486,7 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
 
     private void showBootFailure() {
         releaseTouches();
+        if (bootFailure == ENDED) { failed = true; finishAndRemoveTask(); return; }   // onPause and onDestroy end the process
         showStartError(getString(bootFailure == -6 ? R.string.dmAndroidGraphicsFailed : R.string.dmAndroidHostStopped));
     }
 
@@ -447,18 +508,74 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     // uses the system's predefined heavy click: on a OnePlus 13 even the heavy click is one short tap, and the click / tick of the medium
     // and light tiers are barely noticeable, so the tiers are not told apart (iOS still uses Heavy / Medium / Light by tier). The tier only
     // goes into the log. It counts as media (game) vibration, so it still vibrates when the system's touch feedback is off
-    private static void dropHaptic(int tier) {
+    // strength: "Vibration Strength" in the Custom tab, 1 light, 2 medium, 3 strong; not called when it is off
+    private static void dropHaptic(int tier, int strength) {
         DmActivity activity = current.get();
         if (activity == null) return;
         android.os.VibratorManager manager = activity.getSystemService(android.os.VibratorManager.class);
         android.os.Vibrator vibrator = manager != null ? manager.getDefaultVibrator() : null;
         if (vibrator == null || !vibrator.hasVibrator()) { android.util.Log.i("dm", "drop haptic tier=" + tier + ": no vibrator"); return; }
-        android.os.VibrationEffect effect = android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_HEAVY_CLICK);
+        android.os.VibrationEffect effect = android.os.VibrationEffect.createPredefined(
+            strength == 1 ? android.os.VibrationEffect.EFFECT_TICK : strength == 2 ? android.os.VibrationEffect.EFFECT_CLICK : android.os.VibrationEffect.EFFECT_HEAVY_CLICK);
+        stopRumble();   // here and not when the rumble ends, which would cut the click short
         if (android.os.Build.VERSION.SDK_INT >= 33)
             vibrator.vibrate(effect, android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_MEDIA));
         else
             vibrator.vibrate(effect, new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).build());
-        android.util.Log.i("dm", "drop haptic tier=" + tier);
+        android.util.Log.i("dm", "drop haptic tier=" + tier + " strength=" + strength);
+        dropUntil = android.os.SystemClock.uptimeMillis() + 150;
+    }
+
+    // The game's own rumble (host/dm_rumble.c, upstream issue 328), called by the same worker thread. strength: 1..255 runs the motor, 0 stops
+    // it. The host asks again before RUMBLE_MS is over, so a motor cannot stay on if the game stops talking to us
+    private static final int RUMBLE_MS = 300;
+    private static long dropUntil;              // worker thread only: leave the valuable-drop click alone until then
+    private static boolean pulsed;              // worker thread only: a motor without strength control has had its pulse for this rumble
+    private static android.os.Vibrator rumbling;   // guarded by RUMBLE: the motor that was started last
+    private static final Object RUMBLE = new Object();
+
+    private static void rumble(int strength) {
+        if (strength == 0) { pulsed = false; stopRumble(); return; }
+        DmActivity activity = current.get();
+        if (activity == null || !activity.resumed || android.os.SystemClock.uptimeMillis() < dropUntil) return;
+        android.os.Vibrator motor = PadInput.motor();
+        if (motor == null) {
+            android.os.VibratorManager manager = activity.getSystemService(android.os.VibratorManager.class);
+            motor = manager != null ? manager.getDefaultVibrator() : null;
+            if (motor == null || !motor.hasVibrator()) return;
+        }
+        android.os.VibrationEffect effect;
+        if (motor.hasAmplitudeControl()) effect = android.os.VibrationEffect.createOneShot(RUMBLE_MS, strength);
+        else {
+            // On or off only: one short pulse per rumble, longer for a stronger one
+            if (pulsed) return;
+            pulsed = true;
+            effect = android.os.VibrationEffect.createOneShot(15 + strength / 4, android.os.VibrationEffect.DEFAULT_AMPLITUDE);
+        }
+        synchronized (RUMBLE) {
+            if (!activity.resumed) return;
+            if (rumbling != null && rumbling != motor) rumbling.cancel();
+            rumbling = motor;
+            if (android.os.Build.VERSION.SDK_INT >= 33)
+                motor.vibrate(effect, android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_MEDIA));
+            else
+                motor.vibrate(effect, new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).build());
+        }
+    }
+
+    // A touch on the second screen was taken. strength: "Vibration Strength" in the Custom tab, 0 = off. While the game shakes the motor the hand would not
+    // tell the difference, and the tick would cut the game's rumble short
+    private void touchTick(int strength) {
+        synchronized (RUMBLE) { if (strength < 1 || rumbling != null) return; }
+        android.os.VibratorManager manager = getSystemService(android.os.VibratorManager.class); android.os.Vibrator motor = manager != null ? manager.getDefaultVibrator() : null;
+        if (motor == null || !motor.hasVibrator()) return;
+        android.os.VibrationEffect tick = android.os.VibrationEffect.createPredefined(strength == 3 ? android.os.VibrationEffect.EFFECT_CLICK : android.os.VibrationEffect.EFFECT_TICK);
+        if (android.os.Build.VERSION.SDK_INT >= 33) motor.vibrate(tick, android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_MEDIA));
+        else motor.vibrate(tick, new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).build());
+    }
+
+    private static void stopRumble() {
+        synchronized (RUMBLE) { if (rumbling != null) rumbling.cancel(); rumbling = null; }
     }
 
     // 后台线程打文件（ShareLog），好了在主线程弹系统分享面板；打包中再点不叠第二个。头部同 iOS dm_sharelog.m：版本、机型、系统、温控 / 电量、
@@ -525,6 +642,17 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
         activity.runOnUiThread(() -> activity.openInput(id, title, sub, guide, initial, maxChars, nameRule != 0, numericMax));
     }
 
+    // 当前键盘的语言（BCP 47）；旧输入法只填 locale。读不到时返回空串（按中日韩处理，照旧挡）。
+    // The current keyboard's language (BCP 47); older keyboards only fill in the locale. Empty when unknown (treated as CJK: blocks as before).
+    @SuppressWarnings("deprecation")
+    private String imeLanguageTag() {
+        InputMethodManager imm = getSystemService(InputMethodManager.class);
+        InputMethodSubtype subtype = imm == null ? null : imm.getCurrentInputMethodSubtype();
+        if (subtype == null) return "";
+        String tag = subtype.getLanguageTag();
+        return tag != null && !tag.isEmpty() ? tag : subtype.getLocale();
+    }
+
     private void openInput(long id, String title, String sub, String guide, String initial,
                            int maxChars, boolean nameRule, int numericMax) {
         if (!resumed || isFinishing() || isDestroyed() || inputDialog != null) { nativeTextResult(id, false, ""); return; }
@@ -540,6 +668,7 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
         if (numericMax >= 0) message = getString(R.string.dmAndroidQuantityRange, numericMax);
         if (title.isEmpty()) title = getString(nameRule ? R.string.dmNameTitle : numericMax >= 0 ? R.string.dmQtyTitle : R.string.dmInputTitle);
         final boolean[] finished = {false};
+        final boolean[] armed = {false};   // 组字中已经提示过一次，再点「确定」就收下 | the composing hint was shown once; the next OK accepts
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle(title).setMessage(message).setView(input)
             .setPositiveButton(R.string.dmConfirm, null).setNegativeButton(R.string.dmCancel, (d, which) -> {})
             .create();
@@ -550,13 +679,22 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
             if (resumed) immersive();
         });
         dialog.setOnShowListener(d -> {
+            // 组字中的文字：中日韩输入法要先选完字（挡住「确定」）；其他键盘按空格前整词都算组字，按规整后的样子判对错（#354）。
+            // Composing text: Chinese / Japanese / Korean keyboards must finish first (OK disabled); on other keyboards the whole word stays
+            // composing until space, so it is judged as it will be after normalizing (#354).
             Runnable check = () -> {
                 boolean composing = BaseInputConnection.getComposingSpanStart(input.getText()) >= 0;
-                int error = nameRule ? TextInputRules.nameError(input.getText().toString()) : 0;
-                input.setError(composing ? getString(R.string.dmNamePickIme) : error == 1 ? getString(R.string.dmNameTooShort) : error == 2 ? getString(R.string.dmNameEdge) : null);
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(!composing && error == 0);
+                boolean blocking = composing && TextInputRules.blocksWhileComposing(imeLanguageTag());
+                String value = composing ? TextInputRules.normalize(input.getText().toString(), maxChars, nameRule, numericMax) : input.getText().toString();
+                int error = nameRule ? TextInputRules.nameError(value) : 0;
+                input.setError(blocking ? getString(R.string.dmNamePickIme) : error == 1 ? getString(R.string.dmNameTooShort) : error == 2 ? getString(R.string.dmNameEdge) : null);
+                // 组字中也不灰「确定」：中日韩 / 读不到语言的键盘第一次点只提示先选字，紧接着再点一次就按框里的字收下（#354：有的键盘报不出语言、或在别的语言下也一直组字，不能把人卡死）。
+                // OK is not disabled while composing: on CJK / unknown-language keyboards the first tap only shows the hint, and a second tap right after
+                // accepts the text as shown (#354: some keyboards report no language or keep composing in other languages too, so nobody may get stuck).
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(error == 0);
             };
             Runnable settle = () -> {
+                armed[0] = false;
                 Editable text = input.getText();
                 if (BaseInputConnection.getComposingSpanStart(text) < 0) {
                     String normalized = TextInputRules.normalize(text.toString(), maxChars, nameRule, numericMax);
@@ -593,8 +731,22 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
                 public void afterTextChanged(Editable text) { settle.run(); }
             });
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                Editable text = input.getText();
+                String value = text.toString();
+                // 键盘还在组字（非中日韩键盘）：先把组字收成正式文字、让键盘重新接上这个框，再按规整后的值提交
+                // The keyboard is still composing (not a CJK keyboard): end the composing so the text is final, restart the keyboard on this field,
+                // then submit the normalized value
+                if (BaseInputConnection.getComposingSpanStart(text) >= 0) {
+                    if (TextInputRules.blocksWhileComposing(imeLanguageTag()) && !armed[0]) {
+                        armed[0] = true; input.setError(getString(R.string.dmNamePickIme)); return; }
+                    BaseInputConnection.removeComposingSpans(text);
+                    InputMethodManager imm = getSystemService(InputMethodManager.class);
+                    if (imm != null) imm.restartInput(input);
+                    value = TextInputRules.normalize(value, maxChars, nameRule, numericMax);
+                    if (nameRule && TextInputRules.nameError(value) != 0) { input.setText(value); input.setSelection(input.length()); return; }
+                }
                 finished[0] = true;
-                nativeTextResult(id, true, input.getText().toString());
+                nativeTextResult(id, true, value);
                 dialog.dismiss();
             });
             check.run();
@@ -612,14 +764,16 @@ public class DmActivity extends Activity implements SurfaceHolder.Callback, Disp
     private void updateRefresh() {
         if (libraryLoaded) nativeRefresh(view.getDisplay() == null ? 0 : view.getDisplay().getRefreshRate());
     }
-    @Override public void onDisplayAdded(int id) { updateRefresh(); }
-    @Override public void onDisplayRemoved(int id) { updateRefresh(); }
-    @Override public void onDisplayChanged(int id) { updateRefresh(); }
-    @Override protected void onResume() { super.onResume(); resumed = true; immersive(); startHost(); updateRefresh(); if (started) { nativeFocus(3); if (touchOverlay != null && bootFailure == 0) applyPadMode(PadInput.isPadMode()); if (camSensor != null) camSensor.start(nativeCamSensor()); if (camButtons != null) camButtons.start(); if (camThreats != null) camThreats.start(); } }
-    @Override protected void onPause() { resumed = false; if (camSensor != null) camSensor.stop(); if (camButtons != null) camButtons.stop(); if (camThreats != null) camThreats.stop(); if (inputDialog != null) inputDialog.dismiss(); releaseTouches(); PadInput.reset(); if (touchOverlay != null) touchOverlay.setInputEnabled(false); if (started) nativeFocus(0); super.onPause(); }
-    @Override protected void onStart() { super.onStart(); if (started) nativeFocus(2); }
-    @Override protected void onStop() { if (started) nativeFocus(1); com.xiaoboluo.d2r.widget.HeroWidgetProvider.requestUpdate(this); super.onStop(); }
-    @Override protected void onDestroy() { if (displays != null) displays.unregisterDisplayListener(this); if (inputDialog != null) inputDialog.dismiss(); if (current.get() == this) current.clear(); super.onDestroy(); }
+    @Override public void onDisplayAdded(int id) { updateRefresh(); updateLoading(); updateCompanion(); }
+    @Override public void onDisplayRemoved(int id) { updateRefresh(); updateLoading(); updateCompanion(); }
+    @Override public void onDisplayChanged(int id) { updateRefresh(); if (id != android.view.Display.DEFAULT_DISPLAY) updateLoading(); updateCompanion(); }
+    @Override protected void onResume() { super.onResume(); resumed = true; immersive(); startHost(); updateRefresh(); if (started) { nativeFocus(3); if (touchOverlay != null && bootFailure == 0) applyPadMode(PadInput.isPadMode()); if (camSensor != null) camSensor.start(nativeCamSensor()); if (camButtons != null) camButtons.start(); if (camThreats != null) camThreats.start(); updateCompanion(); } }
+    @Override protected void onPause() { resumed = false; stopRumble(); if (camSensor != null) camSensor.stop(); if (camButtons != null) camButtons.stop(); if (camThreats != null) camThreats.stop(); if (inputDialog != null) inputDialog.dismiss(); releaseTouches(); PadInput.reset(); if (touchOverlay != null) touchOverlay.setInputEnabled(false); if (started) nativeFocus(0); if (failed && isFinishing()) { GameLock.ending(); new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(DmActivity::quit, 1500); } super.onPause(); }
+    @Override protected void onStart() { super.onStart(); visible = true; updateLoading(); if (started) nativeFocus(2); updateCompanion(); }
+    @Override protected void onStop() { visible = false; updateLoading(); updateCompanion(); if (started) nativeFocus(1); com.xiaoboluo.d2r.widget.HeroWidgetProvider.requestUpdate(this); super.onStop(); }
+    @Override protected void onDestroy() { visible = false; if (loading != null) loading.close(); updateCompanion(); if (displays != null) displays.unregisterDisplayListener(this); if (inputDialog != null) inputDialog.dismiss(); if (current.get() == this) current.clear(); super.onDestroy();
+        if (failed && isFinishing()) quit(); }
+    private static void quit() { android.os.Process.killProcess(android.os.Process.myPid()); }   // the next Play starts afresh. From onPause after 1.5 s, when the start screen is there: Android may call onDestroy much later
     @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) immersive(); else releaseTouches(); }
 
     @Override public void surfaceCreated(SurfaceHolder h) {}

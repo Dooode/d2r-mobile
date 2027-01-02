@@ -1,0 +1,281 @@
+键	中文	English	Español	Español MX	Português (Brasil)	Русский	한국어	用在哪
+dmLaunchPlay	开始游戏	Play	Jugar		Jogar	Играть	게임 시작	Start: main button
+dmLaunchCustomize	设置	Customize	Personalizar		Personalizar	Настройки	설정	Start: button, and title of that screen
+dmLaunchBack	返回	Back	Atrás		Voltar	Назад	뒤로	button and controller help
+dmLaunchSelect	选择	Select	Elegir		Selecionar	Выбрать	선택	controller help for A
+dmLaunchOk	确定	OK	Aceptar		OK	ОК	확인	dialog button
+dmLaunchCancel	取消	Cancel	Cancelar		Cancelar	Отмена	취소	dialog button
+dmLaunchContinue	继续	Continue	Continuar		Continuar	Продолжить	계속	dialog button
+dmLaunchReady	游戏文件已就绪	Game files ready	Archivos del juego listos		Arquivos do jogo prontos	Файлы игры готовы	게임 파일 준비 완료	Start: message
+dmLaunchReadyCard	版本 %1$s，在 SD 卡上	Version %1$s, on the SD card	Versión %1$s, en la tarjeta SD		Versão %1$s, no cartão SD	Версия %1$s, на SD-карте	버전 %1$s, SD 카드	Start and Customize
+dmLaunchReadyDevice	版本 %1$s，在本机上	Version %1$s, on this device	Versión %1$s, en este dispositivo		Versão %1$s, neste dispositivo	Версия %1$s, на этом устройстве	버전 %1$s, 이 기기	Start and Customize
+dmLaunchFirst	需要游戏文件	Game files needed	Se necesitan los archivos del juego		Arquivos do jogo necessários	Нужны файлы игры	게임 파일이 필요합니다	Start: message
+dmLaunchFirstNote	App 不含游戏文件，请使用你自己的。	No game files are included. You use your own.	No se incluyen archivos del juego. Usas los tuyos.		Nenhum arquivo do jogo está incluído. Você usa os seus.	Файлы игры не входят в приложение. Вы используете свои.	게임 파일은 포함되어 있지 않습니다. 직접 준비한 파일을 사용합니다.	Start: message
+dmLaunchGet	获取游戏文件	Get Game Files	Obtener archivos		Obter arquivos	Добавить файлы	게임 파일 준비	Start: button
+dmLaunchMissing	找不到游戏文件	Game files not found	No se encuentran los archivos del juego		Arquivos do jogo não encontrados	Файлы игры не найдены	게임 파일을 찾을 수 없습니다	Start: message
+dmLaunchMissingCard	SD 卡插好了吗？	Is the SD card inserted?	¿Está insertada la tarjeta SD?		O cartão SD está inserido?	SD-карта вставлена?	SD 카드가 삽입되어 있나요?	Start: message
+dmLaunchMissingDevice	文件夹被移动或删除了吗？	Was the folder moved or deleted?	¿Se movió o se borró la carpeta?		A pasta foi movida ou apagada?	Папку переместили или удалили?	폴더를 옮기거나 삭제했나요?	Start: message
+dmLaunchOld	游戏文件需要更新	Game files need an update	Los archivos del juego necesitan una actualización		Os arquivos do jogo precisam de atualização	Файлы игры нужно обновить	게임 파일을 업데이트해야 합니다	Start: message
+dmLaunchOldNote	它们是为另一个版本的 App 制作的。	They were made for another version of this app.	Se hicieron para otra versión de esta app.		Foram feitos para outra versão deste app.	Они созданы для другой версии приложения.	이 앱의 다른 버전용으로 만들어진 파일입니다.	Start: message
+dmLaunchBroken	游戏文件不完整	Game files are incomplete	Los archivos del juego están incompletos		Os arquivos do jogo estão incompletos	Файлы игры неполные	게임 파일이 완전하지 않습니다	Start: message
+dmLaunchBrokenNote	检查页会显示缺了什么。	The check shows what is missing.	La comprobación muestra lo que falta.		A verificação mostra o que falta.	Проверка покажет, чего не хватает.	검사 화면에서 빠진 항목을 볼 수 있습니다.	Start: message
+dmLaunchMixed	游戏文件版本不一致	Game files don't match	Los archivos del juego no coinciden		Os arquivos do jogo não combinam	Файлы игры не подходят друг к другу	게임 파일 버전이 서로 다릅니다	Start: message
+dmLaunchMixedNote	它们来自两个不同的游戏版本。	They are from two versions of the game.	Son de dos versiones distintas del juego.		São de duas versões diferentes do jogo.	Они от двух разных версий игры.	서로 다른 두 게임 버전의 파일입니다.	Start: message
+dmLaunchSeveral	找到多个游戏文件夹	Several game folders found	Hay varias carpetas del juego		Várias pastas do jogo encontradas	Найдено несколько папок с игрой	게임 폴더가 여러 개 있습니다	Start: message
+dmLaunchSeveralNote	请选择要使用的那一个。	Choose the one to play from.	Elige cuál quieres usar.		Escolha qual usar.	Выберите, какую использовать.	사용할 폴더를 선택하세요.	Start: message
+dmLaunchSeveralGo	选择	Choose	Elegir		Escolher	Выбрать	선택	Start: button
+dmLaunchSeveralUse	使用	Use	Usar		Usar	Выбрать	사용	choose folder: button in each row
+dmLaunchDetails	查看详情	Show Details	Ver detalles		Ver detalhes	Подробнее	자세히 보기	Start: button
+dmLaunchAccess	需要文件访问权限	File access needed	Se necesita acceso a los archivos		Acesso aos arquivos necessário	Нужен доступ к файлам	파일 접근 권한이 필요합니다	Start: message
+dmLaunchAccessNote	App 要从存储里读取游戏文件。	The app reads the game files from your storage.	La app lee los archivos del juego desde tu almacenamiento.		O app lê os arquivos do jogo do seu armazenamento.	Приложение читает файлы игры из хранилища.	앱이 저장소에서 게임 파일을 읽습니다.	Start: message
+dmLaunchAllow	允许访问	Allow Access	Permitir acceso		Permitir acesso	Разрешить	접근 허용	Start: button
+dmLaunchAllowTitle	允许访问文件	Allow File Access	Permitir acceso a archivos		Permitir acesso aos arquivos	Доступ к файлам	파일 접근 허용	dialog title
+dmLaunchAllowText	游戏从你的存储里读取文件。安卓会打开它自己的页面，请在那里允许。	The game reads its files from your storage. Android opens its own page where you allow this.	El juego lee sus archivos desde tu almacenamiento. Android abre su propia página para permitirlo.		O jogo lê os arquivos do seu armazenamento. O Android abre uma página própria para permitir isso.	Игра читает файлы из хранилища. Android откроет свою страницу, где это можно разрешить.	게임이 저장소에서 파일을 읽습니다. 안드로이드 설정 화면이 열리면 허용해 주세요.	dialog
+dmLaunchFiles	游戏文件	Game Files	Archivos del juego		Arquivos do jogo	Файлы игры	게임 파일	screen title and section on Customize
+dmLaunchBuilt	预制文件	Pre-built Files	Archivos preparados		Arquivos prontos	Готовые файлы	미리 만든 파일	Game Files: heading
+dmLaunchBuiltHead	使用在电脑上制作的文件	Use files built on a computer	Usa los archivos creados en un ordenador	Usa los archivos creados en una computadora	Use arquivos criados em um computador	Файлы, созданные на компьютере	컴퓨터에서 만든 파일 사용	Game Files
+dmLaunchBuiltText	做好的整个文件夹。不需要在本机上制作。	The finished folder. No building on this device.	La carpeta terminada. No se crea nada en este dispositivo.		A pasta pronta. Nada é criado neste dispositivo.	Готовая папка. На устройстве ничего собирать не нужно.	완성된 폴더입니다. 이 기기에서 만들 필요가 없습니다.	Game Files
+dmLaunchTreeBuilt	预制文件	built files	archivos creados		arquivos criados	собранные файлы	만든 파일	Game Files: explains the folder android
+dmLaunchTreeData	游戏数据	game data	datos del juego		dados do jogo	данные игры	게임 데이터	Game Files: explains the folder data
+dmLaunchBuiltPlace	把文件夹复制到本机或 SD 卡。放在 Download 里会自动找到。	Copy the folder to this device or to its SD card. In Download, the app finds it by itself.	Copia la carpeta a este dispositivo o a su tarjeta SD. En Download, la app la encuentra sola.		Copie a pasta para este dispositivo ou para o cartão SD. Em Download, o app a encontra sozinho.	Скопируйте папку на устройство или SD-карту. В Download приложение найдёт её само.	폴더를 이 기기나 SD 카드에 복사하세요. Download에 두면 앱이 자동으로 찾습니다.	Game Files
+dmLaunchChoose	选择文件夹	Choose Folder	Elegir carpeta		Escolher pasta	Выбрать папку	폴더 선택	button
+dmLaunchGuide	打开教程	Open Guide	Abrir guía		Abrir guia	Инструкция	안내 열기	button, opens the browser
+dmLaunchSource	Nintendo Switch 文件	Nintendo Switch Files	Archivos de Nintendo Switch		Arquivos do Nintendo Switch	Файлы Nintendo Switch	Nintendo Switch 파일	check: title and row
+dmLaunchNothing	这里没有游戏文件	No Game Files Here	Aquí no hay archivos del juego		Não há arquivos do jogo aqui	Здесь нет файлов игры	게임 파일이 없습니다	check: title
+dmLaunchInternal	本机	This device	Este dispositivo		Este dispositivo	Это устройство	이 기기	check: start of the path
+dmLaunchCard	SD 卡	SD card	Tarjeta SD		Cartão SD	SD-карта	SD 카드	check: start of the path
+dmLaunchRowPack	预制文件	Built Files	Archivos creados		Arquivos criados	Собранные файлы	만든 파일	check: row
+dmLaunchPackOk	文件齐全。	All files are there.	Están todos los archivos.		Todos os arquivos estão lá.	Все файлы на месте.	모든 파일이 있습니다.	check
+dmLaunchPackIn	已经复制到 App 里。	Already copied into the app.	Ya están copiados en la app.		Já copiados para o app.	Уже скопированы в приложение.	이미 앱에 복사되어 있습니다.	check
+dmLaunchPackBad	缺少 %1$s。请重新复制 android 文件夹。	Missing: %1$s. Copy the folder android again.	Falta: %1$s. Copia otra vez la carpeta android.		Falta: %1$s. Copie a pasta android de novo.	Нет %1$s. Скопируйте папку android ещё раз.	%1$s 파일이 없습니다. android 폴더를 다시 복사하세요.	check
+dmLaunchPackNone	缺少 android 文件夹。	The folder android is missing.	Falta la carpeta android.		Falta a pasta android.	Нет папки android.	android 폴더가 없습니다.	check
+dmLaunchRowData	游戏数据	Game Data	Datos del juego		Dados do jogo	Данные игры	게임 데이터	check: row
+dmLaunchDataOk	数据包齐全。	All archives are there.	Están todos los paquetes.		Todos os pacotes estão lá.	Все архивы на месте.	모든 데이터 파일이 있습니다.	check
+dmLaunchDataBad	%2$d 个数据包中有 %1$d 个缺失或不完整。请重新复制 data 文件夹。	Missing or incomplete: %1$d of %2$d archives. Copy the folder data again.	Ausentes o incompletos: %1$d de %2$d paquetes. Copia otra vez la carpeta data.		Ausentes ou incompletos: %1$d de %2$d pacotes. Copie a pasta data de novo.	Нет или неполные: %1$d из %2$d архивов. Скопируйте папку data ещё раз.	데이터 파일 %2$d개 중 %1$d개가 없거나 완전하지 않습니다. data 폴더를 다시 복사하세요.	check
+dmLaunchDataNone	缺少 data 文件夹。	The folder data is missing.	Falta la carpeta data.		Falta a pasta data.	Нет папки data.	data 폴더가 없습니다.	check
+dmLaunchDataConfig	缺少 .build.config。电脑可能会隐藏这个文件，请把它复制到 data 文件夹。	.build.config is missing. Your computer may hide it. Copy it into the folder data.	Falta .build.config. Puede estar oculto en tu ordenador. Cópialo en la carpeta data.	Falta .build.config. Puede estar oculto en tu computadora. Cópialo en la carpeta data.	Falta .build.config. Seu computador pode ocultá-lo. Copie-o para a pasta data.	Нет .build.config. Компьютер может скрывать его. Скопируйте его в папку data.	.build.config가 없습니다. 컴퓨터에서 숨겨져 있을 수 있습니다. data 폴더에 복사하세요.	check: row
+dmLaunchRowVersion	游戏版本	Game Version	Versión del juego		Versão do jogo	Версия игры	게임 버전	check: row
+dmLaunchVersionOk	%1$s，支持这个版本。	%1$s. This version is supported.	%1$s. Esta versión es compatible.		%1$s. Esta versão é compatível.	%1$s. Эта версия поддерживается.	%1$s. 지원되는 버전입니다.	check
+dmLaunchVersionBad	不支持这个版本。需要 1.0.34 或 1.0.35。	Not supported. The app needs 1.0.34 or 1.0.35.	No es compatible. La app necesita la 1.0.34 o la 1.0.35.		Não compatível. O app precisa da 1.0.34 ou 1.0.35.	Не поддерживается. Нужна 1.0.34 или 1.0.35.	지원되지 않습니다. 1.0.34 또는 1.0.35가 필요합니다.	check
+dmLaunchVersionMixed	预制文件是 %1$s 的，游戏数据是 %2$s 的。	The built files are for %1$s, the game data is %2$s.	Los archivos creados son para la %1$s, los datos del juego son de la %2$s.		Os arquivos criados são para a %1$s, os dados do jogo são da %2$s.	Собранные файлы для %1$s, а данные игры от %2$s.	만든 파일은 %1$s용이고 게임 데이터는 %2$s입니다.	check
+dmLaunchRowApp	App 版本	App Version	Versión de la app		Versão do app	Версия приложения	앱 버전	check: row
+dmLaunchAppOk	为这个版本的 App 制作。	Built for this version of the app.	Creados para esta versión de la app.		Criados para esta versão do app.	Собраны для этой версии приложения.	이 앱 버전용입니다.	check
+dmLaunchAppBad	为另一个版本的 App 制作。	Built for another version of the app.	Creados para otra versión de la app.		Criados para outra versão do app.	Собраны для другой версии приложения.	다른 앱 버전용입니다.	check
+dmLaunchRowProgram	游戏程序	Game Program	Programa del juego		Programa do jogo	Программа игры	게임 프로그램	check: row
+dmLaunchProgramOk	在 ExeFS 中找到。	Found in ExeFS.	Encontrado en ExeFS.		Encontrado em ExeFS.	Найдена в ExeFS.	ExeFS에서 찾았습니다.	check
+dmLaunchProgramBad	ExeFS 文件夹不完整。	The folder ExeFS is incomplete.	La carpeta ExeFS está incompleta.		A pasta ExeFS está incompleta.	Папка ExeFS неполная.	ExeFS 폴더가 완전하지 않습니다.	check
+dmLaunchNoBuilt	不在这里。它们有 android 和 data 文件夹。	Not here. They have the folders android and data.	No están aquí. Tienen las carpetas android y data.		Não estão aqui. Eles têm as pastas android e data.	Здесь нет. У них есть папки android и data.	여기에 없습니다. android와 data 폴더가 있어야 합니다.	check
+dmLaunchNoSource	不在这里。它们有 ExeFS 和 RomFS 文件夹。	Not here. They have the folders ExeFS and RomFS.	No están aquí. Tienen las carpetas ExeFS y RomFS.		Não estão aqui. Eles têm as pastas ExeFS e RomFS.	Здесь нет. У них есть папки ExeFS и RomFS.	여기에 없습니다. ExeFS와 RomFS 폴더가 있어야 합니다.	check
+dmLaunchGood	文件没有问题，可以开始游戏。	These files are ready to play.	Estos archivos están listos para jugar.		Estes arquivos estão prontos para jogar.	С этими файлами можно играть.	이 파일로 바로 플레이할 수 있습니다.	check: verdict
+dmLaunchGoodCopy	第一次开始游戏时会把它们复制到 App 里，需要一两分钟。	The first start copies them into the app. This takes a minute or two.	El primer inicio los copia en la app. Tarda uno o dos minutos.		O primeiro início os copia para o app. Leva um ou dois minutos.	При первом запуске они копируются в приложение. Это займёт минуту-две.	처음 시작할 때 앱으로 복사됩니다. 1~2분 정도 걸립니다.	check: verdict
+dmLaunchBadPack	这些文件还不能用。	These files can't be used yet.	Estos archivos aún no se pueden usar.		Estes arquivos ainda não podem ser usados.	Эти файлы пока нельзя использовать.	아직 사용할 수 없는 파일입니다.	check: verdict
+dmLaunchBadOld	这些文件需要重新制作。	These files must be built again.	Hay que volver a crear estos archivos.		Estes arquivos precisam ser criados de novo.	Эти файлы нужно собрать заново.	파일을 다시 만들어야 합니다.	check: verdict
+dmLaunchBadOldNote	请在电脑上用这个版本 App 的工具制作。	Build them on a computer with the tools of this app version.	Créalos en un ordenador con las herramientas de esta versión de la app.	Créalos en una computadora con las herramientas de esta versión de la app.	Crie-os em um computador com as ferramentas desta versão do app.	Соберите их на компьютере инструментами этой версии приложения.	컴퓨터에서 이 앱 버전의 도구로 만드세요.	check: verdict
+dmLaunchBadSource	这些文件要先制作。	These files must be built first.	Primero hay que crear los archivos del juego.		Os arquivos do jogo precisam ser criados primeiro.	Сначала файлы нужно собрать.	먼저 게임 파일을 만들어야 합니다.	check: verdict
+dmLaunchBadSourceNote	请在电脑上制作。教程里有说明。	Build them on a computer. The guide shows how.	Créalos en un ordenador. La guía explica cómo.	Créalos en una computadora. La guía explica cómo.	Crie-os em um computador. O guia mostra como.	Соберите их на компьютере. В инструкции описано как.	컴퓨터에서 만드세요. 방법은 안내에 있습니다.	check: verdict
+dmLaunchBadNothing	这个文件夹里没有游戏文件。	There are no game files in this folder.	En esta carpeta no hay archivos del juego.		Não há arquivos do jogo nesta pasta.	В этой папке нет файлов игры.	이 폴더에는 게임 파일이 없습니다.	check: verdict
+dmLaunchUse	使用这些文件	Use These Files	Usar estos archivos		Usar estes arquivos	Использовать	이 파일 사용	check: button
+dmLaunchOther	其他文件夹	Other Folder	Otra carpeta		Outra pasta	Другая папка	다른 폴더	check: button
+dmLaunchSaves	存档	Saves	Partidas		Jogos salvos	Сохранения	저장 파일	Customize: section
+dmLaunchExport	导出存档	Export Saves	Exportar partidas		Exportar jogos salvos	Экспорт сохранений	저장 파일 내보내기	Customize: row
+dmLaunchExportText	把所有角色和共享仓库放进一个 ZIP 文件。	Puts all characters and the shared stash into one ZIP file.	Guarda todos los personajes y el alijo compartido en un archivo ZIP.		Coloca todos os personagens e o baú compartilhado em um arquivo ZIP.	Все персонажи и общий тайник в одном ZIP-файле.	모든 캐릭터와 공유 보관함을 ZIP 파일 하나에 담습니다.	Customize
+dmLaunchExportDone	已保存为 %1$s	Saved as %1$s	Guardado como %1$s		Salvo como %1$s	Сохранено: %1$s	%1$s(으)로 저장했습니다	Customize
+dmLaunchExportGo	导出	Export	Exportar		Exportar	Экспорт	내보내기	Customize: button
+dmLaunchExportNone	还没有存档可以导出。	There are no saves to export yet.	Todavía no hay partidas que exportar.		Ainda não há jogos salvos para exportar.	Пока нет сохранений для экспорта.	아직 내보낼 저장 파일이 없습니다.	Customize
+dmLaunchExportFail	导出没有完成	The Export Didn't Finish	La exportación no terminó		A exportação não terminou	Экспорт не завершён	내보내기를 끝내지 못했습니다	dialog title
+dmLaunchImport	导入存档	Import Saves	Importar partidas		Importar jogos salvos	Импорт сохранений	저장 파일 가져오기	Customize: row
+dmLaunchImportText	读取你放进“Saves import”文件夹的存档。	Reads the saves you put into the folder “Saves import”.	Lee las partidas que pongas en la carpeta “Saves import”.		Lê os jogos salvos que você colocar na pasta “Saves import”.	Читает сохранения из папки “Saves import”.	“Saves import” 폴더에 넣은 저장 파일을 읽습니다.	Customize. The folder's name stays English
+dmLaunchImportReady	“Saves import”文件夹里有 %1$d 项等待导入。	Waiting in the folder “Saves import”: %1$d	En espera en la carpeta “Saves import”: %1$d		Aguardando na pasta “Saves import”: %1$d	Ожидают в папке “Saves import”: %1$d	“Saves import” 폴더에서 대기 중: %1$d	Customize
+dmLaunchImportGo	导入	Import	Importar		Importar	Импорт	가져오기	Customize: button, dialog button
+dmLaunchImportAsk	导入存档？	Import Saves?	¿Importar partidas?		Importar jogos salvos?	Импортировать сохранения?	저장 파일을 가져올까요?	dialog title
+dmLaunchImportAskText	只会添加新角色。本机上已有的角色保持不变。	New characters are added. Characters that are already on this device stay as they are.	Se añaden los personajes nuevos. Los que ya están en este dispositivo no cambian.	Se agregan los personajes nuevos. Los que ya están en este dispositivo no cambian.	Os personagens novos são adicionados. Os que já estão neste dispositivo não mudam.	Новые персонажи добавятся. Те, что уже есть на устройстве, не изменятся.	새 캐릭터만 추가됩니다. 이 기기에 이미 있는 캐릭터는 그대로 유지됩니다.	dialog
+dmLaunchImportEmpty	没有可导入的存档	No Saves to Import	No hay partidas que importar		Nenhum jogo salvo para importar	Нечего импортировать	가져올 저장 파일이 없습니다	dialog title
+dmLaunchImportEmptyText	请先把 ZIP 或角色文件夹放进“%1$s”。	Put a ZIP or a character's folder into “%1$s” first.	Pon primero un ZIP o la carpeta de un personaje en “%1$s”.		Coloque primeiro um ZIP ou a pasta de um personagem em “%1$s”.	Сначала положите ZIP или папку персонажа в “%1$s”.	먼저 ZIP 파일이나 캐릭터 폴더를 “%1$s”에 넣으세요.	dialog
+dmLaunchImportDone	存档已导入	Saves Imported	Partidas importadas		Jogos salvos importados	Сохранения импортированы	저장 파일을 가져왔습니다	dialog title
+dmLaunchImportNone	没有导入新内容	Nothing New Imported	No se importó nada nuevo		Nada novo foi importado	Ничего нового не импортировано	새로 가져온 항목이 없습니다	dialog title
+dmLaunchAdded	已添加：%1$s	Added: %1$s	Añadido: %1$s	Agregado: %1$s	Adicionado: %1$s	Добавлено: %1$s	추가됨: %1$s	dialog, names of characters
+dmLaunchKept	已经在本机上，保持不变：%1$s	Already on this device, unchanged: %1$s	Ya están en este dispositivo, sin cambios: %1$s		Já neste dispositivo, sem mudanças: %1$s	Уже на устройстве, без изменений: %1$s	이미 이 기기에 있어 변경 없음: %1$s	dialog, names of characters
+dmLaunchStash	共享仓库	shared stash	alijo compartido		baú compartilhado	общий тайник	공유 보관함	dialog, in the list after Added
+dmLaunchSettings	游戏设置	game settings	ajustes del juego	configuración del juego	configurações do jogo	настройки игры	게임 설정	dialog, in the list after Added
+dmLaunchStashMerge	备份的共享仓库会在你进游戏打开储藏箱时并入。	The backup's shared stash is added when you open the stash in the game.	El alijo compartido de la copia se añade al abrir el alijo en el juego.	El alijo compartido de la copia se agrega al abrir el alijo en el juego.	O baú compartilhado da cópia é adicionado quando você abre o baú no jogo.	Общий тайник из копии добавится, когда вы откроете тайник в игре.	백업의 공유 보관함은 게임에서 보관함을 열 때 추가됩니다.	dialog
+dmLaunchStashTwice	这份备份的共享仓库以前已经并入，不会重复添加。	This backup's shared stash was added before. Nothing is added twice.	El alijo compartido de esta copia ya se añadió. Nada se añade dos veces.	El alijo compartido de esta copia ya se agregó. Nada se agrega dos veces.	O baú compartilhado desta cópia já foi adicionado. Nada é adicionado duas vezes.	Общий тайник из этой копии уже добавлен. Дважды ничего не добавляется.	이 백업의 공유 보관함은 이미 추가되었습니다. 두 번 추가되지 않습니다.	dialog
+dmLaunchStashOwn	这份备份来自本机，所以它的共享仓库不会再添加。	This backup is from this device, so its shared stash isn't added again.	Esta copia es de este dispositivo, así que su alijo compartido no se añade otra vez.	Esta copia es de este dispositivo, así que su alijo compartido no se agrega otra vez.	Esta cópia é deste dispositivo, por isso o baú compartilhado não é adicionado de novo.	Эта копия с этого устройства, поэтому её общий тайник не добавляется снова.	이 기기에서 만든 백업이므로 공유 보관함은 다시 추가되지 않습니다.	dialog
+dmLaunchImportNot	没有导入：%1$s	Not imported: %1$s	No importado: %1$s		Não importado: %1$s	Не импортировано: %1$s	가져오지 못함: %1$s	dialog, name of a ZIP or a reason
+dmLaunchNoSaves	%1$s（里面没有存档）	%1$s (no saves in it)	%1$s (no contiene partidas)		%1$s (sem jogos salvos)	%1$s (нет сохранений)	%1$s (저장 파일 없음)	dialog, name of a ZIP, in the list after Not imported
+dmLaunchBusy	请稍候…	Please wait…	Espera…		Aguarde…	Подождите…	잠시만요…	button during export and import
+dmLaunchRunning	游戏正在运行	The Game Is Running	El juego está abierto		O jogo está aberto	Игра запущена	게임이 실행 중입니다	dialog title
+dmLaunchRunningText	请先关闭游戏，再导出或导入存档。	Close the game first. Then export or import saves.	Cierra primero el juego. Después exporta o importa las partidas.		Feche o jogo primeiro. Depois exporte ou importe os jogos salvos.	Сначала закройте игру. Затем экспортируйте или импортируйте сохранения.	먼저 게임을 종료한 다음 저장 파일을 내보내거나 가져오세요.	dialog
+dmLaunchFolderNo	无法读取这个文件夹	This Folder Can't Be Read	No se puede leer esta carpeta		Não é possível ler esta pasta	Эту папку нельзя прочитать	이 폴더를 읽을 수 없습니다	dialog title
+dmLaunchFolderNoText	请选择本机或 SD 卡上的文件夹。	Choose a folder on this device or on the SD card.	Elige una carpeta de este dispositivo o de la tarjeta SD.		Escolha uma pasta neste dispositivo ou no cartão SD.	Выберите папку на устройстве или SD-карте.	이 기기나 SD 카드에 있는 폴더를 선택하세요.	dialog
+dmLaunchWindowNo	这台设备没有文件夹选择窗口。请把文件夹“Diablo 2 Mobile”复制到 Download，App 会自动找到。	This device has no folder window. Copy the folder “Diablo 2 Mobile” to Download. The app finds it there by itself.	Este dispositivo no tiene ventana de carpetas. Copia la carpeta “Diablo 2 Mobile” a Download. La app la encuentra sola.		Este dispositivo não tem janela de pastas. Copie a pasta “Diablo 2 Mobile” para Download. O app a encontra sozinho.	На этом устройстве нет окна выбора папок. Скопируйте папку “Diablo 2 Mobile” в Download, и приложение найдёт её само.	이 기기에는 폴더 선택 창이 없습니다. “Diablo 2 Mobile” 폴더를 Download에 복사하면 앱이 자동으로 찾습니다.	dialog
+dmCompanionIdle	进入游戏后，这里会显示地图和腰带。	Your map and belt appear here when you enter a game.	Tu mapa y tu cinturón aparecen aquí cuando entras en una partida.		Seu mapa e seu cinto aparecem aqui quando você entra em um jogo.		게임에 들어가면 여기에 지도와 벨트가 표시됩니다.	second screen, outside a game
+dmCompanionArrows	箭矢	Arrows	Flechas		Flechas		화살	second screen, under the ammunition; the game's own word
+dmCompanionNoArrows	没有箭矢	No Arrows	Sin flechas		Sem flechas		화살 없음	the same, none left
+dmCompanionBolts	弩矢	Bolts	Saetas		Setas		쇠뇌용 화살	second screen, under the ammunition; the game's own word
+dmCompanionNoBolts	没有弩矢	No Bolts	Sin saetas		Sem setas		쇠뇌용 화살 없음	the same, none left
+dmCompanionJavelins	标枪	Javelins	Jabalinas		Dardos		재벌린	second screen, under the ammunition; the game's own word
+dmCompanionNoJavelins	没有标枪	No Javelins	Sin jabalinas		Sem dardos		재벌린 없음	the same, none left
+dmCompanionKnives	投掷小刀	Knives	Cuchillos		Facas		스로잉 나이프	second screen, throwing knives
+dmCompanionNoKnives	没有投掷小刀	No Knives	Sin cuchillos		Sem facas		스로잉 나이프 없음	the same, none left
+dmCompanionAxes	投掷斧	Axes	Hachas		Machados		스로잉 액스	second screen, throwing axes
+dmCompanionNoAxes	没有投掷斧	No Axes	Sin hachas		Sem machados		스로잉 액스 없음	the same, none left
+dmCompanionPotions	投掷药水	Potions	Pociones		Poções		물약	second screen, gas and fire potions to throw
+dmCompanionNoPotions	没有投掷药水	No Potions	Sin pociones		Sem poções		물약 없음	the same, none left
+dmCompanionPortal	城镇传送门	Town Portal	Portal		Portal da Cidade		마을 차원문	second screen, under the portal button; the game's own word
+dmCompanionNoScrolls	没有卷轴	No Scrolls	Sin pergaminos		Sem pergaminhos		두루마리 없음	the same, neither tome nor scroll
+dmLaunchSourceHead	在这台设备上生成	Build the game on this device	Crea el juego en este dispositivo		Crie o jogo neste dispositivo		이 기기에서 게임 만들기	Game Files
+dmLaunchSourceText	来自你自己那份游戏的源文件。	The source files from your own copy of the game.	Los archivos de origen de tu propia copia del juego.		Os arquivos de origem da sua própria cópia do jogo.		직접 소유한 게임의 원본 파일입니다.	Game Files
+dmLaunchTreeFolder	你的文件夹	Your folder	Tu carpeta		Sua pasta		내 폴더	Game Files: above the folders ExeFS and RomFS
+dmLaunchTreeProgram	游戏程序	game program	programa del juego		programa do jogo		게임 프로그램	Game Files: explains the folder ExeFS
+dmLaunchSourcePlace	需要几分钟，以及约 %1$s GB 可用空间。	Takes several minutes and about %1$s GB of free space.	Tarda varios minutos y necesita unos %1$s GB libres.		Leva alguns minutos e precisa de cerca de %1$s GB livres.		몇 분이 걸리며 약 %1$s GB의 여유 공간이 필요합니다.	Game Files
+dmLaunchBuild	游戏文件可以生成了	Game files can be built	Se pueden crear los archivos del juego		Os arquivos do jogo podem ser criados		게임 파일을 만들 수 있습니다	Start: message
+dmLaunchBuildNote	已找到 Nintendo Switch 文件。	Your Nintendo Switch files were found.	Se encontraron tus archivos de Nintendo Switch.		Seus arquivos do Nintendo Switch foram encontrados.		Nintendo Switch 파일을 찾았습니다.	Start: message
+dmLaunchPaused	生成尚未完成	Building isn't finished	La creación no ha terminado		A criação não terminou		만들기가 끝나지 않았습니다	Start: message
+dmLaunchPausedNote	从停下的地方继续：%1$s。	It continues where it stopped, at %1$s.	Continúa donde se detuvo, en el %1$s.		Continua de onde parou, em %1$s.		멈춘 곳(%1$s)부터 계속합니다.	Start: message, with a percentage
+dmLaunchRowSpace	可用空间	Free Space	Espacio libre		Espaço livre		여유 공간	check: row
+dmLaunchSpaceOk	可用 %1$s GB。生成约需 %2$s GB。	%1$s GB free. Building needs about %2$s GB.	%1$s GB libres. Se necesitan unos %2$s GB.		%1$s GB livres. São necessários cerca de %2$s GB.		%1$s GB 사용 가능. 약 %2$s GB가 필요합니다.	check
+dmLaunchSpaceBad	只有 %1$s GB 可用。生成约需 %2$s GB。	Only %1$s GB free. Building needs about %2$s GB.	Solo %1$s GB libres. Se necesitan unos %2$s GB.		Só %1$s GB livres. São necessários cerca de %2$s GB.		%1$s GB만 사용 가능. 약 %2$s GB가 필요합니다.	check
+dmLaunchManifest	缺少 build_manifest.psv。请重新复制 RomFS 文件夹。	build_manifest.psv is missing. Copy the folder RomFS again.	Falta build_manifest.psv. Copia otra vez la carpeta RomFS.		Falta build_manifest.psv. Copie a pasta RomFS de novo.		build_manifest.psv가 없습니다. RomFS 폴더를 다시 복사하세요.	check
+dmLaunchProgramOther	来自 %1$s，而游戏数据是 %2$s。	From %1$s, but the game data is %2$s.	Es de la %1$s, pero los datos del juego son de la %2$s.		É da %1$s, mas os dados do jogo são da %2$s.		%1$s 버전이지만 게임 데이터는 %2$s입니다.	check
+dmLaunchBuildable	可以在这台设备上生成。	These files can be built on this device.	Estos archivos se pueden crear en este dispositivo.		Estes arquivos podem ser criados neste dispositivo.		이 기기에서 만들 수 있습니다.	check: verdict
+dmLaunchBuildableNote	需要几分钟。请先接上充电器。	It takes several minutes. Connect the charger first.	Tarda varios minutos. Conecta antes el cargador.		Leva alguns minutos. Conecte o carregador antes.		몇 분이 걸립니다. 먼저 충전기를 연결하세요.	check: verdict
+dmLaunchNotBuildable	这些文件还不能生成。	These files can't be built yet.	Estos archivos aún no se pueden crear.		Estes arquivos ainda não podem ser criados.		아직 만들 수 없습니다.	check: verdict
+dmLaunchBuildGo	生成游戏文件	Build Game Files	Crear archivos		Criar arquivos		게임 파일 만들기	check: button
+dmLaunchBuilding	正在生成游戏文件	Building Game Files	Creando los archivos del juego		Criando os arquivos do jogo		게임 파일 만드는 중	screen title, and the message in Android's list while it builds
+dmLaunchStepPictures	图片与文字	Pictures and Texts	Imágenes y textos		Imagens e textos		그림과 글	building: the second of three steps
+dmLaunchStepGraphics	画面	Graphics	Gráficos		Gráficos		그래픽	building: the third step
+dmLaunchStepOf	第 %1$d 步，共 3 步：%2$s	Step %1$d of 3: %2$s	Paso %1$d de 3: %2$s		Etapa %1$d de 3: %2$s		3단계 중 %1$d단계: %2$s	building
+dmLaunchMinutes	大约还要 %1$d 分钟	About %1$d minutes left	Quedan unos %1$d minutos		Faltam cerca de %1$d minutos		약 %1$d분 남음	building
+dmLaunchMinute	不到一分钟	Less than a minute left	Queda menos de un minuto		Falta menos de um minuto		1분 미만 남음	building
+dmLaunchPreparing	正在准备	Getting ready	Preparando		Preparando		준비 중	building
+dmLaunchCooling	暂停降温	Paused to cool down	En pausa para enfriarse		Em pausa para esfriar		식히는 중	building: the device is hot
+dmLaunchStoring	正在存入应用	Moving the files into the app	Pasando los archivos a la app		Movendo os arquivos para o app		앱으로 옮기는 중	building: the end
+dmLaunchStay	生成完成前请停留在这个画面。	Stay on this screen until the game files are built.	No salgas de esta pantalla hasta que termine.		Fique nesta tela até terminar.		완료될 때까지 이 화면에 머무르세요.	building
+dmLaunchStop	停止	Stop	Detener		Parar		중지	building: button, dialog button
+dmLaunchStopAsk	停止生成？	Stop Building?	¿Detener la creación?		Parar a criação?		만들기를 중지할까요?	dialog title
+dmLaunchStopText	已完成的部分会保留，以后可以继续。	Finished parts are kept. You can continue later.	Lo que ya está hecho se conserva. Puedes continuar más tarde.		O que já foi feito fica guardado. Você pode continuar depois.		완료된 부분은 보관됩니다. 나중에 계속할 수 있습니다.	dialog
+dmLaunchKeep	继续生成	Keep Building	Seguir creando		Continuar criando		계속 만들기	dialog button
+dmLaunchDone	游戏文件已就绪	Game Files Ready	Archivos del juego listos		Arquivos do jogo prontos		게임 파일 준비 완료	screen title after building
+dmLaunchDoneNote	现在可以开始游戏。	You can play now.	Ya puedes jugar.		Você já pode jogar.		이제 플레이할 수 있습니다.	after building
+dmLaunchHome	回到开始	Back to Start	Volver al inicio		Voltar ao início		처음으로	after building: button
+dmLaunchFailed	生成已停止	Building Stopped	La creación se detuvo		A criação parou		만들기가 중단되었습니다	screen title after an error
+dmLaunchFailSpace	可用空间用完了。腾出一些空间，再试一次。	There is no free space left. Make some room, then try again.	No queda espacio libre. Libera espacio e inténtalo de nuevo.		Não há mais espaço livre. Libere espaço e tente de novo.		여유 공간이 없습니다. 공간을 확보한 뒤 다시 시도하세요.	after an error
+dmLaunchFailFiles	读不到游戏文件了。SD 卡插好了吗？	The game files can't be read any more. Is the SD card inserted?	Ya no se pueden leer los archivos del juego. ¿Está insertada la tarjeta SD?		Não é mais possível ler os arquivos do jogo. O cartão SD está inserido?		게임 파일을 읽을 수 없습니다. SD 카드가 삽입되어 있나요?	after an error
+dmLaunchFailError	出了错。	Something went wrong.	Algo salió mal.		Algo deu errado.		문제가 발생했습니다.	after an error
+dmLaunchAgain	再试一次	Try Again	Reintentar		Tentar de novo		다시 시도	after an error: button
+dmLaunchRowFilms	过场动画	Cutscenes	Cinemáticas		Cinemáticas		시네마틱	check: row
+dmLaunchFilmsIn	已包含。去掉可省 %1$s GB。	Included. Leaving them out frees %1$s GB.	Incluidas. Sin ellas se liberan %1$s GB.		Incluídas. Sem elas, %1$s GB são liberados.		포함됨. 빼면 %1$s GB가 확보됩니다.	check
+dmLaunchFilmsOut	已去掉。要恢复，请重新复制游戏数据。	Left out. To get them back, copy the game data again.	Quitadas. Para recuperarlas, vuelve a copiar los datos del juego.		Removidas. Para tê-las de volta, copie os dados do jogo de novo.		제외됨. 되돌리려면 게임 데이터를 다시 복사하세요.	check
+dmLaunchFilmsGo	去掉	Leave Out	Quitar		Remover		빼기	check: button, and in the dialog
+dmLaunchFilmsWork	正在去掉… %1$s	Leaving them out… %1$s	Quitando… %1$s		Removendo… %1$s		빼는 중… %1$s	check: while it works. The place is a percentage
+dmLaunchFilmsAsk	去掉过场动画？	Leave Out the Cutscenes?	¿Quitar las cinemáticas?		Remover as cinemáticas?		시네마틱을 뺄까요?	dialog title
+dmLaunchFilmsAskText	会从这台设备的游戏文件里删除剧情动画，腾出 %1$s GB。游戏会跳过它们。要恢复，只能重新复制游戏数据。	This deletes the story films from the game files on this device and frees %1$s GB. The game skips them. To get them back, you have to copy the game data again.	Esto borra los vídeos de la historia de los archivos del juego en este dispositivo y libera %1$s GB. El juego se los salta. Para recuperarlos, tendrás que volver a copiar los datos del juego.		Isto apaga os vídeos da história dos arquivos do jogo neste dispositivo e libera %1$s GB. O jogo os pula. Para tê-los de volta, será preciso copiar os dados do jogo de novo.		이 기기의 게임 파일에서 스토리 영상을 삭제하고 %1$s GB를 확보합니다. 게임은 영상을 건너뜁니다. 되돌리려면 게임 데이터를 다시 복사해야 합니다.	dialog
+dmLaunchFilmsNot	过场动画没有去掉	The Cutscenes Are Still There	Las cinemáticas siguen ahí		As cinemáticas continuam lá		시네마틱이 그대로 있습니다	dialog title after an error
+dmLaunchFilmsCard	这张 SD 卡的格式无法腾出空间。请先把游戏文件夹移到内部存储。	The format of this SD card can't free the space. Move the game folder to internal storage first.	El formato de esta tarjeta SD no permite liberar el espacio. Mueve antes la carpeta del juego al almacenamiento interno.		O formato deste cartão SD não permite liberar o espaço. Mova antes a pasta do jogo para o armazenamento interno.		이 SD 카드의 형식으로는 공간을 확보할 수 없습니다. 먼저 게임 폴더를 내부 저장소로 옮기세요.	dialog
+dmLaunchFilmsSpace	处理时需要约 0.6 GB 可用空间，完成后会释放。请先腾出一些空间。	While it works, this needs about 0.6 GB of free space. Free some space first.	Mientras trabaja, necesita unos 0,6 GB libres. Libera antes algo de espacio.		Enquanto trabalha, precisa de cerca de 0,6 GB livres. Libere antes um pouco de espaço.		작업 중에 약 0.6 GB의 여유 공간이 필요합니다. 먼저 공간을 확보하세요.	dialog
+dmLaunchFilmsRunning	请先关闭游戏。	Close the game first.	Cierra primero el juego.		Feche o jogo primeiro.		먼저 게임을 종료하세요.	dialog
+dmCompanionLevel	等级 %1$d	Level %1$d	Nivel %1$d		Nível %1$d		레벨 %1$d	second screen, on the map's lower edge
+dmLoadCopy	正在复制游戏文件	Copying Game Files	Copiando archivos del juego		Copiando arquivos do jogo		게임 파일 복사 중	loading screen: title, first start
+dmLoadCopyNote	只需第一次。请保持 App 打开。	Only needed the first time. Keep the app open.	Solo hace falta la primera vez. Mantén la app abierta.		Só é necessário na primeira vez. Mantenha o app aberto.		처음 한 번만 필요합니다. 앱을 열어 두세요.	loading screen
+dmLoadSeconds	约剩 %1$d 秒	About %1$d seconds left	Quedan unos %1$d segundos		Cerca de %1$d segundos restantes		약 %1$d초 남음	loading screen
+dmLoadSoon	即将完成	Almost done	Casi listo		Quase pronto		거의 완료	loading screen
+dmLoadStart	正在启动游戏	Starting the Game	Iniciando el juego		Iniciando o jogo		게임 시작 중	loading screen: title, every start
+dmLoadLong	这次启动比平时久，游戏仍在载入。	This start takes longer than usual. The game is still loading.	Este inicio tarda más de lo normal. El juego sigue cargando.		Este início está demorando mais que o normal. O jogo ainda está carregando.		평소보다 오래 걸리고 있습니다. 게임을 계속 불러오는 중입니다.	loading screen
+dmLoadSpace	空间不足	Not Enough Space	Espacio insuficiente		Espaço insuficiente		저장 공간 부족	loading screen: title of an error
+dmLoadSpaceText	游戏文件需要 %1$s，现在可用 %2$s。请腾出空间，然后重试。	The game files need %1$s, and %2$s are free. Make space on this device, then try again.	Los archivos del juego necesitan %1$s y hay %2$s libres. Libera espacio en el dispositivo e inténtalo de nuevo.		Os arquivos do jogo precisam de %1$s e há %2$s livres. Libere espaço no dispositivo e tente de novo.		게임 파일에 %1$s가 필요하지만 %2$s만 사용할 수 있습니다. 공간을 확보한 뒤 다시 시도하세요.	loading screen
+dmLoadStopped	复制没有完成	Copying Stopped	La copia se detuvo		A cópia parou		복사가 중단되었습니다	loading screen: title of an error
+dmLoadFailed	游戏无法启动	The Game Can't Start	El juego no puede iniciarse		O jogo não pode iniciar		게임을 시작할 수 없습니다	loading screen: title of an error
+dmLoadTipExtras	社区制作的额外功能一开始是关闭的，可在“选项”的“自定义”中打开。	Extras from the community are off at first. You find them under Options, Custom.	Los extras de la comunidad están desactivados al principio. Los encuentras en Opciones, Extras.		Os extras da comunidade começam desativados. Você os encontra em Opções, Extras.		커뮤니티 추가 기능은 처음에 꺼져 있습니다. 옵션의 사용자 탭에서 켤 수 있습니다.	loading screen: tip
+dmLoadTipSave	离开 App 时会保存游戏。	Leaving the app saves your game.	Al salir de la app se guarda la partida.		Sair do app salva o seu jogo.		앱을 나가면 게임이 저장됩니다.	loading screen: tip
+dmLoadTipMap	点一下这块屏幕上的地图，它会占满整个屏幕。	Tap the map on this screen and it fills the whole screen.	Toca el mapa en esta pantalla y la ocupará por completo.		Toque no mapa nesta tela e ele ocupa a tela inteira.		이 화면의 지도를 누르면 화면 전체로 커집니다.	loading screen: tip on two screens
+dmLoadTipDrink	点一下这块屏幕上的药水即可喝下。	Tap a potion on this screen to drink it.	Toca una poción en esta pantalla para beberla.		Toque em uma poção nesta tela para bebê-la.		이 화면의 물약을 누르면 마십니다.	loading screen: tip on two screens
+dmDriverSection	图形	Graphics	Gráficos		Gráficos		그래픽	Customize: section
+dmDriver	图形驱动	Graphics Driver	Controlador gráfico		Driver gráfico		그래픽 드라이버	Customize: row, and title of that screen
+dmDriverChange	更改	Change	Cambiar		Alterar		변경	Customize: button
+dmDriverOwn	本机自带的驱动	This Device's Own Driver	El controlador de este dispositivo		O driver deste dispositivo		이 기기의 기본 드라이버	Customize and drivers: name
+dmDriverOwnText	随设备提供。	It came with the device.	Venía con el dispositivo.		Veio com o dispositivo.		기기에 포함된 드라이버입니다.	drivers: about the device's own
+dmDriverFailed	无法正常工作，现在使用本机自带的驱动。	Didn't work, so the device's own is used.	No funcionó. Se usa el del dispositivo.		Não funcionou. O do dispositivo é usado.		작동하지 않아 기본 드라이버를 사용합니다.	Customize and drivers
+dmDriverFailedHead	添加的驱动无法正常工作	The added driver didn't work	El controlador añadido no funcionó	El controlador agregado no funcionó	O driver adicionado não funcionou		추가한 드라이버가 작동하지 않았습니다	Start: message
+dmDriverFailedNote	已恢复本机自带的驱动，可以开始游戏。	The device's own driver is on again. You can play.	Vuelve a usarse el del dispositivo. Puedes jugar.		O driver do dispositivo voltou a ser usado. Você pode jogar.		기본 드라이버로 돌아왔습니다. 플레이할 수 있습니다.	Start: message
+dmDriverChangeGo	更换驱动	Change Driver	Cambiar controlador		Alterar driver		드라이버 변경	Start: button
+dmDriverInUse	使用中	In Use	En uso		Em uso		사용 중	drivers: instead of the button Use
+dmDriverAdd	添加 ZIP 文件	Add ZIP File	Añadir archivo ZIP	Agregar archivo ZIP	Adicionar arquivo ZIP		ZIP 파일 추가	drivers: button
+dmDriverNote	在使用 Adreno 芯片的设备上，Turnip 驱动可能更快，或修正画面错误。请只添加来源可信的驱动。	On devices with an Adreno chip, a Turnip driver can be faster or correct errors in the picture. Only add drivers from a source you trust.	En dispositivos con chip Adreno, un controlador Turnip puede ser más rápido o corregir errores de la imagen. Añade solo controladores de una fuente en la que confíes.	En dispositivos con chip Adreno, un controlador Turnip puede ser más rápido o corregir errores de la imagen. Agrega solo controladores de una fuente en la que confíes.	Em dispositivos com chip Adreno, um driver Turnip pode ser mais rápido ou corrigir erros na imagem. Adicione apenas drivers de uma fonte confiável.		Adreno 칩을 사용하는 기기에서는 Turnip 드라이버가 더 빠르거나 화면 오류를 고칠 수 있습니다. 믿을 수 있는 곳에서 받은 드라이버만 추가하세요.	drivers: below the list
+dmDriverRemove	移除	Remove	Eliminar		Remover		제거	drivers: button, and in the dialog
+dmDriverRemoveAsk	移除这个驱动？	Remove This Driver?	¿Eliminar este controlador?		Remover este driver?		이 드라이버를 제거할까요?	dialog title
+dmDriverRemoveText	“%1$s”会从 App 中删除。要恢复，请重新添加它的 ZIP 文件。	“%1$s” is deleted from the app. To get it back, add its ZIP file again.	“%1$s” se borra de la app. Para recuperarlo, vuelve a añadir su archivo ZIP.	“%1$s” se borra de la app. Para recuperarlo, vuelve a agregar su archivo ZIP.	“%1$s” é apagado do app. Para tê-lo de volta, adicione o arquivo ZIP de novo.		“%1$s”이(가) 앱에서 삭제됩니다. 되돌리려면 ZIP 파일을 다시 추가하세요.	dialog
+dmDriverNot	无法添加驱动	The Driver Can't Be Added	No se puede añadir el controlador	No se puede agregar el controlador	Não é possível adicionar o driver		드라이버를 추가할 수 없습니다	dialog title
+dmDriverNotZip	这个文件里没有可用的图形驱动。需要的是包含 meta.json 的 ZIP。	This file holds no graphics driver for Android. It has to be a ZIP with a file “meta.json” in it.	Este archivo no contiene un controlador gráfico para Android. Debe ser un ZIP que incluya el archivo “meta.json”.		Este arquivo não contém um driver gráfico para Android. Precisa ser um ZIP com o arquivo “meta.json”.		이 파일에는 Android용 그래픽 드라이버가 없습니다. “meta.json”이 들어 있는 ZIP이어야 합니다.	dialog
+dmDriverNotFit	这个驱动不适合本机或当前的 Android 版本。	This driver doesn't fit this device or its Android version.	Este controlador no es adecuado para este dispositivo o su versión de Android.		Este driver não serve para este dispositivo ou para a versão do Android.		이 드라이버는 이 기기나 Android 버전에 맞지 않습니다.	dialog
+dmDriverFull	已经有 %1$d 个驱动。请先移除一个。	There are already %1$d drivers. Remove one first.	Ya hay %1$d controladores. Elimina uno antes.		Já há %1$d drivers. Remova um antes.		이미 드라이버가 %1$d개 있습니다. 먼저 하나를 제거하세요.	dialog
+dmDriverWindow	这台设备没有文件选择窗口。	This device has no window for choosing files.	Este dispositivo no tiene ventana para elegir archivos.		Este dispositivo não tem janela para escolher arquivos.		이 기기에는 파일 선택 창이 없습니다.	dialog
+dmUpdates	更新	Updates	Actualizaciones		Atualizações		업데이트	Customize: button; page title; name of the message in Android
+dmUpdateHere	Diablo 2 Mobile %1$s 已发布	Diablo 2 Mobile %1$s is here	Ya está aquí Diablo 2 Mobile %1$s		Diablo 2 Mobile %1$s chegou		Diablo 2 Mobile %1$s 출시	Start: message
+dmUpdateImportant	重要更新：%1$s	Important update: %1$s	Actualización importante: %1$s		Atualização importante: %1$s		중요 업데이트: %1$s	Start: message
+dmUpdateNews	新内容	What's New	Novedades		Novidades		새로운 점	Start and Updates: button
+dmUpdateNewsIn	%1$s 的新内容	What's New in %1$s	Novedades de la %1$s		Novidades da %1$s		%1$s의 새로운 점	page title
+dmUpdateFilesStay	保持不变。	They stay as they are.	Se quedan como están.		Ficam como estão.		그대로 유지됩니다.	What's New: game files
+dmUpdateFilesAgain	更新后需要重新生成，大约 7 分钟。	They have to be built again after the update, about 7 minutes.	Hay que crearlos de nuevo después, unos 7 minutos.		Precisam ser criados de novo depois, cerca de 7 minutos.		업데이트 후 다시 만들어야 합니다. 약 7분 걸립니다.	What's New: game files
+dmUpdateFilesGone	需要重新生成，但找不到 Nintendo Switch 文件。	They have to be built again. Your Nintendo Switch files are missing.	Hay que crearlos de nuevo. Faltan tus archivos de Nintendo Switch.		Precisam ser criados de novo. Faltam seus arquivos do Nintendo Switch.		다시 만들어야 하지만 Nintendo Switch 파일이 없습니다.	What's New: game files
+dmUpdateFilesComputer	它们是在电脑上制作的。请先在电脑上重新制作。	They are from a computer. Build new ones there first.	Son de un ordenador. Antes crea allí unos nuevos.		São de um computador. Antes, crie novos lá.		컴퓨터에서 만든 파일입니다. 먼저 컴퓨터에서 새로 만드세요.	What's New: game files
+dmUpdateWait	建议以后再更新：没有新的游戏文件就无法游戏。	Better update later: without new game files you can't play.	Mejor actualiza más tarde: sin archivos nuevos no puedes jugar.		Melhor atualizar depois: sem arquivos novos não dá para jogar.		나중에 업데이트하세요. 새 게임 파일이 없으면 플레이할 수 없습니다.	What's New: below, with the two before
+dmUpdateSaves	角色和设置	Characters and Settings	Personajes y ajustes		Personagens e configurações		캐릭터와 설정	What's New
+dmUpdateSavesText	都会保留。更新前会先保存所有角色的副本。	They stay. A copy of all characters is saved first.	Se conservan. Antes se guarda una copia de todos los personajes.		Continuam aqui. Antes, uma cópia de todos os personagens é salva.		그대로 유지됩니다. 먼저 모든 캐릭터의 사본을 저장합니다.	What's New
+dmUpdateLoad	下载	Download	Descarga		Download		다운로드	What's New; second step of an update
+dmUpdateLoadText	%1$s MB。可用空间 %2$s GB。	%1$s MB. %2$s GB are free.	%1$s MB. Hay %2$s GB libres.		%1$s MB. Há %2$s GB livres.		%1$s MB. 여유 공간 %2$s GB.	What's New: size and free space
+dmUpdateGo	更新	Update	Actualizar		Atualizar		업데이트	button
+dmUpdateLater	以后再说	Later	Más tarde		Mais tarde		나중에	button
+dmUpdateSkip	跳过这个版本	Skip This Version	Omitir esta versión		Pular esta versão		이 버전 건너뛰기	button
+dmUpdateFirst	第一次更新之前	Before the First Update	Antes de la primera actualización		Antes da primeira atualização		첫 업데이트 전에	page title
+dmUpdateInstall	1. 安装	1. Install	1. Instalar		1. Instalar		1. 설치	first switch: heading
+dmUpdateInstallHead	让 App 安装更新	Let the app install updates	Instalar actualizaciones		Instalar atualizações		앱이 업데이트를 설치하게 하기	first switch
+dmUpdateInstallText	Android 会询问一次，是否允许这个 App 安装更新。	Android asks once whether this app may install its updates.	Android pregunta una vez si esta app puede instalar sus actualizaciones.		O Android pergunta uma vez se este app pode instalar suas atualizações.		이 앱이 업데이트를 설치해도 되는지 Android가 한 번 묻습니다.	first switch
+dmUpdateInstallNeed	必需	Needed	Necesario		Necessário		필수	first switch: below the picture
+dmUpdateReopen	2. 重新打开	2. Reopen	2. Reabrir		2. Reabrir		2. 다시 열기	second switch: heading
+dmUpdateReopenHead	让 App 自动重新打开	Let the app reopen itself	Reabrir la app sola		Reabrir o app sozinho		앱이 스스로 다시 열리게 하기	second switch
+dmUpdateReopenText	Android 把它叫做“显示在其他应用的上层”。请在列表里选择 %1$s。	Android calls this “Display over other apps”. Choose %1$s in the list.	Android lo llama “Mostrar sobre otras aplicaciones”. Elige %1$s en la lista.		O Android chama isso de “Sobrepor a outros apps”. Escolha %1$s na lista.		Android에서는 “다른 앱 위에 표시”라고 합니다. 목록에서 “%1$s” 항목을 선택하세요.	second switch, with Android's own name for it; %1$s is the name Android shows for the app
+dmUpdateReopenNeed	可选。不允许的话，请自己重新打开。	Optional. Without it, open the app yourself.	Opcional. Sin esto, abre la app manualmente.		Opcional. Sem isso, abra o app manualmente.		선택 사항. 허용하지 않으면 직접 다시 여세요.	second switch: below the picture
+dmUpdateAllow	允许	Allow	Permitir		Permitir		허용	button
+dmUpdateAllowed	已允许	Allowed	Permitido		Permitido		허용됨	instead of the button
+dmUpdating	正在更新到 %1$s	Updating to %1$s	Actualizando a la %1$s		Atualizando para a %1$s		%1$s 업데이트 중	page title, and the message in Android's list
+dmUpdateStepCopy	角色副本	Copy of the Characters	Copia de los personajes		Cópia dos personagens		캐릭터 사본	first step
+dmUpdateStepInstall	检查并安装	Check and Install	Comprobar e instalar		Verificar e instalar		확인 및 설치	third step
+dmUpdateOf	%1$s / %2$s MB	%1$s of %2$s MB	%1$s de %2$s MB		%1$s de %2$s MB		%2$s MB 중 %1$s MB	loaded so far
+dmUpdateStay	随时可以停止。新版本装好之前，现在的版本一直保留。	You can stop at any time. Your version stays until the new one is installed.	Puedes detenerlo cuando quieras. Tu versión sigue ahí hasta instalar la nueva.		Você pode parar quando quiser. Sua versão fica até a nova ser instalada.		언제든지 중지할 수 있습니다. 새 버전이 설치될 때까지 현재 버전이 유지됩니다.	updating
+dmUpdateCloses	App 现在会关闭，然后自动重新打开。	The app closes now and reopens by itself.	La app se cierra ahora y se vuelve a abrir sola.		O app fecha agora e abre de novo sozinho.		앱이 닫혔다가 저절로 다시 열립니다.	updating: the last seconds
+dmUpdateClosesOpen	App 现在会关闭。之后请重新打开。	The app closes now. Open it again afterwards.	La app se cierra ahora. Después, ábrela de nuevo.		O app fecha agora. Depois, abra-o de novo.		앱이 닫힙니다. 잠시 후 다시 여세요.	updating: the last seconds, without the second switch
+dmUpdateStopAsk	停止更新？	Stop Updating?	¿Detener la actualización?		Parar a atualização?		업데이트를 중지할까요?	dialog title
+dmUpdateStopText	已下载的部分会保留，以后可以继续。	What is loaded is kept. You can continue later.	Lo descargado se conserva. Puedes continuar más tarde.		O que foi baixado fica guardado. Você pode continuar depois.		받은 부분은 보관됩니다. 나중에 계속할 수 있습니다.	dialog
+dmUpdateKeep	继续更新	Keep Updating	Seguir actualizando		Continuar atualizando		계속 업데이트	dialog button
+dmUpdateFinished	更新完成	Update finished	Actualización terminada		Atualização concluída		업데이트 완료	message in Android's list
+dmUpdateTap	点按即可开始游戏	Tap to play	Toca para jugar		Toque para jogar		눌러서 플레이	message in Android's list
+dmUpdateDone	已更新到 %1$s	Updated to %1$s	Actualizado a la %1$s		Atualizado para a %1$s		%1$s 업데이트 완료	Start: message, once
+dmUpdateDoneNote	角色和设置没有变化。	Characters and settings are unchanged.	Los personajes y ajustes siguen igual.		Personagens e configurações continuam iguais.		캐릭터와 설정은 그대로입니다.	Start: message, once
+dmUpdateRebuild	请重新生成游戏文件	Build the game files again	Crea de nuevo los archivos		Crie os arquivos de novo		게임 파일을 다시 만드세요	Start: message, once
+dmUpdateRebuildNote	已更新到 %1$s。生成大约需要 7 分钟。请先接上充电器。	Updated to %1$s. Building takes about 7 minutes. Connect the charger first.	Actualizado a la %1$s. Tarda unos 7 minutos. Conecta antes el cargador.		Atualizado para a %1$s. Leva cerca de 7 minutos. Conecte o carregador antes.		%1$s 업데이트 완료. 만드는 데 약 7분 걸립니다. 먼저 충전기를 연결하세요.	Start: message, once
+dmUpdateFailed	更新没有完成	Update Stopped	La actualización se detuvo		A atualização parou		업데이트가 중단되었습니다	page title
+dmUpdateStill	%1$s 版仍然可用，可以照常游戏。	Version %1$s still works. You can play as before.	La versión %1$s sigue funcionando. Puedes jugar como antes.		A versão %1$s continua funcionando. Você pode jogar como antes.		%1$s 버전은 그대로 작동합니다. 이전처럼 플레이할 수 있습니다.	after a problem
+dmUpdateFailNet	连接断开了。已下载的部分会保留。	The connection was lost. What is loaded is kept.	Se perdió la conexión. Lo descargado se conserva.		A conexão caiu. O que foi baixado fica guardado.		연결이 끊겼습니다. 받은 부분은 보관됩니다.	problem
+dmUpdateFailSpace	空间不足。更新需要 %1$s MB，现在可用 %2$s MB。	Not enough space. The update needs %1$s MB, and %2$s MB are free.	No hay espacio. La actualización necesita %1$s MB y hay %2$s MB libres.		Falta espaço. A atualização precisa de %1$s MB e há %2$s MB livres.		공간이 부족합니다. %1$s MB가 필요하지만 %2$s MB만 남았습니다.	problem
+dmUpdateFailAndroid	Android 没有安装这个更新。	Android didn't install the update.	Android no instaló la actualización.		O Android não instalou a atualização.		Android가 업데이트를 설치하지 않았습니다.	problem
+dmUpdateFailFile	下载的文件不正确，已删除。	The loaded file isn't right, so it was deleted.	El archivo descargado no es correcto y se eliminó.		O arquivo baixado não está correto e foi apagado.		받은 파일이 올바르지 않아 삭제했습니다.	problem
+dmUpdateFailCopy	无法复制角色，所以什么都没有改动。	The characters couldn't be copied, so nothing was changed.	No se pudieron copiar los personajes, así que no se ha cambiado nada.		Não foi possível copiar os personagens, então nada foi alterado.		캐릭터를 복사하지 못해 아무것도 바꾸지 않았습니다.	problem
+dmUpdateCopyAsk	不保存副本就更新？	Update without a copy?	¿Actualizar sin la copia?		Atualizar sem a cópia?		사본 없이 업데이트할까요?	dialog title, after dmUpdateFailCopy and Try Again
+dmUpdateCopyText	更新不会改动角色，只是没有额外的副本。	An update doesn't change your characters. Only the extra copy would be missing.	La actualización no cambia los personajes. Solo faltaría la copia adicional.		A atualização não altera os personagens. Só faltaria a cópia extra.		업데이트는 캐릭터를 바꾸지 않습니다. 추가 사본만 없게 됩니다.	dialog
+dmUpdateCopyNot	不保存副本	Without a Copy	Sin copia		Sem cópia		사본 없이	dialog button
+dmUpdateNot	还没有检查过。	Not checked yet.	Aún sin comprobar.		Ainda não verificado.		아직 확인하지 않았습니다.	Updates, when Check at Every Start is off
+dmUpdateNewest	已是最新版本。今天 %1$s 检查过。	This is the newest version. Checked today at %1$s.	Es la versión más reciente. Comprobado hoy a las %1$s.		Esta é a versão mais recente. Verificado hoje às %1$s.		최신 버전입니다. 오늘 %1$s에 확인했습니다.	Updates; %1 = time
+dmUpdateThere	%1$s 版已发布。	Version %1$s is here.	Ya está la versión %1$s.		A versão %1$s chegou.		%1$s 버전이 나왔습니다.	Updates
+dmUpdateSkipped	%1$s 版已发布，你跳过了它。	Version %1$s is here. You skipped it.	Ya está la versión %1$s. La omitiste.		A versão %1$s chegou. Você a pulou.		%1$s 버전이 나왔습니다. 건너뛴 버전입니다.	Updates
+dmUpdateOffline	GitHub 没有响应。有网络连接吗？	GitHub didn't answer. Is there a connection?	GitHub no respondió. ¿Hay conexión?		O GitHub não respondeu. Há conexão?		GitHub가 응답하지 않습니다. 연결되어 있나요?	Updates
+dmUpdateChecking	正在检查…	Checking…	Comprobando…		Verificando…		확인 중…	Updates
+dmUpdateNow	立即检查	Check Now	Comprobar		Verificar		지금 확인	Updates: button
+dmUpdateEvery	每次启动时检查	Check at Every Start	Comprobar en cada inicio		Verificar a cada início		시작할 때마다 확인	Updates
+dmUpdateEveryOn	已开启。只向 GitHub 询问最新版本。	On. Only asks GitHub for the newest version.	Activado. Solo pregunta a GitHub por la última versión.		Ligado. Só pergunta ao GitHub qual é a versão mais recente.		켜짐. GitHub에 최신 버전만 묻습니다.	Updates
+dmUpdateEveryOff	已关闭。App 不会自己联网。	Off. The app never goes online by itself.	Desactivado. La app nunca se conecta por su cuenta.		Desligado. O app nunca se conecta sozinho.		꺼짐. 앱이 스스로 인터넷에 연결하지 않습니다.	Updates
+dmUpdateOff	关闭	Turn Off	Desactivar		Desligar		끄기	button
+dmUpdateOn	开启	Turn On	Activar		Ligar		켜기	button
+dmUpdateComes	更新后自动打开	Reopen after an Update	Reabrir tras actualizar		Reabrir após atualizar		업데이트 후 다시 열기	Updates
+dmUpdateComesOn	已允许。App 会自动重新打开。	Allowed. The app reopens by itself.	Permitido. La app se abre sola.		Permitido. O app abre sozinho.		허용됨. 앱이 저절로 다시 열립니다.	Updates
+dmUpdateComesOff	未允许。更新后请自己重新打开。	Not allowed. After an update, open the app yourself.	No permitido. Tras actualizar, abre la app manualmente.		Não permitido. Após atualizar, abra o app manualmente.		허용되지 않음. 업데이트 후 직접 다시 여세요.	Updates
+dmLanguage	zh	en	es		pt		ko	not shown: which column of update.json the texts of a new version come from

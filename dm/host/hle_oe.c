@@ -321,6 +321,36 @@ static void s3g_feed(double iv_ms) {
     if (lv != old) { hold = now + 4 * S3_SEC; atomic_store(&g_s3g_scale, lv ? cfg * g_s3g_mult[lv - 1] : 0.0f);
         LOG("3D 比例控制（按 GPU 耗时）：帧 %.1f ms、GPU %.1f ms → %s到第 %d 档（3D 比例 %.2f）", fr, g, lv > old ? "降" : "升", lv, lv ? cfg * g_s3g_mult[lv - 1] : cfg); }
 }
+// The fast controller (dm_scale3d_fast.h), on by default on Android; DM_3D_SCALE_FAST=0 / 1 picks the one above / this one, to compare them. It also judges the character selection, and
+// pauses while a loading screen is up
+#include "dm_scale3d_fast.h"
+__attribute__((weak)) double xbg_fast_gpu_ms(void) { return -1; }                          // GPU time per frame, the last 6 frames; -1 = not known (xbg_game.cpp)
+__attribute__((weak)) void xbg_fast_gpu_invalidate(uint64_t frame) { (void)frame; }        // forget the frames up to this one: they had another size
+static _Atomic float g_scale3d_cur = 1.0f;
+static int s3f_on(void) { static int on = -1; if (on < 0) { const char *e = getenv("DM_3D_SCALE_FAST");
+#ifdef __ANDROID__
+    on = !e || *e != '0';
+#else
+    on = e && *e == '1';
+#endif
+    } return on; }
+static void s3f_feed(float cfg, float floor, long inj0, long inj1) {
+    static s3f_ctl c; static float scale[S3_NLV + 1]; static float cfg0; static int scene; static uint64_t last;
+    int mtl_fps_target(void), dm_loadscreen_up(void); uint64_t now = now_ns(); double iv = last ? (now - last) / 1e6 : 0; last = now;
+    if (cfg != cfg0) { cfg0 = cfg; c.max_level = s3_max_level(cfg, floor); for (int i = 0; i <= c.max_level; i++) scale[i] = s3_level_scale(cfg, i); c.scale = scale; s3f_reset(&c, 0); c.applying = 1; }   // applying: the targets still have the old size
+    if (atomic_load(&g_3d_quality_mode) == 1) { if (c.level || c.good_ms) s3f_reset(&c, 0); atomic_store(&g_scale3d_level, 0); return; }
+    int to = dm_loadscreen_up() ? 0 : dm_ingame_now() ? 2 : 1, moved = to != scene || atomic_exchange(&g_scale3d_resumed, 0); scene = to;
+    double per = 1000.0 / mtl_fps_target(); if (per != c.period_ms) { c.period_ms = per; s3f_reset(&c, c.level); moved = 1; }
+    if (!to) { s3f_clear(&c); return; }
+    if (moved) { xbg_fast_gpu_invalidate(dm_nvn_frame_count()); if (!c.applying) s3f_applied(&c, now); }
+    float cur = atomic_load(&g_scale3d_cur), want = s3_level_scale(cfg, c.level);
+    if (c.applying && cur > want - 1e-4f && cur < want + 1e-4f) s3f_applied(&c, now);   // scale3d_tick has made the new targets
+    c.gpu_ms = xbg_fast_gpu_ms();
+    if (inj0 >= 0) { long f = (long)dm_nvn_frame_count(); iv = f >= inj0 && f <= inj1 ? 1.4 * per : per; }   // DM_3D_SCALE_DYN_INJECT: these frames count as 40% late, all others as on time
+    int was = c.level, lv = s3f_step(&c, iv, now);
+    if (lv != was) LOG("3D scale: level %d -> %d (%.2f), GPU %.1f ms, cap %d fps, next raise after %.1f s", was, lv, s3_level_scale(cfg, lv), c.gpu_ms, mtl_fps_target(), c.raise_ms / 1e3);
+    atomic_store(&g_scale3d_level, lv);
+}
 void dm_3d_scale_feed(double iv_ms) {   // 出图线程每帧调（diag.c dm_perf_present 转来）：实际上屏间隔 ms，−1 = 被丢弃，0 = 无读数 | called by the present thread every frame (forwarded from diag.c dm_perf_present): actual present interval in ms, −1 = dropped, 0 = no reading
     static scale3d_ctl c; static int on = -1; static long inj0 = -1, inj1 = -1; static float fl, mcfg = -1;
     if (on < 0) { const char *e = getenv("DM_3D_SCALE_DYN"), *j = getenv("DM_3D_SCALE_DYN_INJECT"); on = !(e && !strcmp(e, "0")) && !getenv("DM_THERMAL_NOFALLBACK");
@@ -335,6 +365,8 @@ void dm_3d_scale_feed(double iv_ms) {   // 出图线程每帧调（diag.c dm_per
           mcfg = cf; c.max_level = s3_max_level(cf, fl);
           LOG("3D 比例控制：%s，配置 %.2f，下限 %.2f（第 %d 档）", on ? "开" : "关", cf, s3_level_scale(cf, c.max_level), c.max_level); } }
     if (!on) return;
+    { int dm_idle(void); if (dm_idle()) { atomic_store(&g_scale3d_resumed, 1); return; } }   // 30 fps because nobody plays says nothing about the load; afterwards it starts afresh, as after a stay in the background
+    if (s3f_on()) { s3f_feed(mcfg, fl, inj0, inj1); return; }
     if (s3g_on() && atomic_load(&g_3d_quality_mode) != 1) { s3g_feed(iv_ms); return; }
     if (atomic_load(&g_3d_quality_mode) == 1) { if (c.level) { c.level = 0; LOG("3D 比例控制：画质优先，回到配置值"); } atomic_store(&g_scale3d_level, 0); return; }
     uint64_t now = now_ns();
@@ -351,7 +383,6 @@ void dm_3d_scale_feed(double iv_ms) {   // 出图线程每帧调（diag.c dm_per
     atomic_store(&g_scale3d_level, lv);
 }
 void dm_3d_scale_hot(int hot) { (void)hot; }   // 过热不再直接降档（改按实际掉帧）；保留符号给前端 | overheating no longer lowers the level directly (now by actual dropped frames); the symbol is kept for the front end
-static _Atomic float g_scale3d_cur = 1.0f;
 float dm_3d_scale_cur(void) { return atomic_load(&g_scale3d_cur); }
 static void scale3d_tick(void) {
     static float cur = 1.0f; static module_t *main; static int found;
@@ -366,13 +397,18 @@ static void scale3d_tick(void) {
     float want = dm_nvn_ruler_truth() ? 1.0f : dyn;
     if (want == cur || !main || dm_nvn_frame_count() < 30) return;
     uintptr_t renderer = *(uintptr_t *)(main->base + DA(0x31e0848)); if (!renderer) return;
-    uint32_t ow = *(uint32_t *)(renderer + 0xee88), oh = *(uint32_t *)(renderer + 0xee8c); if (!ow || !oh) return;
+    uint32_t ow = *(uint32_t *)(renderer + DF_RENDER(0xee88)), oh = *(uint32_t *)(renderer + DF_RENDER(0xee8c)); if (!ow || !oh) return;
+    // 写之前先认一下：这格应是 0.3–1.0 的比例、输出尺寸应像个屏幕；不像就是这一版的布局又变了，不写，记一次红
+    // Check before writing: the slot must hold a scale of 0.3-1.0 and the output size must look like a screen; otherwise this version's layout changed again: do not write, log red once
+    { float now_s = *(float *)(renderer + DF_RENDER(0x66a4)); static int bad;
+      if (!(now_s >= 0.3f && now_s <= 1.0f) || ow > 8192 || oh > 8192) { if (!bad++) LOG("【红】3D 渲染比例：渲染器布局对不上（比例 %g，输出 %ux%u），不改", now_s, ow, oh); return; } }
     { extern void mtl_rt_force_full(int) __attribute__((weak)); if (mtl_rt_force_full) mtl_rt_force_full(4); }   // 运行时外推：换比例前后几帧一律全画（主通道换尺寸那帧不能外推） | runtime extrapolation: the few frames before and after a scale change are all drawn in full (the frame where the main pass changes size cannot be extrapolated)
-    float *scale = (float *)(renderer + 0x66a4); dm_guest_write_prepare(scale, sizeof *scale); *scale = want;
+    uint64_t t0 = now_ns(), f0 = dm_nvn_frame_count();
+    float *scale = (float *)(renderer + DF_RENDER(0x66a4)); dm_guest_write_prepare(scale, sizeof *scale); *scale = want;
     ((void (*)(uint32_t, uint32_t))(main->base + DA(0x8582f0)))(ow, oh);
-    cur = want; atomic_store(&g_scale3d_cur, want);
-    LOG("3D 渲染比例 %.2f：3D 目标 %ux%u，输出 %ux%u（帧 %llu）", want, *(uint32_t *)(renderer + 0xee78), *(uint32_t *)(renderer + 0xee7c),
-        *(uint32_t *)(renderer + 0xee88), *(uint32_t *)(renderer + 0xee8c), (unsigned long long)dm_nvn_frame_count());
+    double took = (now_ns() - t0) / 1e6; xbg_fast_gpu_invalidate(f0); cur = want; atomic_store(&g_scale3d_cur, want);
+    LOG("3D 渲染比例 %.2f：3D 目标 %ux%u，输出 %ux%u（帧 %llu，%.1f ms）", want, *(uint32_t *)(renderer + DF_RENDER(0xee78)), *(uint32_t *)(renderer + DF_RENDER(0xee7c)),
+        *(uint32_t *)(renderer + DF_RENDER(0xee88)), *(uint32_t *)(renderer + DF_RENDER(0xee8c)), (unsigned long long)f0, took);
 }
 HLE_FORCE("_ZN2nn2oe25TryPopNotificationMessageEPj", "系统通知队列；前端状态变化入队", unsigned, h_oe_TryPopMsg, uint32_t *msg) {
     scale3d_tick();
@@ -402,7 +438,7 @@ HLE_FORCE("_ZN2nn2oe44SetPerformanceModeChangedNotificationEnabledEb", "性能�
 // nn::settings::LanguageCode = struct { char string[8]; }，8 字节按值返回在 x0
 // nn::settings::LanguageCode = struct { char string[8]; }, 8 bytes returned by value in x0
 HLE_FORCE("_ZN2nn2oe18GetDesiredLanguageEv", "系统语言查询；按 DM_LANG 给值", uint64_t, h_oe_GetLang, void) {
-    const char *e = getenv("DM_LANG");
+    const char *e = getenv("DM_LANG"); if (e && !strncmp(e, "ru", 2)) e = "en-US";   // no Russian in this fork (dm_i18n.c)
     char code[8] = {0};
     strncpy(code, e ? e : "zh-Hans", sizeof code - 1);
     uint64_t v; memcpy(&v, code, 8);

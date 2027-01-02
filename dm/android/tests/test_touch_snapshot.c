@@ -3,6 +3,7 @@
  * implementation of layout serialization, hit testing, or key latching.
  * Compile with the repository root on -I. NDK: --target=aarch64-linux-android31 -O2 -ffunction-sections -fdata-sections
  * -I <repo> -Wl,--gc-sections -Wl,--no-undefined -lm.
+ * macOS host: clang -I <repo> -lm.
  * This executable never opens saves, starts the guest, or sends Android input.
  */
 #include <inttypes.h>
@@ -41,6 +42,15 @@ static void unexpected_host_call(const char *name) {
  */
 uint64_t now_ns(void) { return test_clock_ns; }
 uint64_t dm_input_samples(void) { return test_sample; }
+int dm_drop_haptic_take(void) { return 0; }
+void front_android_drop_haptic(int tier, int strength) { (void)tier; (void)strength; unexpected_host_call(__func__); }
+static uint32_t rebuilds; uint32_t dm_padmode_rebuilds(void) { return rebuilds; }
+static struct { int game; uint64_t scene, world; unsigned calls; } told;   /* what the skill button recognition was told last */
+void dm_touch_game_set_scene(int game, uint64_t s, uint64_t w) { told.game = game; told.scene = s; told.world = w; ++told.calls; }
+static int film;
+int dm_movie_on(void) { return film; }
+int dm_rumble_step(uint64_t now) { (void)now; return -1; }
+void front_android_rumble(int level) { (void)level; unexpected_host_call(__func__); }
 void dm_cursor_clear(void) {}
 int dm_cursor_pending(void) { return 0; }
 void dm_ui_hand_idle(int idle) { (void)idle; }
@@ -87,13 +97,16 @@ void dm_stat_add(int stat,int n) { (void)stat; (void)n; unexpected_host_call(__f
 void dm_skill_add_selected(void) { unexpected_host_call(__func__); }
 
 void dm_cursor_set_screen(float x, float y, float w, float h) { (void)x; (void)y; (void)w; (void)h; unexpected_host_call(__func__); }
-void dm_ui_touch(int phase, float x, float y) { (void)phase; (void)x; (void)y; unexpected_host_call(__func__); }
+/* Taps in the main menu (test_android_front_end_tab): under is what lies under the finger, did collects the calls: digits are dm_ui_touch phases, t is dm_ui_tab_go */
+static int menu_taps, under; static char did[16];
+static void menu_did(const char *what, const char *name) { if (!menu_taps) unexpected_host_call(name); else strncat(did, what, sizeof did - 1 - strlen(did)); }
+void dm_ui_touch(int phase, float x, float y) { (void)x; (void)y; menu_did((const char *[]){"0","1","2","3"}[phase & 3], __func__); }
 int dm_ui_fe_drag_ok(void) { unexpected_host_call(__func__); return 0; }
 void dm_ui_drag_begin(int kind, float x, float y, float tolerance) { (void)kind; (void)x; (void)y; (void)tolerance; unexpected_host_call(__func__); }
 void dm_ui_drag_move(float x, float y) { (void)x; (void)y; unexpected_host_call(__func__); }
 void dm_ui_drag_end(void) { unexpected_host_call(__func__); }
 void dm_ui_drag_lift(float y) { (void)y; unexpected_host_call(__func__); }
-int dm_ui_item_at_now(float x, float y) { (void)x; (void)y; unexpected_host_call(__func__); return 0; }
+int dm_ui_item_at_now(float x, float y) { (void)x; (void)y; menu_did("", __func__); return under; }
 int dm_ui_drop_at_now(float x, float lifted, float finger) { (void)x; (void)lifted; (void)finger; unexpected_host_call(__func__); return 0; }
 int dm_ui_drop_bag(void) { unexpected_host_call(__func__); return 0; }
 int dm_ui_drop_point(float *x, float *y) { (void)x; (void)y; unexpected_host_call(__func__); return 0; }
@@ -107,7 +120,7 @@ void dm_ui_world_tap(float ux, float uy, float wx, float wy) {
 void dm_ui_stack_take_at(float x, float y) { (void)x; (void)y; unexpected_host_call(__func__); }
 void dm_ui_stack_cube_at(float x, float y) { (void)x; (void)y; unexpected_host_call(__func__); }
 void dm_ui_shop_buy_at(float x, float y) { (void)x; (void)y; unexpected_host_call(__func__); }
-void dm_ui_tab_go(void) { unexpected_host_call(__func__); }
+void dm_ui_tab_go(void) { menu_did("t", __func__); }
 void dm_ui_use_item(void) { unexpected_host_call(__func__); }
 void dm_ui_identify_hovered(void) { unexpected_host_call(__func__); }
 void dm_ui_long_press(void) { unexpected_host_call(__func__); }
@@ -350,8 +363,47 @@ static void test_android_focus_cancel(void) {
     dm_android_touch_focus(1); REQUIRE(queue_sample() == 0); read_twice(a); REQUIRE(!lit(a, DM_TC_MAIN));
 }
 
+/* A cutscene: nothing drawn, any finger is the A button for as long as it stays, and nothing of it reaches the game before or after. */
+static void test_android_cutscene(void) {
+    fixture(0); float a[DM_ANDROID_TOUCH_DRAW_FLOATS]; dm_tc_target main = tc.layout.target[DM_TC_MAIN], map = tc.layout.target[DM_TC_MAP];
+    dm_android_touch_event(0, 0, main.x, main.y); REQUIRE(queue_sample() & DM_BTN_A);          /* attacking when it starts */
+    film = 1; REQUIRE(queue_sample() == 0); read_twice(a); for (int i = 0; i < 23; i++) REQUIRE(a[4 + i * 5 + 3] == 0);
+    dm_android_touch_event(1, 0, map.x, map.y); REQUIRE(queue_sample() == 0);                   /* the old finger is not "any button" */
+    dm_android_touch_event(0, 1, map.x, map.y); for (int i = 0; i < 90; i++) REQUIRE(queue_sample() == DM_BTN_A);
+    dm_android_touch_event(2, 1, map.x, map.y); REQUIRE(queue_sample() == 0);
+    dm_android_touch_event(0, 2, 5, 5); dm_android_touch_event(2, 2, 5, 5); REQUIRE(queue_sample() == DM_BTN_A); REQUIRE(queue_sample() == 0);   /* a short tap counts once */
+    dm_android_touch_event(0, 3, 5, 5); REQUIRE(queue_sample() == DM_BTN_A); dm_android_touch_focus(0); REQUIRE(queue_sample() == 0);
+    dm_android_touch_focus(1); REQUIRE(queue_sample() == 0);                                      /* Home while holding: not stuck */
+    dm_android_touch_event(0, 4, main.x, main.y); REQUIRE(queue_sample() == DM_BTN_A);
+    film = 0; REQUIRE(queue_sample() == 0); dm_android_touch_event(1, 4, main.x + 3, main.y); REQUIRE(queue_sample() == 0);   /* skipped: the finger that did it does nothing more */
+    dm_android_touch_event(2, 4, main.x, main.y); REQUIRE(queue_sample() == 0); read_twice(a); REQUIRE(!lit(a, DM_TC_MAIN) && a[4 + DM_TC_MAIN * 5 + 3] == 1);
+    dm_android_touch_event(0, 5, main.x, main.y); REQUIRE(queue_sample() & DM_BTN_A); dm_android_touch_event(2, 5, main.x, main.y); queue_sample();
+}
+
+/* Touch, controller, touch within one game: each switch builds the game's skill widgets anew, and they have to be recognised again. Without that the
+   buttons kept working but lost their pictures until the next game. */
+static void test_android_layout_switch(void) {
+    fixture(0); rebuilds = seen_rebuilds = 0; in_play = 0; memset(&told, 0, sizeof told);
+    queue_sample(); REQUIRE(told.calls == 0);                                    /* nothing changed: told nothing */
+    dm_android_touch_uimsg("PanelManager", "OpenPanel", "HUDPanel"); uint64_t s = told.scene, w = told.world; int game = told.game; unsigned n = told.calls; REQUIRE(n == 1);
+    rebuilds = 1; queue_sample(); REQUIRE(told.calls == n + 1 && told.world == w + 1 && told.scene == s && told.game == game);
+    queue_sample(); queue_sample(); REQUIRE(told.calls == n + 1);                /* once per switch, not every frame */
+    rebuilds = 3; queue_sample(); REQUIRE(told.calls == n + 2 && told.world == w + 2);   /* there and back between two frames */
+    dm_android_touch_uimsg("PanelManager", "OpenPanel", "HUDPanel"); REQUIRE(told.world == w + 2);   /* the next message keeps it */
+    in_play = 1; rebuilds = 4; queue_sample(); REQUIRE(told.game == 1 && told.world == w + 3);
+}
+
 /* 同一批内取消不能把旧按下沿带给游戏；另一手指的快按仍有效。
    Cancellation in a batch must revoke the old edge without discarding another finger's quick tap. */
+/* The Options of the main menu have tabs, which take no click: a tap on one selects it, any other tap is a click */
+static void test_android_front_end_tab(void) {
+    for (int k = 0; k < 2; ++k) {
+        fixture(1); frontend = menu_taps = 1; did[0] = 0; under = k ? 2 : 0;
+        dm_android_touch_event(0, 0, 500, 60); dm_android_touch_event(2, 0, 500, 60);
+        queue_sample(); menu_taps = 0;
+        REQUIRE(!strcmp(did, k ? "03t" : "02")); REQUIRE(fe_slot == -1);
+    }
+}
 static void test_android_cancelled_latch(void) {
     fixture(0);
     dm_tc_target main=tc.layout.target[DM_TC_MAIN], map=tc.layout.target[DM_TC_MAP];
@@ -485,6 +537,9 @@ int main(void) {
     run_case("android_world_tap_fullscreen", test_android_world_tap_fullscreen);
     run_case("android_queue_ten_short_taps", test_android_queue_ten_short_taps);
     run_case("android_focus_cancel", test_android_focus_cancel);
+    run_case("android_cutscene", test_android_cutscene);
+    run_case("android_front_end_tab", test_android_front_end_tab);
+    run_case("android_layout_switch", test_android_layout_switch);
     run_case("android_cancelled_latch", test_android_cancelled_latch);
     run_case("android_swap_release_cancel", test_android_swap_release_cancel);
     run_case("android_panel_observation", test_android_panel_observation);

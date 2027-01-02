@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(scripts/check.sh)",
+      "Bash(scripts/check.sh --apk)",
+      "Bash(scripts/check.sh --strict)",
+      "Bash(adb devices)",
+      "Bash(adb logcat -d *)"
+    ],
+    "deny": [
+      "Read(**/*.keys)",
+      "Read(//**/prod.keys)",
+      "Read(//**/title.keys)",
+      "Read(//**/*.keystore)",
+      "Read(//**/*.jks)",
+      "Read(~/.config/dm-android/**)",
+      "Bash(adb *uninstall*)",
+      "Bash(adb *pm clear*)",
+      "Bash(git push * --force*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean *)",
+      "Bash(git checkout -- *)",
+      "Bash(git restore *)",
+      "Bash(git stash drop *)"
+    ]
+  }
+}

@@ -174,12 +174,17 @@ CLASS_STRIPS = [('Amazon', -1500, -1092), ('Assassin', -1092, -750), ('Necromanc
 # The 「极乐世界」(Elysium) checkbox item on the character creation 「选择游戏模式」(Select game modes) page (original-game checkbox + title + one line of description, placed at the left below the standard / hardcore row; it is an add-on, not a third mode).
 # Checkbox = the original game's toggle button (the checkbox image from the game creation advanced options / stash page), and the title and description use the two text styles from this page's plaques. The tap message is a no-op, the check state is toggled by the widget itself,
 # and the host reads its state (dm_cursor.c dm_fe_bliss). The position numbers (-1551, 1330) are also used on the host side, so change them together when changing here.
+# "Endgame Modes" is off unless the player turns it on, so the row waits FAR_RIGHT (100000) of the place given here and the host brings it in (dm_custom.c dm_extras_ui_pump)
+FAR_RIGHT = 100000
 _BLISS = ('        { "type": "Widget", "name": "TouchBlissWidget", "children": [\n        {\n            "type": "ToggleButtonWidget", "name": "TouchBliss",\n            "fields": {\n'
-          '                "rect": { "x": -1551, "y": 1330 }, "hitMargin": { "left": 30, "top": 30, "right": 30, "bottom": 30 },\n'
+          '                "rect": { "x": %d, "y": 1330 }, "hitMargin": { "left": 30, "top": 30, "right": 30, "bottom": 30 },\n'
           '                "filename": "Lobby\\\\CreateGame\\\\CreateGame_AdvancedCheckbox",\n                "untoggledFrame": 0, "untoggledPressedFrame": 1, "untoggledHoveredFrame": 3, "untoggledDisabledFrame": 2,\n'
           '                "toggledFrame": 4, "toggledPressedFrame": 5, "toggledHoveredFrame": 6,\n                "onClickMessage": "PanelManager:ClosePanel:TouchBliss",\n            }\n        },\n        ] },\n'
-          '        { "type": "TextBoxWidget", "name": "TouchBlissTitle", "fields": { "rect": { "x": -1451, "y": 1322, "width": 690, "height": 60 }, "text": "@dmBlissTitle", "style": "$StyleCharacterModeSelectTitle" } },\n'
-          '        { "type": "TextBoxWidget", "name": "TouchBlissDesc", "fields": { "rect": { "x": -1451, "y": 1400, "width": 3000, "height": 120 }, "text": "@dmBlissDesc", "style": "$StyleCharacterModeSelectDescription" } },\n')
+          '        { "type": "TextBoxWidget", "name": "TouchBlissTitle", "fields": { "rect": { "x": %d, "y": 1322, "width": 690, "height": 60 }, "text": "@dmBlissTitle", "style": "$StyleCharacterModeSelectTitle" } },\n'
+          '        { "type": "TextBoxWidget", "name": "TouchBlissDesc", "fields": { "rect": { "x": %d, "y": 1400, "width": 3000, "height": 120 }, "text": "@dmBlissDesc", "style": "$StyleCharacterModeSelectDescription" } },\n') % (FAR_RIGHT - 1551, FAR_RIGHT - 1451, FAR_RIGHT - 1451)
+# The Cinematics window (packs that play the films): the controller layout closes it with a button only. The original close button of the mouse layout, as it is there
+INSERT['controller/console/cinematicsmodalhd.json'] = (r'\{\s*"type"\s*:\s*"RectangleWidget"\s*,\s*"name"\s*:\s*"LegendBackground"',
+          '        { "type": "ButtonWidget", "name": "Close", "fields": { "rect": { "x": 1075, "y": 9 }, "filename": "PANEL\\\\closebtn_4x", "onClickMessage": "Cinematics:Close", "sound": "cursor_close_window_hd", "hoveredFrame": 3 } },\n')
 INSERT['controller/console/characteroptionspanelhd.json'] = (r'\{\s*"type"\s*:\s*"ButtonLegendWidget"\s*,\s*"name"\s*:\s*"CharacterOptionsLegend"', _BLISS)
 def pad_bliss(s):   # 手柄版建角模式页（原版布局原样）+ 「极乐世界」那一行（同触屏版定稿的那一行）+ 勾选框左边一个原版 Y 键帽（Switch 手柄左键）： | Controller-version character-creation mode page (original layout unchanged) + the "Elysium" row (the same row as finalized for the touch version) + an original Y keycap to the left of the checkbox (the left face button on a Switch controller):
     # 这一页原版只有写死的几行、没有自由光标，做不成「移上去按 A」，按 Y 勾 / 取消（dm_cursor.c；做不成可聚焦的一行就用快捷键，哪个键都行）
@@ -194,7 +199,7 @@ def pad_bliss(s):   # 手柄版建角模式页（原版布局原样）+ 「极�
     # Standard / Hardcore expansion characters, same as the touch version.
     s, n = re.subn(r'\{\s*"action"\s*:\s*"option2"\s*,\s*"description"\s*:\s*"@LegacyGameVersionSwitch"\s*\}\s*,?', '', s); assert n == 1, n
     at, add = INSERT['controller/console/characteroptionspanelhd.json']; ms = list(re.finditer(at, s)); assert len(ms) == 1
-    key = '        { "type": "ImageWidget", "name": "TouchBlissKey", "fields": { "rect": { "x": -1665, "y": 1330, "scale": 1.5 }, "filename": "Controller/ControllerButtons/Switch/ButtonLeft" } },\n'
+    key = '        { "type": "ImageWidget", "name": "TouchBlissKey", "fields": { "rect": { "x": %d, "y": 1330, "scale": 1.5 }, "filename": "Controller/ControllerButtons/Switch/ButtonLeft" } },\n' % (FAR_RIGHT - 1665)
     if os.environ.get('DM_OVERLAY_MAC'):   # Mac App：同位再带一个键盘键帽（缺省在屏外，玩家用键盘时宿主把两个对调，dm_padmode.c） | Mac App: one more keyboard key cap at the same position (off screen by default; when the player uses the keyboard the host swaps the two, dm_padmode.c)
         key += '        { "type": "ImageWidget", "name": "TouchBlissKeyK", "fields": { "rect": { "x": 99999, "y": 1330, "scale": 1.5 }, "filename": "Ztouch_controller_buttons_ui/switchKButtonLeft" } },\n'
     return s[:ms[0].start()] + add.lstrip() + key + '        ' + s[ms[0].start():]
@@ -439,8 +444,13 @@ INGAME = {
 # In-game presentation (step ③): the part that adds no buttons and only changes placement. Each entry: controller layout → transform function(text) → (new text, number of places changed)
 def _char_no_stamina(s):
     """人物页去「耐力」一行（精力阉割），「生命」行上移到原耐力行的位置（与左边「活力」同高）。 | The character page drops the 「耐力」(Stamina) row (stamina is stripped out), and the 「生命」(Life) row moves up to the position of the former stamina row (same height as 「活力」(Vitality) on the left)."""
-    s, n = offscreen(s, types=(), names=('Row06', 'Divider06', 'Divider07', 'StaminaTitle', 'MaxStamina', 'CurrentStamina'))
-    if n != 6: raise SystemExit('touch_layout：人物页耐力行控件应为 6 个，找到 %d 个' % n)
+    # Moved right by exactly 100000 instead of offscreen()'s fixed spot: with "Unlimited Stamina" off (Custom page) the host takes the 100000 back and moves the
+    # life row down again (dm_custom.c dm_stamina_ui_pump). The names, the 100000 and the 106 below are used there too.
+    n = 0
+    for name, x in (('Row06', 869), ('Divider06', 1365), ('Divider07', 1610), ('StaminaTitle', 880), ('MaxStamina', 1625), ('CurrentStamina', 1376)):
+        i = s.index('"name": "%s"' % name); m = re.compile(r'"x":\s*(\d+)').search(s, i)
+        if int(m.group(1)) != x: raise SystemExit('touch_layout: the stats page has %s at x %s, not %d (did the original layout change?)' % (name, m.group(1), x))
+        s = s[:m.start(1)] + str(x + 100000) + s[m.end(1):]; n += 1
     for name, y in (('Row07', 1075), ('Divider08', 1092), ('Divider09', 1092), ('HPTitle', 1089), ('MaxHP', 1093), ('CurrentHP', 1093)):
         i = s.index('"name": "%s"' % name); m = re.compile(r'"y":\s*(\d+)').search(s, i)
         if int(m.group(1)) != y: raise SystemExit('touch_layout：人物页 %s 的 y 不是 %d（原版布局变了？）' % (name, y))
@@ -608,15 +618,16 @@ def _pause_no_help(ys, hide=('Help',), restart_y=None, extra=()):
         if restart_y is not None:
             b = _widget_block(s, 'Exit'); e = s.index(b) + len(b)
             r = _sub1(_sub1(_sub1(b, '"name": "Exit"', '"name": "TouchRestart"'), '"textString": "@SaveAndExit"', '"textString": "@dmPauseRestart"'), '"onClickMessage": "PausePanelMessage:ExitGame"', '"onClickMessage": "PanelManager:ClosePanel:TouchRestart"')
-            r = re.sub(r'"rect":\s*\{ "x": 564, "y": \d+ \}', '"rect": { "x": 564, "y": %d }' % restart_y, r, count=1)
+            # "Quick Restart" is off unless the player turns it on: the rows are placed without it, and it waits FAR_RIGHT. The host brings it in and moves the rows apart (dm_custom.c dm_extras_ui_pump)
+            r = re.sub(r'"rect":\s*\{ "x": 564, "y": \d+ \}', '"rect": { "x": %d, "y": %d }' % (FAR_RIGHT + 564, restart_y), r, count=1)
             s = s[:e] + ',\n        ' + r + s[e:]; n += 1
         # 手柄版另加的行（pad_pause）：同样复制「保存并退出」按钮，换名、换字、换消息（空操作，宿主当信号收）
         # Rows added for the controller version (pad_pause): likewise copy the "Save and Exit" button and change its name, text and message (a no-op, which the
         # host receives as a signal)
-        for name, text, y in extra:
+        for name, text, y, *right in extra:
             b = _widget_block(s, 'Exit'); e = s.index(b) + len(b)
             r = _sub1(_sub1(_sub1(b, '"name": "Exit"', '"name": "%s"' % name), '"textString": "@SaveAndExit"', '"textString": "%s"' % text), '"onClickMessage": "PausePanelMessage:ExitGame"', '"onClickMessage": "PanelManager:ClosePanel:%s"' % name)
-            r = re.sub(r'"rect":\s*\{ "x": 564, "y": \d+ \}', '"rect": { "x": 564, "y": %d }' % y, r, count=1)
+            r = re.sub(r'"rect":\s*\{ "x": 564, "y": \d+ \}', '"rect": { "x": %d, "y": %d }' % (564 + sum(right), y), r, count=1)
             s = s[:e] + ',\n        ' + r + s[e:]; n += 1
         return s, n
     return fn
@@ -635,12 +646,13 @@ def _pause_no_help(ys, hide=('Help',), restart_y=None, extra=()):
 #   "Game Difficulty: N" = one press raises the player-count setting by 1 (back to 1 after 8), with the current setting shown on this row; "Deposit" = the same thing as the "Deposit" button of the inventory (the gamepad focus cannot reach that button), using the original string @strGoldDeposit.
 # Button image height is 120 units: in the version with the Chronicle, seven rows are spaced evenly by 125 between the original first and last rows (278–1028); the classic version's own background only fits four rows, so the background of the Chronicle version (same size) is used and the first six rows are laid out with the same spacing (without the Chronicle row, the following row moves up)
 def pad_pause(s, garden, share=True):   # share=False（Mac App）：没有系统分享面板，「分享诊断日志」行不放 | share=False (Mac App): there is no system share sheet, so the "Share Diagnostics" row is left out
-    ex = (('TouchPadDiff', '', 278), ('TouchPadStore', '@strGoldDeposit', 778)); y = 278
+    # Without Quick Restart, whose place is 528, and without Deposit, whose place is 778: both wait FAR_RIGHT, and the host brings them in and moves the rows apart (dm_custom.c dm_extras_ui_pump)
+    ex = (('TouchPadDiff', '', 403), ('TouchPadStore', '@strGoldDeposit', 778, FAR_RIGHT)); y = 403
     sh = lambda y0, y1: {'MessageLog': (y0, y1)} if share else {}; hs = () if share else ('MessageLog',)
-    if garden: s = _pause_no_help({'Settings': (428, 653), 'Exit': (728, 403), 'LootFilter': (878, 903), 'Chronicle': (1028, 1028), **sh(278, 1153)}, hide=('Help',) + hs, restart_y=528, extra=ex)(s)[0]
+    if garden: s = _pause_no_help({'Settings': (428, 653), 'Exit': (728, 528), 'LootFilter': (878, 778), 'Chronicle': (1028, 903), **sh(278, 1028)}, hide=('Help',) + hs, restart_y=528, extra=ex)(s)[0]
     else:
         s = _sub1(s, '"filename": "Controller/Panel/EscapeMenu/EscapeOptionsBGClassic"', '"filename": "Controller/Panel/EscapeMenu/EscapeOptionsBG"')
-        s = _pause_no_help({'Settings': (578, 653), 'Exit': (878, 403), **sh(428, 903)}, hide=('Help',) + hs, restart_y=528, extra=ex)(s)[0]
+        s = _pause_no_help({'Settings': (578, 653), 'Exit': (878, 528), **sh(428, 778)}, hide=('Help',) + hs, restart_y=528, extra=ex)(s)[0]
     # 「游戏难度：N」的字：菜单开着时游戏停拍、原版系统通知要关了菜单才出，所以当前档位直接写在这一行上——按钮自己不带字，上面叠一个同字体的文字控件，宿主写（dm_padmode.c）
     # Text of "Game Difficulty: N": while the menu is open the game stops ticking and the original system notification only appears once the menu is closed,
     # so the current setting is written directly on this row. The button itself carries no text; a text widget with the same font is stacked on top and
@@ -1033,11 +1045,12 @@ PRESENT = {
     # 加「一键重开」后五个 / 四个按钮在原来首尾之间等距：带编年史那版中心距 180，经典版 150
     # Loot filter kept (#262, the game's own row as is), chronicle kept, message log dropped; 「分享诊断日志」(Share Diagnostics) is added (taking the place of the original 「消息记录」(Message Log) button).
     # The version with the chronicle = Options / Save and Exit / Quick Restart / Loot Filter / Chronicle / Share Diagnostics: six rows exactly on the original six positions (278-1028, 150 apart)
+    # Without Quick Restart (the default) the other rows are 150 apart around the same middle, 653
     # Pause menu = Options / Save and Exit / Chronicle / Share Diagnostics (center spacing still 240; the four fall within the top and bottom ends of the original six);
     # the classic version used by characters with a mercenary tab has no chronicle = Options / Save and Exit / Share Diagnostics (the background image only fits the span of the original four; center spacing 225, exactly filling the positions of the original first and last)
     # After adding 「一键重开」(Quick Restart) the five / four buttons are spaced evenly between the original first and last: center spacing 180 for the version with chronicle, 150 for the classic version
-    'controller/pauselayoutgardenhd.json': _pause_no_help({'Settings': (428, 278), 'Exit': (728, 428), 'LootFilter': (878, 728), 'Chronicle': (1028, 878), 'MessageLog': (278, 1028)}, hide=('Help',), restart_y=578),
-    'controller/pauselayouthd.json': _pause_no_help({'Settings': (578, 428), 'Exit': (878, 578), 'MessageLog': (428, 878)}, hide=('Help',), restart_y=728),
+    'controller/pauselayoutgardenhd.json': _pause_no_help({'Settings': (428, 353), 'Exit': (728, 503), 'LootFilter': (878, 653), 'Chronicle': (1028, 803), 'MessageLog': (278, 953)}, hide=('Help',), restart_y=578),
+    'controller/pauselayouthd.json': _pause_no_help({'Settings': (578, 503), 'Exit': (878, 653), 'MessageLog': (428, 803)}, hide=('Help',), restart_y=728),
     'helpbuttonpanelhd.json': lambda s: offscreen(s, types=(), names=('Help',)),
     'controller/buttonbindingmodalhd.json': _bind_touch,
     'youdiedmodalhd.json': lambda s: offscreen(s, types=(), names=('SubText',)),   # 死亡画面第二行「按 ＋ 继续。」（＋ = 手柄键图标）：下面就有「继续」按钮，这句不要（点一下能完成的提示直接去掉） | Second line of the death screen 「按 ＋ 继续。」(Press + to continue.) (+ = controller key icon): there is a 「继续」(Continue) button right below, so this sentence is dropped (hints for something done with one tap are removed outright)
@@ -1144,6 +1157,10 @@ def build_present(romfs, outdir):
 
 # ---------- 选项页：视频页签整页去掉（iPhone 自己能调亮度），其余页签里与触摸产品无关的项藏掉 ----------
 # ---------- Options pages: the whole video tab page is removed (the iPhone can adjust brightness itself), and items in the other tabs unrelated to the touch product are hidden ----------
+# The tabs of the options panel are 266 wide, and about 250 of it can hold text. At our text size (medium 28 -> 40) "Gameplay" broke into "Gamepla / y"; at 36 it fits. Wider tabs
+# don't help: the tab's picture keeps its size and the title slides off it to the right (tried at 340). Titles that are too long even at 36 come from our table, one short word each
+_TABS_TEXT = '"textStyle": { "options": { "lineWrap": true }, "pointSize": 36, "alignment": { "h": "center", "v": "center" }, "fontColor": "$FontColorWhite", "spacing": { "leading": 0.9, "kerning": 0.95 } },'
+_TABS_TITLES = (('"@Gameplay"', '"@dmTabGameplay"'), ('"@GameSettingsTab"', '"@dmTabGameSettings"'))   # "Jugabilidad" in Mexican Spanish; "Game Settings", "Ajustes de partida", "Configurações"
 def _settings_tabs(text):
     """页签条去掉第一个（视频）：个数与四个并列数组各去首项；第四项「控制」换成「自定义」。 | Remove the first item (video) from the tab strip: drop the first entry from the count and from each of the four parallel arrays; the fourth item 「控制」(Controls) is replaced with 「自定义」(Custom)."""
     n = 0
@@ -1152,18 +1169,18 @@ def _settings_tabs(text):
         return m.group(1) + ' ' + ', '.join(items[1:]) + ' ' + m.group(3)
     new = re.sub(r'("(?:inactiveFrames|activeFrames|textStrings)"\s*:\s*\[)([^\]]*)(\])', drop_first, text)
     new = re.sub(r'("tabMessages"\s*:\s*\[)([^\]]*)(\])', lambda m: m.group(1) + '\n' + ',\n'.join(x for x in [y.strip() for y in m.group(2).split(',')] if x and 'VideoOptionsPanel' not in x) + ',\n' + m.group(3), new)
-    new, k = re.subn(r'"tabCount"\s*:\s*5', '"tabCount": 4', new)
+    new, k = re.subn(r'"tabCount"\s*:\s*5,', '"tabCount": 4,\n                ' + _TABS_TEXT, new)
     # 第四项原是「控制」（KeyBindingMenu，本平台不出现）：改成「自定义」，打开借来的视频页（见 _custom_page）
     # The fourth item was originally 「控制」(Controls) (KeyBindingMenu, which does not appear on this platform): changed to 「自定义」(Custom), opening the borrowed video page (see _custom_page)
     if new.count('"@Controls"') != 1 or new.count('SettingsPanelMessage:CheckChanges:KeyBindingMenu') != 1: raise SystemExit('touch_layout：页签条第四项不是原样「控制」，自定义页签没换')
-    # 第三项「游戏设定」：原版英文串 Game Settings 在 266 宽的页签里折成两行、第二行被截成「Se…」（英文版审计）；触屏页签条换成我们表里的串（中文不变、英文 Settings）。手柄版页签条是原版，不动
-    # Third item 「游戏设定」(Settings): the original English string Game Settings wraps to two lines in the 266-wide tab and the second line is truncated to "Se..." (English version audit); the touch tab bar uses the string from our table instead (Chinese unchanged, English Settings). The controller layout tab bar is the original and is left alone
-    if new.count('"@GameSettingsTab"') != 1: raise SystemExit('touch_layout：页签条第三项不是原样「游戏设定」（原版布局变了？）')
-    new = new.replace('"@GameSettingsTab"', '"@dmTabGameSettings"')
+    for a, b in _TABS_TITLES: new = _sub1(new, a, b)
     # 第四项「自定义」同理：原版串 KeyBindingTypeCustom 的西语「Personalizar」在页签里被截成「Persona…」（西语截图），页签用我们表里的短词（页面大标题仍用原版串）
     # The fourth item "Custom" likewise: the original string KeyBindingTypeCustom in Spanish "Personalizar" is truncated to "Persona…" in the tab (Spanish screenshot), so the tab uses the short word from our table (the page heading still uses the original string)
     new = new.replace('"@Controls"', '"@dmTabCustom"').replace('SettingsPanelMessage:CheckChanges:KeyBindingMenu', 'SettingsPanelMessage:CheckChanges:VideoOptionsPanel')
-    return new, n + k + 1
+    # The controller legend ("Default / Return") showed below the three buttons on the main menu: this file places it again, over _settings_no_legend
+    new, j = offscreen(new, types=('ButtonLegendWidget',))
+    if j != 1: raise SystemExit('touch_layout: the options page should have 1 legend here, found %d' % j)
+    return new, n + k + 2
 def _drop_rows(*rows):
     """把选项表里的整行（TableRowWidget "Row <名>"）删掉：表格按剩下的行重排，不留空行。每个名字必须恰好删到一行。 | Delete whole rows (TableRowWidget "Row <name>") from the options table: the table re-lays out the remaining rows and leaves no empty row. Each name must delete exactly one row."""
     def fn(text):
@@ -1180,166 +1197,86 @@ def _drop_rows(*rows):
         text, k = re.subn(r'[ \t]*"tooltipString"\s*:\s*"[^"\n]*",?[ \t]*\r?\n', '', text)
         return text, n + k
     return fn
-# 「自定义」页：选项面板第四个页签。布局覆盖层只能替换已有路径，所以借原版「视频」页
-# （主机版 VideoOptionsPanelHD.json，触摸版已去掉视频页签）：页签条第四项（原「控制」= KeyBindingMenu，本平台不出现）改名「自定义」、打开 VideoOptionsPanel；
-# 视频页的表格整个换成我们的行：分节标题 + 每个开关一行原版勾选框（照「游戏」页「自动拾取金币」那一行的字段）。控件名 TouchCustom_<键>，
-# 宿主 dm_custom.c 读勾没勾、按应用 / 放弃 / 默认处理。勾选框的消息发一条无害的 ClosePanel（同「极乐世界」），游戏不认
-# 「配音」单选（voice：中文配音 / English voice）只在编进过场解码的包里有（MOVIE_FFMPEG=1，与宿主 dm_custom.c 的 DM_MOVIE_FFMPEG 同一个开关）：缺省包的自定义页一行不多
-_CUSTOM_KEYS = (('voice',) if os.environ.get('MOVIE_FFMPEG') == '1' else ()) + ('auto_mana', 'merc_pot', 'drop_light', 'map_mark', 'item_notes', 'icloud', 'pot_pick', 'drop_haptic', 'gem_pick', 'store_btn', 'eco_fps', 'q3d', 'loot_filter', 'auto_buff', 'touch_swap_above', 'cam', 'bright', 'scale3d', 'boss_pct')
-# 字在中英表（dm/i18n/ui_text.tsv 的 dmCustom<键名驼峰>），布局写 @键、跟原版语言走（英文版）；行高按中文行数分，英文必须同样行数（不然换语言排版变）
-# The text lives in the Chinese-English string table (dmCustom<key name in camel case> in dm/i18n/ui_text.tsv); layouts write @key and follow the
-# original game's language (English version); row height is assigned by the number of Chinese lines, and English must have the same number of lines
-# (otherwise the layout changes with the language)
-def _custom_key(key): return 'dmCustom' + ''.join(w.capitalize() for w in key.split('_'))   # auto_mana → dmCustomAutoMana（布局里 @键 遇下划线就断，键名不能带 _） | auto_mana → dmCustomAutoMana (in layouts @key stops at an underscore, so key names cannot contain _)
-def _custom_label(key):
-    import dm_i18n
-    t = {r[0]: r[1:] for r in dm_i18n.rows()}[_custom_key(key)]   # （中文, English, Español, Español MX）；各语言行数相同由 dm_i18n.rows() 把关 | (Chinese, English, Español, Español MX); equal line counts across languages enforced by dm_i18n.rows()
-    return t[0]
-_CUSTOM_ROWS = tuple((k, '@' + _custom_key(k)) for k in _CUSTOM_KEYS)
-# 视频页的类会把它不认识的表格行整行隐藏（控件树：我们的行 +0x50 = 0，只剩没有勾选框的标题行可见），所以各行不进表格；
-# 但它不动滚动区里别的控件——各行包在一个容器 TouchCustomRows 里、挂在原版滚动区 ScrollView 下，内容多高原版就滚多高、滚出列表框的由原版裁掉
-# （和别的选项页同一套滚动：拖动、滚动条、滚轮）。原先各行直接钉在面板上、不在滚动区里，列表框只有 1260 高，11 行把行高压到了 98。
-# 尺寸取自同一控件树里表格排出来的值：行高 180；文字 1000×180；勾选框在行内 x 1315、70×70 垂直居中。标题行 180（下面的分隔金线按 180 行高摆）。
-# 例外：第一行语言开关是两行三列（_CUSTOM_LANG_H = 208：上边距 8 + 两行 70 + 提示 60）。
-# 第一行是语言开关（宿主键表里也排第一），之后是 _CUSTOM_KEYS 各行；加行 = 往 _CUSTOM_KEYS 加键（宿主 dm_custom.c 的 k_keys 同序加）
-# The video page's class hides any table row it does not recognize as a whole row (widget tree: our rows have +0x50 = 0, and only the header rows without checkboxes stay visible), so the rows do not go into the table;
-# but it does not touch other widgets in the scroll area -- the rows are wrapped in a container TouchCustomRows hung under the original scroll area ScrollView, so the original game scrolls as far as the content is tall and clips whatever scrolls out of the list box
-# (the same scrolling as the other option pages: drag, scrollbar, wheel). Previously the rows were pinned directly on the panel, outside the scroll area; the list box is only 1260 high, and 11 rows squeezed the row height down to 98.
-# Dimensions are taken from the values the table lays out in the same widget tree: row height 180; text 1000×180; checkbox at x 1315 within the row, 70×70, vertically centered. Header row 180 (the gold divider line below it is placed for a 180 row height).
-# Exception: the first row (language switch) is two lines by three columns (_CUSTOM_LANG_H = 208: 8 top padding + two 70-high lines + 60 for the hint).
-# The first row is the language switch (also first in the host's key table), followed by the rows of _CUSTOM_KEYS; adding a row = adding a key to _CUSTOM_KEYS (and to k_keys in the host's dm_custom.c in the same order)
-_CUSTOM_TITLE_H, _CUSTOM_LINE_H = 180, 180
-_CUSTOM_ALL = (('lang', '@dmCustomLang'),) + _CUSTOM_ROWS
-# 不出的行：安卓导入包（d2rm_android.py 设 DM_OVERLAY_NO_ICLOUD=1）没有 iCloud——只有 iOS / Mac 的 cloud_ios.m 读这个开关，安卓上勾不勾都一样。
-# 这一行高度记 0、控件不出，后面的行往上补；_CUSTOM_ALL 照旧含它（与宿主 k_keys 同序，键存盘照旧），宿主手柄上下选行时跳过页上没有的行（dm_custom.c）
-# Rows not shown: the Android import pack (d2rm_android.py sets DM_OVERLAY_NO_ICLOUD=1) has no iCloud -- only iOS / Mac cloud_ios.m reads this switch, so on Android ticking it changes nothing.
-# The row gets height 0 and no widgets, and the rows below move up; _CUSTOM_ALL still contains it (same order as the host's k_keys, the key is still saved), and the host skips rows the page does not have when the controller moves up or down (dm_custom.c)
-# Mac App（DM_OVERLAY_MAC）不出「3D 清晰度」：Mac 宿主的 3D 比例恒为 1.0，不按这个档（hle_oe.c dm_3d_scale_level_set）
-# The Mac App (DM_OVERLAY_MAC) does not show "3D resolution": the Mac host's 3D scale is always 1.0 and does not follow this level (hle_oe.c dm_3d_scale_level_set)
-_CUSTOM_HIDDEN = frozenset((('icloud',) if os.environ.get('DM_OVERLAY_NO_ICLOUD') == '1' else ()) + (('scale3d',) if os.environ.get('DM_OVERLAY_MAC') else ()))
-_CUSTOM_TEST_ROWS = int(os.environ.get('DM_CUSTOM_TEST_ROWS', '0'))   # 测试（造现场）：末尾多摆这么多行假行，验更多行时的滚动；产品不设 | test (test setup): append this many dummy rows at the end, to verify scrolling with more rows; not set in the product
-# 「3D 画质」（q3d）是单选的两项、每项下面一行说明小字，占两行高（_CUSTOM_Q3D_H）；其余各行一行高
-# "3D Quality" (q3d) is a radio with two options, each with a line of small description text below, taking two rows of height (_CUSTOM_Q3D_H); every other row is one row high
-_CUSTOM_Q3D_H = 2 * _CUSTOM_LINE_H
-# 语言行（第一行）是两行三列的单选：上 8 是行内上边距，两行选项各 70 高，下面 60 留给「重启游戏后生效」那句提示
-# The language row (first row) is a two-line by three-column radio: 8 top padding, two 70-high option lines, and 60 below for the "restart to apply" hint
-_LANG_OPT_H = 70     # 每个选项一行高（勾选框 70×70） | one option line (checkbox 70×70)
-_LANG_TOP = 8        # 第一条选项距行顶 | first option line's offset from the row top
-_CUSTOM_LANG_H = _LANG_TOP + 2 * _LANG_OPT_H + 60
-_CUSTOM_ROW_H = [(0 if k in _CUSTOM_HIDDEN else _CUSTOM_LANG_H if k == 'lang' else 3 * _CUSTOM_LINE_H if k in ('cam', 'bright', 'scale3d') else _CUSTOM_Q3D_H if k in ('voice', 'q3d', 'touch_swap_above') else _CUSTOM_LINE_H) for k, _ in _CUSTOM_ALL] + [_CUSTOM_LINE_H] * _CUSTOM_TEST_ROWS
-_CUSTOM_Y = [_CUSTOM_TITLE_H + sum(_CUSTOM_ROW_H[:i]) for i in range(len(_CUSTOM_ROW_H))]
-_CUSTOM_H = _CUSTOM_TITLE_H + sum(_CUSTOM_ROW_H)
-def _custom_toggle_row(i, key, label):
-    y, h = _CUSTOM_Y[i], _CUSTOM_LINE_H
-    return ('        { "type": "TextBoxWidget", "name": "TouchCustom_%s_Text", "fields": { "rect": { "x": 0, "y": %d, "width": 1000, "height": %d }, "text": "%s", "style": "$StyleSettingsText", "style/options/newlineHandling": "standard" } },\n'
-            '        { "type": "ToggleButtonWidget", "name": "TouchCustom_%s", "fields": {\n'
-            '            "rect": { "x": 1315, "y": %d, "width": 70, "height": 70 }, "sound": "cursor_menu_select_hd",\n'
-            '            "focusIndicatorPadding": "$OptionsToggleFocusIndicatorPadding", "focusIndicatorFilename": "$OptionsToggleFocusIndicatorFilename", "focusIndicatorOffset": { "x": 0, "y": -4 },\n'
-            '            "filename": "Lobby\\\\CreateGame\\\\CreateGame_AdvancedCheckbox",\n'
-            '            "untoggledFrame": 0, "untoggledPressedFrame": 1, "untoggledHoveredFrame": 3, "untoggledDisabledFrame": 2,\n'
-            '            "toggledFrame": 4, "toggledPressedFrame": 5, "toggledHoveredFrame": 6,\n'
-            '            "onClickMessage": "PanelManager:ClosePanel:TouchCustom_%s" } },\n') % (key, y, h, label, key, y + (h - 70) // 2, key)
-# 语言开关（第一行）：六项单选「中文 / English / Español / Русский / 한국어 / Português」，下次启动生效（宿主 dm_custom.c 的 lang、hle_fs.c settings_lang_apply）。
-# 六项一排放不下（葡萄牙语一项就要约 280 宽），所以排成两行、每行三项。下面 60 留给「重启游戏后生效」那句（先放屏外，勾选与当前语言不一致时宿主摆到这一行下半，横坐标取标签的）
-_CUSTOM_LANG_HINT = ''.join('        { "type": "TextBoxWidget", "name": "TouchCustomLangHint%s", "fields": { "rect": { "x": 99999, "y": %d, "width": 1400, "height": 60 }, "text": "@dmCustomLangHint%s", "style": "$StyleSettingsText", "style/fontFace": "BlizzardGlobal" } },\n'
-                            % (n, _CUSTOM_Y[0] + _LANG_TOP + 2 * _LANG_OPT_H, n) for n in ('Zh', 'En', 'Es', 'Ru', 'Ko', 'Pt'))   # 六句各一个控件，宿主按选中的语言摆其中一句（贴在第二行选项下面）
-# 语言那一行是两行三列的六个选项「中文 / English / Español / Русский / 한국어 / Português」（单选：宿主 dm_custom.c 让六个勾选框互斥，存的是 lang 一个键）。
-# 这一行的字各界面都要写汉字、韩文和葡语重音：别的界面缺省的 Formal 字体没有这些字形（缺字画不出），所以这几个文字控件指定原版的全球字体 BlizzardGlobal
-# （原版标题页、队伍名等同样按控件指定它）。选项自己说明是选语言，不写「语言」标签字。每项勾选框在前、字在后：文字框比字宽出来的那一截落在两项之间当间隔，
-# 勾选框紧挨着自己的字（字在前时那一截落在字与自己的勾选框之间，勾选框看着像下一项的，真包截图）。
-# 标签控件 TouchCustom_lang_Text 仍在、不写字、盖住两行：宿主拿它定提示那句的横坐标、手柄选中框按它与最后一个勾选框取并框住整行
-_LANG_OPTS = (('Zh', 'zh', 'dmCustomLangZh', 38, 131, 0), ('En', 'en', 'dmCustomLangEnOpt', 249, 196, 0), ('Es', 'es', 'dmCustomLangEsOpt', 525, 213, 0),
-              ('Ru', 'ru', 'dmCustomLangRuOpt', 38, 221, 1), ('Ko', 'ko', 'dmCustomLangKoOpt', 380, 166, 1), ('Pt', 'pt', 'dmCustomLangPtOpt', 650, 290, 1))   # （控件名后缀，勾选框后缀，文字键，勾选框 x，文字框宽，行号）；字在勾选框右边 10，宽 = 实宽 + 30
-_LANG_ROW_W = 1385   # 到各行勾选框那一列的右沿（x 1315 + 70）
-def _custom_lang_row():
-    y = _CUSTOM_Y[0]
-    def text(name, x, yy, w, key): return ('        { "type": "TextBoxWidget", "name": "%s", "fields": { "rect": { "x": %d, "y": %d, "width": %d, "height": %d }, "text": "@%s", "style": "$StyleSettingsText", "style/fontFace": "BlizzardGlobal" } },\n' % (name, x, yy, w, _LANG_OPT_H, key))
-    def box(name, x, yy): return ('        { "type": "ToggleButtonWidget", "name": "%s", "fields": {\n'
-            '            "rect": { "x": %d, "y": %d, "width": 70, "height": 70 }, "sound": "cursor_menu_select_hd",\n'
-            '            "focusIndicatorPadding": "$OptionsToggleFocusIndicatorPadding", "focusIndicatorFilename": "$OptionsToggleFocusIndicatorFilename", "focusIndicatorOffset": { "x": 0, "y": -4 },\n'
-            '            "filename": "Lobby\\\\CreateGame\\\\CreateGame_AdvancedCheckbox",\n'
-            '            "untoggledFrame": 0, "untoggledPressedFrame": 1, "untoggledHoveredFrame": 3, "untoggledDisabledFrame": 2,\n'
-            '            "toggledFrame": 4, "toggledPressedFrame": 5, "toggledHoveredFrame": 6,\n'
-            '            "onClickMessage": "PanelManager:ClosePanel:%s" } },\n') % (name, x, yy, name)
-    label = ('        { "type": "TextBoxWidget", "name": "TouchCustom_lang_Text", "fields": { "rect": { "x": 0, "y": %d, "width": %d, "height": %d }, "text": "", "style": "$StyleSettingsText" } },\n' % (y, _LANG_ROW_W, _CUSTOM_LANG_H))
-    return label + ''.join(box('TouchCustom_lang_' + b, bx, y + _LANG_TOP + row * _LANG_OPT_H) + text('TouchCustomLang%s_Text' % n, bx + 80, y + _LANG_TOP + row * _LANG_OPT_H, w, k) for n, b, k, bx, w, row in _LANG_OPTS)   # 空字标签（见上）
-# 「3D 画质」（流畅优先（缺省，掉帧自动降 3D 比例）/ 画质优先（不自动降））：上下两项单选，每项标题下一行说明小字。
-# 存的是一个键 q3d（1 = 画质优先）：「画质优先」的勾选框叫 TouchCustom_q3d、「流畅优先」的叫 TouchCustom_q3d_smooth（它的反面），宿主 dm_custom.c 让两框互斥（同语言行）。
-# TouchCustom_q3d_Text 是空字、高度盖住两项的框：手柄选中框按「文字框与勾选框的上下沿取并」框住整行（dm_custom.c），所以用它把两项一起框进去
-# "3D Quality" (Smoothness first (default, automatically lowers the 3D scale on frame drops) / Quality first (no automatic lowering)): a stacked two-option radio, each option with a line of small description text below its title.
-# It stores a single key q3d (1 = quality first): the "Quality first" checkbox is TouchCustom_q3d and the "Smoothness first" one is TouchCustom_q3d_smooth (its inverse); the host's dm_custom.c makes the two boxes mutually exclusive (like the language row).
-# TouchCustom_q3d_Text is an empty-text box tall enough to cover both options: the controller selection frame wraps the whole row by "the union of the top/bottom edges of the text box and the checkbox" (dm_custom.c), so it is used to frame both options together
-def _custom_q3d_row(i, setting="q3d"):
-    prefix = "TouchCustom_" + setting
-    y = _CUSTOM_Y[i]; h = _CUSTOM_LINE_H
-    def text(name, yy, hh, key, small): return ('        { "type": "TextBoxWidget", "name": "%s", "fields": { "rect": { "x": 0, "y": %d, "width": 1200, "height": %d }, "text": "@%s", "style": %s } },\n'
-                                                % (name, yy, hh, key, '{ "fontColor": "$FontColorGray", "pointSize": 30, "alignment": { "h": "left", "v": "center" } }' if small else '"$StyleSettingsText"'))
-    def box(name, yy): return ('        { "type": "ToggleButtonWidget", "name": "%s", "fields": {\n'
-            '            "rect": { "x": 1315, "y": %d, "width": 70, "height": 70 }, "sound": "cursor_menu_select_hd",\n'
-            '            "focusIndicatorPadding": "$OptionsToggleFocusIndicatorPadding", "focusIndicatorFilename": "$OptionsToggleFocusIndicatorFilename", "focusIndicatorOffset": { "x": 0, "y": -4 },\n'
-            '            "filename": "Lobby\\\\CreateGame\\\\CreateGame_AdvancedCheckbox",\n'
-            '            "untoggledFrame": 0, "untoggledPressedFrame": 1, "untoggledHoveredFrame": 3, "untoggledDisabledFrame": 2,\n'
-            '            "toggledFrame": 4, "toggledPressedFrame": 5, "toggledHoveredFrame": 6,\n'
-            '            "onClickMessage": "PanelManager:ClosePanel:%s" } },\n') % (name, yy, name)
-    choices = ((('dmCustomVoiceZh', prefix + '_zh'), ('dmCustomVoiceEn', prefix)) if setting == 'voice' else
-               (('dmCustomQ3dSmooth', prefix + '_smooth'), ('dmCustomQ3dQuality', prefix)) if setting == 'q3d' else
-               _CAM_OPTS if setting == 'cam' else
-               _BRIGHT_OPTS if setting == 'bright' else
-               _SCALE3D_OPTS if setting == 'scale3d' else
-               (('dmCustomTouchSwapNear', prefix + '_near'), ('dmCustomTouchSwapFar', prefix)))
-    out = '        { "type": "TextBoxWidget", "name": "%s_Text", "fields": { "rect": { "x": 0, "y": %d, "width": 1000, "height": %d }, "text": "" } },\n' % (prefix, y, len(choices) * h)   # 空字、盖住全部选项（手柄选中框用） | empty, covering all options (for the controller selection frame)
-    for k, (key, nm) in enumerate(choices):
-        yy = y + k * h
-        out += text(nm + '_Label', yy + 10, 100, key, False) + text(nm + '_Hint', yy + 100, 70, key + 'Hint', True) + box(nm, yy + 15)
+# The Custom page: fourth tab of the options panel. A layout overlay can only replace existing paths, so it borrows the original Video page (console VideoOptionsPanelHD.json,
+# whose tab the touch version does not show): the fourth tab item (originally "Controls" = KeyBindingMenu, which does not exist on this platform) is renamed "Custom" and opens
+# VideoOptionsPanel. Design and texts: docs/fork/custom-tab/PLAN.md. The host (dm_custom.c) reads and writes the controls and handles Apply / Discard / Default.
+# The Video page's class hides every table row it does not know, so only the first section title is in the table; everything else sits in the container TouchCustomRows inside the
+# original scroll area, which scrolls and clips it like the other option pages.
+# A row = name + one line of description + a control. On/off is an original checkbox whose touch area (hitMargin) is the whole row. A choice is the game's own CarouselWidget; its
+# arrows are only 54x44, so two invisible buttons, each almost half of the row's right side, send the same message as the arrows.
+# Texts are keys of dm/i18n/ui_text.tsv: dmCustom<Key> is the name, dmCustom<Key>Desc the description, dmCustom<Key>V<n> / D<n> the n-th value and its description.
+_CUSTOM_PAGE = (
+    ('SecRules', ('preset', 'endgame', 'inf_stamina', 'free_ident', 'free_tp', 'free_respec', 'town_wp', 'shop_refresh', 'quick_restart', 'runeword')),
+    ('SecAuto', ('auto_mana', 'merc_pot', 'pot_pick', 'gem_pick', 'stash_sort', 'auto_buff')),
+    ('SecLoot', ('loot_filter', 'drop_light', 'drop_haptic', 'store_btn', 'item_notes')),
+    ('SecUi', ('map_mark', 'boss_pct', 'intro', 'second_screen', 'xp_bar', 'rumble', 'touch_swap_above', 'icloud')),
+    ('SecGfx', ('cam', 'bright', 'scale3d', 'q3d', 'fps_cap', 'driver')),
+    ('SecLang', ('lang', 'voice')),
+)
+_CUSTOM_CHOICES = {'preset': 3, 'rumble': 4, 'touch_swap_above': 2, 'cam': 3, 'bright': 3, 'scale3d': 3, 'fps_cap': 4, 'driver': 2, 'lang': 5, 'voice': 2}   # number of values; every other row is on/off
+_LANG_VALUES = (0, 1, 2, 4, 5)   # as stored, in the order of dm_custom.c k_lang. 3 was Russian (docs/fork/plans/remove-russian.md); the numbers are in players' files and stay
+# Rows that would do nothing are left out: iCloud exists only on iOS / Mac, original stamina only on Android (elsewhere the game program is signed and cannot be changed at load,
+# loader.c stamina_apply; the original intro is the same, intro_apply), the Mac host ignores the 3D scale, and the skill set switch is a touch button. Voices need the movie decoder; Android
+# has one, but there the voices follow the language as in the original. The second screen with its experience bar, the vibration strength and the choice of a graphics driver are Android's. The app takes a row out of the page when it can do nothing on this device, or when its feature comes with a later version (dm_custom.c left_out).
+def _custom_hidden(pad):
+    android = os.environ.get('DM_OVERLAY_NO_ICLOUD') == '1'   # set by d2rm_android.py
+    return ({'icloud', 'voice'} if android else {'inf_stamina', 'intro', 'second_screen', 'xp_bar', 'rumble', 'driver'}) | ({'scale3d'} if os.environ.get('DM_OVERLAY_MAC') else set()) | (set() if os.environ.get('MOVIE_FFMPEG') == '1' else {'voice'}) | ({'touch_swap_above'} if pad else set())
+_CUSTOM_LINE_H = 180   # every row and section title, as on the other option pages
+_CUSTOM_W = 1720
+def _custom_key(key): return 'dmCustom' + ''.join(w.capitalize() for w in key.split('_'))   # auto_mana -> dmCustomAutoMana (@key stops at an underscore)
+def _custom_title(name, y=None):
+    return ('{ "type": "TextBoxWidget", "name": "TouchCustom%s", "fields": { %s"text": "@dmCustom%s", "style": "$StyleSettingsTitle" }, "children": [\n'
+            '            { "type": "ImageWidget", "name": "Divider", "fields": { "rect": "$OptionsDividerRect", "filename": "PauseMenu\\\\Divider" } },\n        ] },\n'
+            % (name, '' if y is None else '"rect": { "x": 0, "y": %d, "width": %d, "height": %d }, ' % (y, _CUSTOM_W, _CUSTOM_LINE_H), name))
+_CUSTOM_NOTE = '{ "fontColor": "$FontColorDarkGrayGold", "pointSize": 30, "spacing": "$ReducedSpacing", "alignment": { "h": "left", "v": "center" } }'
+def _custom_row(key, y):
+    n, t = _CUSTOM_CHOICES.get(key, 0), _custom_key(key); w = 1000 if n else 1250   # a description stops where the row's control starts
+    def text(name, yy, h, s, style): return '        { "type": "TextBoxWidget", "name": "%s", "fields": { "rect": { "x": 0, "y": %d, "width": %d, "height": %d }, "text": "%s", "style": %s } },\n' % (name, yy, w, h, s, style)
+    out = (text('TouchCustom_%s_Text' % key, y + 24, 72, '@' + t, '"$StyleSettingsText"')
+           + text('TouchCustom_%s_Desc' % key, y + 96, 58, '@' + t + ('Desc' if not n or key in ('lang', 'voice', 'driver') else 'D0'), _CUSTOM_NOTE))
+    if key == 'lang':   # "takes effect after a restart" in the language just chosen: the global font has the letters of all of them, the page's own font does not
+        out += text('TouchCustomLangHint', y + 96, 58, '', '{ "fontColor": "$FontColorOrange", "fontFace": "BlizzardGlobal", "pointSize": 30, "alignment": { "h": "left", "v": "center" } }')
+    if not n:
+        return out + ('        { "type": "ToggleButtonWidget", "name": "TouchCustom_%s", "fields": {\n'
+                      '            "rect": { "x": 1315, "y": %d, "width": 70, "height": 70 }, "hitMargin": { "left": 1315, "top": 55, "right": 263, "bottom": 55 }, "sound": "cursor_menu_select_hd",\n'
+                      '            "focusIndicatorPadding": "$OptionsToggleFocusIndicatorPadding", "focusIndicatorFilename": "$OptionsToggleFocusIndicatorFilename", "focusIndicatorOffset": { "x": 0, "y": -4 },\n'
+                      '            "filename": "Lobby\\\\CreateGame\\\\CreateGame_AdvancedCheckbox",\n'
+                      '            "untoggledFrame": 0, "untoggledPressedFrame": 1, "untoggledHoveredFrame": 3, "untoggledDisabledFrame": 2,\n'
+                      '            "toggledFrame": 4, "toggledPressedFrame": 5, "toggledHoveredFrame": 6,\n'
+                      '            "onClickMessage": "PanelManager:ClosePanel:TouchCustom_%s" } },\n') % (key, y + 55, key)   # a harmless message the game ignores; the checkbox flips itself
+    out += ('        { "type": "CarouselWidget", "name": "TouchCustom_%s", "fields": { "rect": { "x": 1052, "y": %d, "width": 596, "height": 72 },\n'
+            '            "states": [ %s ], "wrapAround": true, "style": %s,\n'
+            '            "enabledColor": "$CarouselEnabledColor", "disabledColor": "$CarouselDisabledColor" } },\n'
+            % (key, y + 54, ', '.join('"%sV%d"' % (t, i) for i in (_LANG_VALUES if key == 'lang' else range(n))),
+               '{ "fontFace": "BlizzardGlobal", "pointSize": "$MediumFontSize", "alignment": { "h": "center", "v": "center" } }' if key in ('lang', 'voice') else '"$StyleSettingsCarousel"'))
+    for side, act, x in (('Prev', 'Left', 992), ('Next', 'Right', 1350)):
+        out += ('        { "type": "ButtonWidget", "name": "TouchCustom_%s_%s", "fields": { "rect": { "x": %d, "y": %d, "width": 358, "height": %d }, "sound": "cursor_menu_select_hd", "onClickMessage": "CarouselWidgetMessage:%s:TouchCustom_%s" } },\n'
+                % (key, side, x, y, _CUSTOM_LINE_H, act, key))
     return out
-# 「镜头视角」（实验，cam：0 原版 / 1 越肩 / 2 第一人称）：上下三项单选，每项标题下一行说明小字，占三行高。勾选框 TouchCustom_cam（原版）/ _ots / _fp，
-# 宿主 dm_custom.c 让三框互斥（同语言行）、存一个键 cam；TouchCustom_cam_Text 空字、盖住三项，给手柄选中框框整行用（同 3D 画质）
-# "Camera view" (experimental, cam: 0 original / 1 over-the-shoulder / 2 first person): a stacked three-option radio, each option with a line of small
-# description text below its title, three rows high. Checkboxes TouchCustom_cam (original) / _ots / _fp; the host's dm_custom.c makes the three mutually
-# exclusive (like the language row) and stores one key cam; TouchCustom_cam_Text is empty and covers all three, for the controller selection frame (like 3D quality)
-_CAM_OPTS = (('dmCustomCamOff', 'TouchCustom_cam'), ('dmCustomCamOts', 'TouchCustom_cam_ots'), ('dmCustomCamFp', 'TouchCustom_cam_fp'))
-# 「暗处加亮」（bright：0 原版亮度 / 1 适度 / 2 加亮（缺省），#149）：上下三项单选，每项标题下一行说明小字，占三行高，同镜头视角。勾选框 TouchCustom_bright（原版）/
-# _mid / _full，宿主 dm_custom.c 让三框互斥、存一个键 bright，dm_bright.c 按它缩放曝光；TouchCustom_bright_Text 空字、盖住三项，给手柄选中框框整行用
-# "Brighten dark places" (bright: 0 original brightness / 1 moderate / 2 brightened (default), #149): a stacked three-option radio, each option with a line
-# of small description text below its title, three rows high, like the camera view. Checkboxes TouchCustom_bright (original) / _mid / _full; the host's
-# dm_custom.c makes the three mutually exclusive and stores one key bright, which dm_bright.c scales its exposure by; TouchCustom_bright_Text is empty and
-# covers all three, for the controller selection frame
-_BRIGHT_OPTS = (('dmCustomBrightOff', 'TouchCustom_bright'), ('dmCustomBrightMid', 'TouchCustom_bright_mid'), ('dmCustomBrightFull', 'TouchCustom_bright_full'))
-# 「3D 清晰度」（scale3d：0 省电 60% / 1 均衡 = 本平台缺省（安卓 85%、别的手机 75%）/ 2 清晰 100%，#149）：同暗处加亮，上下三项单选、每项一行说明小字、占三行高。勾选框 TouchCustom_scale3d（省电）/
-# _mid / _full，宿主 dm_custom.c 让三框互斥、存一个键 scale3d，hle_oe.c 按它定 3D 比例的配置值；TouchCustom_scale3d_Text 空字、盖住三项，给手柄选中框框整行用
-# "3D resolution" (scale3d: 0 power saver 60% / 1 balanced = the platform default (85% on Android, 75% on other phones) / 2 sharp 100%, #149): like brightening, a stacked three-option radio, each option with a
-# line of small description text, three rows high. Checkboxes TouchCustom_scale3d (power saver) / _mid / _full; the host's dm_custom.c makes the three mutually
-# exclusive and stores one key scale3d, from which hle_oe.c sets the configured 3D scale; TouchCustom_scale3d_Text is empty and covers all three, for the controller selection frame
-_SCALE3D_OPTS = (('dmCustomScale3dLow', 'TouchCustom_scale3d'), ('dmCustomScale3dMid', 'TouchCustom_scale3d_mid'), ('dmCustomScale3dFull', 'TouchCustom_scale3d_full'))
-def _custom_page(text):
-    if '"name": "VideoOptionsPanel"' not in text or '"name": "OptionsTable"' not in text: raise SystemExit('touch_layout：主机版视频页不是原样（原版布局变了？），自定义页没换')
-    title = ('{ "type": "TableRowWidget", "name": "Row TouchCustomTitle", "children": [\n'
-             '    { "type": "TextBoxWidget", "name": "TouchCustomTitle", "fields": { "text": "@KeyBindingTypeCustom", "style": "$StyleSettingsTitle" }, "children": [\n'
-             '        { "type": "ImageWidget", "name": "Divider", "fields": { "rect": "$OptionsDividerRect", "filename": "PauseMenu\\\\Divider" } },\n'
-             '    ] },\n'
-             '] },\n')
-    out = ('{\n    "basedOn": "VideoOptionsPanelHD.json",\n    "type": "VideoOptionsPanel", "name": "VideoOptionsPanel",\n    "children": [\n'
-           '        { "type": "ImageWidget", "name": "ScrollBarBackground", "children": [ { "type": "ScrollControllerWidget", "name": "ScrollController" }, ] },\n'
-           '        { "type": "ScrollViewWidget", "name": "ScrollView", "children": [\n'
-           '            { "type": "TableWidget", "name": "OptionsTable", "fields": { "columns": [ "$OptionsTableColumn1", "$OptionsTableColumn2" ], "rowHeight": %d }, "children": [\n' % _CUSTOM_TITLE_H
-           + title + '            ] },\n'
-           + '            { "type": "Widget", "name": "TouchCustomRows", "fields": { "rect": { "x": 0, "y": 0, "width": 1500, "height": %d } }, "children": [\n' % _CUSTOM_H
-           + _custom_lang_row() + ''.join((_custom_q3d_row(i, k) if k in ('voice', 'q3d', 'touch_swap_above', 'cam', 'bright', 'scale3d') else _custom_toggle_row(i, k, l)) for i, (k, l) in enumerate(_CUSTOM_ALL) if i and k not in _CUSTOM_HIDDEN) + _CUSTOM_LANG_HINT
-           + ''.join('        { "type": "TextBoxWidget", "name": "TouchCustomTest%d_Text", "fields": { "rect": { "x": 0, "y": %d, "width": 1000, "height": %d }, "text": "@KeyBindingTypeCustom", "style": "$StyleSettingsText" } },\n'
-                     % (n, _CUSTOM_Y[len(_CUSTOM_ALL) + n], _CUSTOM_LINE_H) for n in range(_CUSTOM_TEST_ROWS)) +
-           # 手柄模式的选中框（同符文之语清单 TouchRwSel）：框住十字键选中的那一行，宿主摆（dm_custom.c）；触屏模式一直在屏外（只把 x 挪出去、y 留在内容范围内：滚动区按子控件的范围算内容高度，y 放到 99999 会把可滚范围撑到十万）。和各行在同一个容器里，跟着滚
-           # Selection frame in controller mode (same as TouchRwSel of the runeword list): frames the row selected with the D-pad, positioned by the host (dm_custom.c); always off-screen in touch mode (only x is moved out while y stays within the content range: the scroll area computes the content height from the extent of its child widgets, and a y of 99999 would stretch the scrollable range to a hundred thousand). It is in the same container as the rows and scrolls with them
-           '        { "type": "NineTileImageWidget", "name": "TouchCustomSel", "fields": { "rect": { "x": 99999, "y": 0, "width": 1000, "height": 100 }, "backgroundColor": [ 0, 0, 0, 0 ], '
-           '"filename": "Controller/PANEL/ControllerSelector/ControllerSelectorBorder", "tileScale": 0.5 } },\n'
-           '            ] },\n        ] },\n'
-           '    ]\n}\n')
-    return out, len(_CUSTOM_ALL) + 2
+def _custom_page(text, pad=False):
+    if '"name": "VideoOptionsPanel"' not in text or '"name": "OptionsTable"' not in text: raise SystemExit('touch_layout: the console Video page is not the original one (layout changed?), the Custom page was not made')
+    hidden = _custom_hidden(pad); body = ''; y = _CUSTOM_LINE_H; n = 1
+    for i, (sec, keys) in enumerate(_CUSTOM_PAGE):
+        if i: body += '        ' + _custom_title(sec, y); y += _CUSTOM_LINE_H; n += 1   # the first title is the table's own row
+        for k in keys:
+            if k not in hidden: body += _custom_row(k, y); y += _CUSTOM_LINE_H; n += 1
+    # The glow of the selected control in controller mode (the pictures the other option tabs use); the host moves it. Unused ones wait off screen to the right: a far-away y would enlarge the scroll range
+    glow = ''.join('        { "type": "ImageWidget", "name": "TouchCustomGlow%s", "fields": { "rect": { "x": 99999, "y": 0 }, "filename": "Controller/HoverImages/%s" } },\n' % g for g in (('Box', 'CheckBox_Hover'), ('Car', 'Carousel_Hover')))
+    return ('{\n    "basedOn": "VideoOptionsPanelHD.json",\n    "type": "VideoOptionsPanel", "name": "VideoOptionsPanel",\n    "children": [\n'
+            '        { "type": "ImageWidget", "name": "ScrollBarBackground", "children": [ { "type": "ScrollControllerWidget", "name": "ScrollController" }, ] },\n'
+            '        { "type": "ScrollViewWidget", "name": "ScrollView", "children": [\n'
+            '            { "type": "TableWidget", "name": "OptionsTable", "fields": { "columns": [ "$OptionsTableColumn1", "$OptionsTableColumn2" ], "rowHeight": %d }, "children": [\n' % _CUSTOM_LINE_H
+            + '{ "type": "TableRowWidget", "name": "Row TouchCustomTitle", "children": [\n    ' + _custom_title(_CUSTOM_PAGE[0][0]) + '] },\n            ] },\n'
+            + '            { "type": "Widget", "name": "TouchCustomRows", "fields": { "rect": { "x": 0, "y": 0, "width": %d, "height": %d } }, "children": [\n' % (_CUSTOM_W, y)
+            + body + glow + '            ] },\n        ] },\n    ]\n}\n'), n
 PRESENT['controller/console/videooptionspanelhd.json'] = _custom_page
-# 手柄版选项页：原版页签条不动，只把第一项「视频」换成「自定义」——它打开的视频页就是上面那份自定义页（两种模式同一份内容）
-# Controller options page: the original tab bar is untouched, only the first item "Video" is replaced by "Custom"; the video page it opens is the Custom
-# page above (same content in both modes)
-def pad_settings(s): return _sub1(s, '"@OptionsMenuVideo"', '"@KeyBindingTypeCustom"')   # 原版串：自定义 / Custom（跟游戏语言走） | original string: "Custom" in Chinese / English (follows the game language)
-def pad_custom_page(s): return _custom_page(s)[0]
+
+# Controller options page: the original tab bar with the text size and short titles of the touch row; the first item "Video" becomes "Custom" and opens the Custom page above
+# without the touch-only rows. The fifth item, "Controls", stays in the list: the game hides it on this platform
+def pad_settings(s):
+    for a, b in (('"@OptionsMenuVideo"', '"@dmTabCustom"'), ('"tabCount": 5,', '"tabCount": 5,\n                ' + _TABS_TEXT)) + _TABS_TITLES: s = _sub1(s, a, b)
+    return s
+def pad_custom_page(s): return _custom_page(s, pad=True)[0]
 # 挂进 PRESENT：build_ingame 对同一份文件（往选项页插「应用 / 默认 / 放弃」）会先套这里的变换再插按钮，不会出两份覆盖互相盖掉
 # Hooked into PRESENT: for the same file (inserting 「应用 / 默认 / 放弃」(Apply / Default / Discard) into the options page) build_ingame applies the transform here first and then inserts the buttons, so two overlays that overwrite each other are not produced
 PRESENT['controller/console/settingspanelhd.json'] = _settings_tabs
@@ -1392,18 +1329,25 @@ PRESENT['onlinegameoptionspanelhd.json'] = _drop_rows('OfflineDifficultyScaling'
 PAD_ROOT = {
     'soundoptionspanelhd.json': _drop_rows('LanguageOptions', 'VoiceLanguage', 'TextLanguage', 'Controller Feedback'),
     # 手柄设置里只恢复实跑证实生效的：「互换左右摇杆」（开了之后左摇杆不走路、右摇杆走路）；色盲校准（手柄能进能出）。
-    # 不恢复：震动（宿主不支持震动，hle_hid.c 里是空实现）、手柄反馈与光标速度（改了值、没量出效果：面板里手柄光标是按格吸附的）、切换武器分开绑定（没验）
+    # 不恢复：手柄反馈与光标速度（改了值、没量出效果：面板里手柄光标是按格吸附的）、切换武器分开绑定（没验）
     # Of the controller settings only those confirmed effective in actual runs are restored: 「互换左右摇杆」(Swap Sticks) (when on, the left stick no longer walks and the right stick does); colorblind calibration (the controller can get in and out).
-    # Not restored: vibration (the host does not support vibration; it is an empty implementation in hle_hid.c), controller feedback and cursor speed (the value changed but no effect was measured: in panels the controller cursor snaps cell by cell), separate binding for weapon swap (not verified)
+    # Not restored: controller feedback and cursor speed (the value changed but no effect was measured: in panels the controller cursor snaps cell by cell), separate binding for weapon swap (not verified)
     'gameplayoptionspanelhd.json': _drop_rows('AutoPartyInvite', 'ItemHotkeyTooltipAppender', 'ChatFontSize', 'ChatBackground', 'ShowParty', 'ShowNames', 'ShowRoomName', 'LowVisionMode',
-                                              'ControllerCursorSpeed', 'ControllerWeaponSwapSeparateBindings', 'ControllerRumbleEnabled'),
+                                              'ControllerCursorSpeed', 'ControllerWeaponSwapSeparateBindings'),   # ControllerRumbleEnabled stays: it switches the combat vibration on Android (dm_rumble.c)
     'onlinegameoptionspanelhd.json': _drop_rows('OfflineDifficultyScaling', 'OfflineSettingsEffectNote'),
 }
+# The line under a section title. The font profile, which touch and controller share, moves it to y 150 for touch's 180-unit rows (BIG_FONT above). These pages keep the original
+# 100-unit rows, where y 150 is the middle of the next row's text, so they get the original place back.
+def _pad_divider(rel, text):
+    a = '"rect": "$OptionsDividerRect"'
+    if a not in text or '"rowHeight": "$OptionsTableRowHeight"' not in text: raise SystemExit('touch_layout: %s (controller) has no section lines or other rows than expected (did the original layout change?)' % rel)
+    return text.replace(a, '"rect": { "x": 0, "y": 90 }')
 def build_pad_root(romfs, outdir):
     repl = {}
     for rel, fn in PAD_ROOT.items():
         path, text = read_layout(romfs, rel); new, n = fn(text)
         if n == 0: raise SystemExit('touch_layout：手柄版 %s 一处也没改到（原版布局变了？）' % rel)
+        new = _pad_divider(rel, new)
         o = os.path.join(outdir, 'padroot_' + rel.replace('/', '_')); open(o, 'w', encoding='utf-8').write(new); repl[path.lower()] = o
     return repl
 # 选项页的行距：原版每行 100 单位 = 3.9 毫米，相邻两行必然点串（热区审计）；改成 180 单位 = 7 毫米。列表本来就滚动，行内控件位置不动。

@@ -1,4 +1,4 @@
-#ifndef DM_MOVIE_FFMPEG
+#if !defined DM_MOVIE_FFMPEG && !defined DM_MOVIE_ANDROID
 // 过场 / 背景视频剪口（movie:: = subsdk0 任天堂 movie 库；视频内容在复刻排除范围内，不解码、不出画面）。
 // 语义：每段视频按容器里的真实时长「空播」，时序与原版一致——一次性视频到时长走游戏自己的「播完」路径（按键跳过照常生效），
 // 循环视频（选角背景 logoloop）由游戏自己 SeekTo 回开头、按原时长空转。排除的是内容，状态机不剪。
@@ -306,18 +306,30 @@ HLE_FORCE("_ZNK5movie6Buffer6OffsetEv", "过场空播：Buffer 偏移", int, mv_
 HLE_FORCE("_ZNK5movie6Buffer4SizeEv", "过场空播：Buffer 长度", int, mv_BufSize, const mvbuf *b) { return b->size; }
 HLE_FORCE("_ZN5movie6Buffer8SetRangeEii", "过场空播：Buffer 设范围", void, mv_BufSetRange, mvbuf *b, int off, int size) { b->off = off; b->size = size; }
 HLE_FORCE("_ZN5movie6Buffer18SetDataAndCapacityEPvm", "过场空播：Buffer 设数据", void, mv_BufSetData, mvbuf *b, void *p, uint64_t cap) { b->data = p; b->cap = cap; b->off = b->size = 0; }
+int dm_movie_on(void) { return 0; }   // nothing is shown, and 0.1 s is too short to switch anything (dm_movie.h)
 #else
-/* Optional macOS VP8 -> NV12 through the original movie:: reader and vtables.
+/* VP8 -> NV12 through the original movie:: reader and vtables: on Android (android/movie_android.c), optionally on Mac and iOS (FFmpeg).
    Based on main 3.3.94012: setup 0x8996d0, decode thread 0x899270,
-   frame fetch 0x89a4b0. Audio, subtitles, clock, skip, and loops stay in the guest. */
+   frame fetch 0x89a4b0. Audio, subtitles, clock, skip, and loops stay in the guest.
+   A video that can't be opened, read or decoded never stops the game: it ends early, like every video in a build without a decoder.
+   Reading and decoding happen on the guest's decode thread and outside the lock: the game's main thread asks for frames every tick and must not wait for them. */
 #include "hle.h"
 #include "dm_movie_decode.h"
+#include "dm_movie.h"
 #include <errno.h>
+#include <stdatomic.h>
+#include <time.h>
 
 #define ST_OK 0
 #define ST_EOS 0x2000
 #define ST_TRY_AGAIN 0x1008
 #define MV_SLOTS 8
+#define MV_SKIP_US 100000        /* how long a video lasts that can't be shown */
+#ifdef DM_MOVIE_ANDROID
+#define MV_BAD_PACKETS 1          /* Android's decoder doesn't come back after an error, and each try would wait for it */
+#else
+#define MV_BAD_PACKETS 60         /* in a row: about two seconds without a new picture */
+#endif
 typedef struct { void *data; uint64_t cap; int32_t off, size; } mvbuf;
 typedef struct { int width, height; int64_t duration; } mvmeta;
 typedef struct { uint8_t *data; size_t size; int64_t pts; int state, flags; uint64_t order; } mvframe;
@@ -328,7 +340,9 @@ typedef struct {
     dm_movie_info info;
     void *in, *out;
     int refs, started, eos;
-    int64_t pts;
+    int broken, bad;      /* decode thread only: ends at the next read; packets in a row that did not decode */
+    int loops, counted;   /* repeats, so it is not a cutscene; counted in movie_running */
+    int64_t pts;          /* decode thread only */
     uint64_t sequence;
     mvframe frames[MV_SLOTS];
 } mvreal;
@@ -337,6 +351,8 @@ static mvreal *movie_pending;
 static void (*movie_signal)(void *);
 static void (*movie_free)(void *, void *);
 static void *movie_user;
+static _Atomic int movie_running;
+int dm_movie_on(void) { return atomic_load(&movie_running) > 0; }
 static mvreal *movie(void *self) { return ((mvreal **)self)[1]; }
 static int64_t movie_read(void *opaque, int64_t offset, void *buf, size_t count) {
     mvreal *m = opaque; void **vt = *(void ***)m->reader;
@@ -346,21 +362,34 @@ static int movie_free_slot(mvreal *m) {
     for (int i = 0; i < MV_SLOTS; i++) if (!m->frames[i].state) return i;
     return -1;
 }
+static void movie_give_up(mvreal *m, const char *what, int code) {
+    if (!m->broken) LOG("【红】VP8 movie: %s (%d), it ends here and the game goes on", what, code);
+    m->broken = 1;
+}
+static void movie_count(mvreal *m, int on) {   /* lock held */
+    on = on && !m->loops;
+    if (on != m->counted) { m->counted = on; atomic_fetch_add(&movie_running, on ? 1 : -1); }
+}
 static void movie_wake_input(mvreal *m) {
     if (m->started && !m->eos && movie_free_slot(m) >= 0) movie_signal(m->in);
 }
 static int movie_enqueue(void *opaque, const uint8_t *data, size_t count, int64_t pts) {
-    mvreal *m = opaque; int i = movie_free_slot(m);
-    if (i < 0) return -ENOBUFS;
-    mvframe *f = &m->frames[i];
-    if (f->size < count) {
+    mvreal *m = opaque; int r = 0;
+    pthread_mutex_lock(&movie_lock);
+    int i = movie_free_slot(m);
+    mvframe *f = i < 0 ? NULL : &m->frames[i];
+    if (!f) r = count ? 0 : -ENOBUFS;   /* two pictures at once after a late one: one is dropped */
+    else if (f->size < count) {
         uint8_t *p = realloc(f->data, count);
-        if (!p) return -ENOMEM;
-        f->data = p; f->size = count;
+        if (!p) r = -ENOMEM; else { f->data = p; f->size = count; }
     }
-    if (count) memcpy(f->data, data, count);
-    f->pts = pts; f->flags = count ? 0 : 4; f->order = m->sequence++; f->state = 1;
-    return 0;
+    if (f && !r) {
+        if (count) memcpy(f->data, data, count);
+        f->pts = pts; f->flags = count ? 0 : 4; f->order = m->sequence++; f->state = 1;
+        if (!count) m->eos = 1;
+    }
+    pthread_mutex_unlock(&movie_lock);
+    return r;
 }
 static void movie_release(void *self) {
     mvreal *m = movie(self); if (!m) return;
@@ -368,6 +397,7 @@ static void movie_release(void *self) {
     pthread_mutex_lock(&movie_lock);
     if (movie_pending == m) movie_pending = NULL;
     if (--m->refs == 0) {
+        movie_count(m, 0);
         dm_movie_decode_close(m->decode);
         if (m->handle) {
             void **vt = *(void ***)m->reader;
@@ -392,15 +422,19 @@ HLE_FORCE("_ZN5movie12SetAllocatorEPFPvmmS0_EPFvS0_S0_EPFS0_S0_mS0_ES0_", "Movie
 static int movie_source(void *self, void **reader, const char *path) {
     mvreal *m = calloc(1, sizeof *m);
     if (!m) die("Movie: out of memory");
-    m->reader = reader; m->refs = 1;
+    m->reader = reader; m->refs = 1; m->info = (dm_movie_info){1280, 720, MV_SKIP_US};
+    size_t n = strlen(path); m->loops = n >= 9 && !strcasecmp(path + n - 9, "loop.webm");
     void **vt = *(void ***)reader;
-    if (!(((uint32_t (*)(void *, const char *, void **))vt[2])(reader, path, &m->handle) & 1))
-        die("Movie: cannot open %s", path);
-    char error[160];
-    m->decode = dm_movie_decode_open(movie_read, m, &m->info, error, sizeof error);
-    if (!m->decode) die("Movie: %s: %s", path, error);
+    char error[160] = "not in the game files"; int empty = 0;
+    if (getenv("DM_MOVIE_SKIP")) snprintf(error, sizeof error, "DM_MOVIE_SKIP");   /* test switch: no picture, as in a build without a decoder */
+    else if (((uint32_t (*)(void *, const char *, void **))vt[2])(reader, path, &m->handle) & 1) {
+        uint8_t b[4]; empty = movie_read(m, 0, b, sizeof b) <= 0;   /* the Android app can leave the films out of the archives (Films.java) */
+        if (!empty) m->decode = dm_movie_decode_open(movie_read, m, &m->info, error, sizeof error);
+    } else m->handle = NULL;
     ((void **)self)[1] = m;
     pthread_mutex_lock(&movie_lock); movie_pending = m; pthread_mutex_unlock(&movie_lock);
+    if (empty) { LOG("VP8 movie: %s has no data, so it was left out to save space or can't be read; the game goes on without it", path); m->broken = 1; return ST_OK; }
+    if (!m->decode) { LOG("【红】VP8 movie: %s can't be shown (%s), the game goes on without it", path, error); m->broken = 1; return ST_OK; }
     LOG("VP8 movie: %s, %d×%d, %.3f s", path, m->info.width, m->info.height, m->info.duration_us / 1e6);
     return ST_OK;
 }
@@ -417,23 +451,24 @@ static int movie_track(void *self, int index, void **out) {
 static int movie_select(void *self, int index) { (void)self; return index ? ST_TRY_AGAIN : ST_OK; }
 static int movie_seek(void *self, int64_t pts) {
     mvreal *m = movie(self);
-    pthread_mutex_lock(&movie_lock);
-    int r = dm_movie_decode_seek(m->decode, pts);
-    m->eos = 0; m->pts = pts;
-    movie_wake_input(m);
-    pthread_mutex_unlock(&movie_lock);
-    if (r < 0) die("Movie: seek failed (%d)", r);
+    int r = m->broken ? 0 : dm_movie_decode_seek(m->decode, pts);
+    if (r < 0) movie_give_up(m, "can't go back to the start", r);
+    m->pts = pts;
+    pthread_mutex_lock(&movie_lock); m->eos = 0; movie_wake_input(m); pthread_mutex_unlock(&movie_lock);
     return ST_OK;
 }
 static int movie_read_packet(void *self, mvbuf *buf) {
     mvreal *m = movie(self); const uint8_t *data = NULL; int size = 0;
-    pthread_mutex_lock(&movie_lock);
-    int r = dm_movie_decode_read(m->decode, &data, &size, &m->pts);
-    if (!r) m->pts = m->info.duration_us;
+    int r = m->broken ? 0 : dm_movie_decode_read(m->decode, &data, &size, &m->pts);
+    if (r < 0) movie_give_up(m, "can't be read", r);
+    else if (!r && !m->broken && m->pts < m->info.duration_us - 2000000) movie_give_up(m, "the file ends too early, second", (int)(m->pts / 1000000));
+    if (r <= 0) {
+        data = NULL; size = 0;
+        /* The end item's time is when the game closes the video. Broken: now, not after minutes of a still picture. The pause keeps a broken video that repeats from spinning */
+        if (m->broken) { struct timespec t = {0, MV_SKIP_US * 1000}; nanosleep(&t, NULL); } else m->pts = m->info.duration_us;
+    }
     buf->data = (void *)data; buf->cap = (uint64_t)size; buf->off = 0; buf->size = size;
-    pthread_mutex_unlock(&movie_lock);
-    if (r < 0) die("Movie: WebM read failed (%d)", r);
-    return r ? ST_OK : ST_EOS;
+    return r > 0 ? ST_OK : ST_EOS;
 }
 static int movie_advance(void *self) { (void)self; return ST_OK; }
 static int movie_time(void *self, int64_t *pts) { *pts = movie(self)->pts; return ST_OK; }
@@ -449,11 +484,11 @@ static int movie_start(void *self) {
     mvreal *m = movie(self);
     if (!movie_signal) movie_signal = guest_sym("_ZN2nn2os11SignalEventEPNS0_9EventTypeE");
     if (!movie_signal || !m->in || !m->out) die("Movie: missing guest events");
-    pthread_mutex_lock(&movie_lock); m->started = 1; movie_wake_input(m); pthread_mutex_unlock(&movie_lock);
+    pthread_mutex_lock(&movie_lock); m->started = 1; movie_count(m, 1); movie_wake_input(m); pthread_mutex_unlock(&movie_lock);
     return ST_OK;
 }
 static int movie_stop(void *self) {
-    pthread_mutex_lock(&movie_lock); movie(self)->started = 0; pthread_mutex_unlock(&movie_lock); return ST_OK;
+    pthread_mutex_lock(&movie_lock); movie(self)->started = 0; movie_count(movie(self), 0); pthread_mutex_unlock(&movie_lock); return ST_OK;
 }
 static int movie_input_index(void *self, int *index, int *remaining) {
     mvreal *m = movie(self);
@@ -466,14 +501,16 @@ static int movie_input(void *self, int index, mvbuf *buf) {
 static int movie_send(void *self, int index, int off, int size, int64_t pts, unsigned flags) {
     (void)index; (void)off; (void)pts;
     mvreal *m = movie(self);
-    pthread_mutex_lock(&movie_lock);
-    if (!m->started) { pthread_mutex_unlock(&movie_lock); return ST_TRY_AGAIN; }
-    /* Loop restart submits an empty EOS buffer without flag 4. */
-    int r = size || (flags & 4) ? dm_movie_decode_send(m->decode, !!(flags & 4), movie_enqueue, m) : 0;
-    if (r >= 0 && (flags & 4)) { m->eos = 1; r = movie_enqueue(m, NULL, 0, m->info.duration_us); }
-    if (r >= 0) { movie_signal(m->out); movie_wake_input(m); }
-    pthread_mutex_unlock(&movie_lock);
-    if (r < 0) die("Movie: VP8 decode failed (%d)", r);
+    const int end = !!(flags & 4);
+    pthread_mutex_lock(&movie_lock); const int started = m->started; pthread_mutex_unlock(&movie_lock);
+    if (!started) return ST_TRY_AGAIN;
+    /* Loop restart submits an empty EOS buffer without flag 4. A damaged packet costs its picture, not the video, where the decoder can go on. */
+    int r = !m->broken && (size || end) ? dm_movie_decode_send(m->decode, end, movie_enqueue, m) : 0;
+    if (r >= 0) { if (size) m->bad = 0; }
+    else if (!end && ++m->bad >= MV_BAD_PACKETS) movie_give_up(m, "can't be decoded", r);
+    else if (!end && m->bad == 1) LOG("VP8 movie: damaged at %.3f s (%d)", m->pts / 1e6, r);
+    if (end) movie_enqueue(m, NULL, 0, m->pts);   /* no free slot: eos stays 0, and the next release asks for input again */
+    pthread_mutex_lock(&movie_lock); movie_signal(m->out); movie_wake_input(m); pthread_mutex_unlock(&movie_lock);
     return ST_OK;
 }
 static int movie_output_index(void *self, int *index, int64_t *pts, unsigned *flags, int *remaining) {
@@ -534,7 +571,8 @@ HLE_FORCE("_ZN5movie7DecoderC1ENS_11DecoderTypeENS_19DecoderOutputFormatENS_11De
     void, mv_Decoder, void **self, int type, int format, int mode, int priority) {
     (void)mode; (void)priority;
     pthread_mutex_lock(&movie_lock); mvreal *m = movie_pending; movie_pending = NULL;
-    if (!m || type != 2 || format != 4) die("Movie: unsupported decoder configuration (%d, %d)", type, format);
+    if (!m) die("Movie: decoder without a source");
+    if (type != 2 || format != 4) movie_give_up(m, "unknown decoder type", type * 100 + format);
     m->refs++; self[0] = (void *)movie_decoder_vt; self[1] = m; pthread_mutex_unlock(&movie_lock);
 }
 HLE_FORCE("_ZN5movie17GetThreadPriorityEv", "Movie: guest priority", int, mv_GetThreadPriority, void) { return 16; }

@@ -70,6 +70,10 @@ void dm_num_set(int n);                   // 数量框设值：≥0 该数，-1 
 void dm_actions_pump(void);               // 取手柄处每帧调（主线程） | called every frame where the controller is fetched (main thread)
 void dm_held_stow(void);                     // 把手上（光标上）那件物品收进背包、不关面板：原版「手上有物品时按返回」做的那一步（main+0x3cf4d0：给物品在背包里找位置并发 0x18）。任意线程调，下一帧在游戏主线程执行 | put the item in hand (on the cursor) into the inventory without closing the panel: the step the original game does for "press back while holding an item" (main+0x3cf4d0: finds a place in the inventory for the item and sends 0x18). Callable from any thread, executed on the game main thread next frame
 int dm_held_stow_result(void);               // 最近一次 dm_held_stow 的结果：-1 还没出结果（没放成会逐帧重试约 1.5 秒：刚交换到手上的物品要等服务器回执）；1 已放进背包（已发包）；0 没放成，手上的物品不动 | result of the most recent dm_held_stow: -1 no result yet (if it was not stowed it retries every frame for about 1.5 seconds: an item just swapped into the hand has to wait for the server's acknowledgement); 1 put into the inventory (packet sent); 0 not stowed, the held item is untouched
+#define DM_CODE(a, b, c) ((uint32_t)(a) | (uint32_t)(b) << 8 | (uint32_t)(c) << 16 | 0x20000000u)   // three-letter item code as the game stores it
+// Use a tome with charges, or else a scroll, that the player carries (tome: inventory; scroll: inventory or belt) through the original "use item" path. With
+// neither, plays the original error sound and shows the text none_key; returns 1 when an item was handed over, 0 when there was none. Game main thread
+int dm_bag_scroll_use(uint8_t *b, uint64_t pl, uint32_t tome_code, uint32_t scroll_code, const char *none_key);
 void dm_item_identify_free(uint32_t item_id);   // 免费鉴定这件（未鉴定物品双击）：服务端拍里调原版鉴定函数 main+0x78acf0，不消耗卷轴 / 书 | identify this item for free (double-tap on an unidentified item): calls the original game's identify function main+0x78acf0 in the server tick, without consuming a scroll / tome
 // 副手组技能一键放（dm_actions.c 那一节）
 // One-press casting of off-hand set skills (that section of dm_actions.c)

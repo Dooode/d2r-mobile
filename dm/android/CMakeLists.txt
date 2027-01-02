@@ -24,6 +24,11 @@ foreach(map "${CMAKE_BINARY_DIR}=build" "${DM_GEN_DIR}=gen" "${CMAKE_ANDROID_NDK
 endforeach()
 add_subdirectory(../third_party/spirv-tools ${CMAKE_CURRENT_BINARY_DIR}/spirv-tools)   # 先于引擎：Adreno 750 载入时内联辅助函数 | before the engine: Adreno 750 helper inlining at load
 add_subdirectory(../gfx/vulkan ${CMAKE_CURRENT_BINARY_DIR}/vulkan)
+# The engine's library names libvulkan as its dependency. Here the app defines the Vulkan functions itself (vk_table.h), so that they can
+# be pointed at another driver
+get_target_property(engine_libs dm_vulkan_engine INTERFACE_LINK_LIBRARIES)
+list(REMOVE_ITEM engine_libs vulkan)
+set_target_properties(dm_vulkan_engine PROPERTIES INTERFACE_LINK_LIBRARIES "${engine_libs}")
 
 set(DM ${CMAKE_CURRENT_SOURCE_DIR}/..)
 set(HOST ${DM}/host)
@@ -73,10 +78,27 @@ foreach(s ${HOST}/entry.S ${DM}/gfx/nvn/nvn_entry.S ${DM}/gfx/nvn/nvn_thunks.S)
   list(APPEND ASM_SRCS ${out})
 endforeach()
 
+# ---- The table for the Vulkan calls, with an entry for each function these sources call ----
+find_path(DM_VK_HEADERS vulkan_core.h PATHS ${CMAKE_SYSROOT}/usr/include/vulkan NO_DEFAULT_PATH)
+if(NOT DM_VK_HEADERS)
+  message(FATAL_ERROR "vulkan_core.h not found under ${CMAKE_SYSROOT}/usr/include/vulkan")
+endif()
+file(GLOB VK_CALLERS CONFIGURE_DEPENDS ${DM}/gfx/vulkan/*.c ${DM}/gfx/vulkan/engine/*.c ${DM}/gfx/vulkan/engine/*.cpp ${DM}/gfx/vulkan/engine/*.h ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp)
+set(VK_TABLE ${CMAKE_CURRENT_BINARY_DIR}/vk_table.c)
+add_custom_command(OUTPUT ${VK_TABLE}
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_vk_table.py ${DM_VK_HEADERS} ${VK_TABLE} ${VK_CALLERS}
+  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_vk_table.py ${VK_CALLERS} VERBATIM)
+# Hidden, so that the callers jump there directly; -O2, so that each function is one jump
+set_source_files_properties(${VK_TABLE} PROPERTIES COMPILE_OPTIONS "-O2;-fvisibility=hidden" INCLUDE_DIRECTORIES ${CMAKE_CURRENT_SOURCE_DIR}
+  OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/vk_table.inc;${CMAKE_CURRENT_SOURCE_DIR}/vk_table.h")
+
 set(ANDROID_SRCS
+  ${VK_TABLE}
   ${CMAKE_CURRENT_SOURCE_DIR}/front_android.c
   ${CMAKE_CURRENT_SOURCE_DIR}/touch_android.c
   ${CMAKE_CURRENT_SOURCE_DIR}/vulkan_present.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/vk_driver.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/movie_android.c
   ${CMAKE_CURRENT_SOURCE_DIR}/compat/clonefile.c
   ${CMAKE_CURRENT_SOURCE_DIR}/compat/digest.c
   ${CMAKE_CURRENT_SOURCE_DIR}/compat/mach_thread.c
@@ -94,6 +116,8 @@ list(APPEND ANDROID_SRCS
   ${DM}/ios/Sources/dm_touch_game_bridge.c
   ${DM_GEN_DIR}/dm_touch_native_art.c)
 
+# The game's videos are decoded by Android (movie_android.c), and the game shows its own hint for skipping them
+set_source_files_properties(${HOST}/hle_movie.c ${HOST}/dm_padmode.c PROPERTIES COMPILE_DEFINITIONS DM_MOVIE_ANDROID=1)
 add_library(dmcore STATIC ${HOST_SRCS} ${HLE_SRCS} ${GFX_SRCS} ${LIBDEFLATE_SRCS} ${ASM_SRCS} ${ANDROID_SRCS})
 list(REMOVE_DUPLICATES HOST_SRCS)
 target_include_directories(dmcore PUBLIC ${HOST} ${DM}/gfx/nvn/include ${CMAKE_CURRENT_SOURCE_DIR}/compat/include ${DM_GEN_DIR})
@@ -102,7 +126,7 @@ target_include_directories(dmcore PUBLIC ${DM}/ios/Sources)
 # Same optimization level as the Makefile (-O1 -g); dm_android_compat.h force-included; -fno-strict-aliasing matches the host's habit of reading and writing guest memory under Apple clang's default behaviour
 set(DM_CFLAGS -O1 -g -Wall -Wno-unused-function -fno-strict-aliasing -include ${CMAKE_CURRENT_SOURCE_DIR}/compat/include/dm_android_compat.h)
 target_compile_options(dmcore PUBLIC $<$<COMPILE_LANGUAGE:C>:${DM_CFLAGS} -std=gnu17>)
-target_link_libraries(dmcore PUBLIC dm_vulkan_engine aaudio android log m dl)
+target_link_libraries(dmcore PUBLIC dm_vulkan_engine aaudio android mediandk log m dl)
 
 # 命令行宿主：main.c 原样 | Command-line host: main.c as is
 add_executable(dmhost ${HOST}/main.c)
@@ -117,7 +141,7 @@ target_link_options(dmhost PRIVATE -Wl,--no-undefined -Wl,-z,nostart-stop-gc -Wl
 add_library(dm_app_main OBJECT ${HOST}/main.c)
 target_link_libraries(dm_app_main PRIVATE dmcore)
 target_compile_definitions(dm_app_main PRIVATE main=dm_main)
-add_library(dm SHARED $<TARGET_OBJECTS:dm_app_main> ${CMAKE_CURRENT_SOURCE_DIR}/jni_android.c ${CMAKE_CURRENT_SOURCE_DIR}/text_input_jni.c ${CMAKE_CURRENT_SOURCE_DIR}/touch_android_jni.c ${CMAKE_CURRENT_SOURCE_DIR}/overlay_validate.c ${DM_OVERLAY_HEADER})
+add_library(dm SHARED $<TARGET_OBJECTS:dm_app_main> ${CMAKE_CURRENT_SOURCE_DIR}/jni_android.c ${CMAKE_CURRENT_SOURCE_DIR}/companion_android.c ${CMAKE_CURRENT_SOURCE_DIR}/text_input_jni.c ${CMAKE_CURRENT_SOURCE_DIR}/touch_android_jni.c ${CMAKE_CURRENT_SOURCE_DIR}/overlay_validate.c ${DM_OVERLAY_HEADER})
 target_include_directories(dm PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 target_compile_definitions(dm PRIVATE $<$<CONFIG:Debug>:DM_ANDROID_DEBUG_ENV=1>)
 target_link_libraries(dm PRIVATE -Wl,--whole-archive dmcore -Wl,--no-whole-archive android)
@@ -133,3 +157,16 @@ endif()
 add_custom_command(TARGET dm POST_BUILD
   COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_armv80.py ${DM_LLVM_OBJDUMP} $<TARGET_FILE:dm>
   VERBATIM)
+
+# The loader for a graphics driver that the player chose (vk_driver.h): libraries of their own, loaded only then
+add_subdirectory(../third_party/adrenotools ${CMAKE_CURRENT_BINARY_DIR}/adrenotools)
+add_library(dm_driverload SHARED ${CMAKE_CURRENT_SOURCE_DIR}/driverload.c)
+target_link_libraries(dm_driverload PRIVATE dm_adrenotools log)
+target_link_options(dm_driverload PRIVATE -Wl,--no-undefined -Wl,--exclude-libs,ALL)
+set_target_properties(dm_driverload PROPERTIES C_VISIBILITY_PRESET hidden)
+add_dependencies(dm_driverload hook_impl main_hook)
+foreach(library hook_impl main_hook dm_driverload)
+  add_custom_command(TARGET dm_driverload POST_BUILD
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_armv80.py ${DM_LLVM_OBJDUMP} $<TARGET_FILE:${library}>
+    VERBATIM)
+endforeach()

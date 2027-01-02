@@ -1,0 +1,10 @@
+{
+  "version": "2.4.0",
+  "news": {
+    "en": ["The first release of Diablo 2 Mobile", "Map, belt and Town Portal on the second screen", "Builds the game files on the device"],
+    "zh": ["Diablo 2 Mobile 的第一个版本", "第二屏上有地图、腰带和回城卷轴", "在设备上生成游戏文件"],
+    "es": ["La primera versión de Diablo 2 Mobile", "Mapa, cinturón y portal a la ciudad en la segunda pantalla", "Crea los archivos del juego en el dispositivo"],
+    "pt": ["A primeira versão do Diablo 2 Mobile", "Mapa, cinto e portal da cidade na segunda tela", "Cria os arquivos do jogo no dispositivo"],
+    "ko": ["Diablo 2 Mobile의 첫 번째 버전", "두 번째 화면에 지도, 벨트, 마을 포탈", "기기에서 게임 파일을 만듭니다"]
+  }
+}

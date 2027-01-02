@@ -48,10 +48,19 @@ final class PadInput {
     private static long prevButtons;
     private static long lastButtons = -1;
     private static int lastLx, lastLy, lastRx, lastRy;
+    private static volatile int playing = -1;   // the controller used last, for vibration; read by the worker thread of text_input_jni.c
 
     private PadInput() {}
 
     static boolean isPadMode() { return padMode; }
+
+    /** The motor of the controller in the player's hands; null when it has none, as for the built-in controls of a handheld. Any thread. */
+    static android.os.Vibrator motor() {
+        InputDevice device = playing < 0 ? null : InputDevice.getDevice(playing);
+        if (device == null || !device.isExternal()) return null;
+        android.os.Vibrator motor = device.getVibratorManager().getDefaultVibrator();
+        return motor.hasVibrator() ? motor : null;
+    }
 
     static boolean onKey(KeyEvent e) {
         if (!isPadSource(e.getSource())) return false;
@@ -59,6 +68,7 @@ final class PadInput {
         long bit = keyBit(e.getKeyCode());
         if (bit == 0) return false;
         s.glyph = glyphOf(e.getDevice());
+        playing = e.getDeviceId();
         if (e.getAction() == KeyEvent.ACTION_DOWN) {
             s.buttons |= bit;
         } else if (e.getAction() == KeyEvent.ACTION_UP) {
@@ -74,6 +84,7 @@ final class PadInput {
         if (!isPadSource(e.getSource())) return false;
         State s = state(e.getDeviceId());
         s.glyph = glyphOf(e.getDevice());
+        playing = e.getDeviceId();
         s.lx = axis(e.getAxisValue(MotionEvent.AXIS_X));
         s.ly = -axis(e.getAxisValue(MotionEvent.AXIS_Y));       // Android 摇杆向下为正，宿主向上为正 | Android sticks are down-positive, the host is up-positive
         s.rx = axis(e.getAxisValue(MotionEvent.AXIS_Z));
@@ -97,6 +108,7 @@ final class PadInput {
     static void onTouch() {
         if (!padMode) return;
         needCenter = true;
+        playing = -1;
         setMode(false);
         publish();
     }
@@ -107,6 +119,7 @@ final class PadInput {
         for (State s : pads.values()) {
             any |= s.buttons != 0 || s.lx != 0 || s.ly != 0 || s.rx != 0 || s.ry != 0;
             s.buttons = 0; s.lx = s.ly = s.rx = s.ry = 0; s.lt = s.rt = false;
+            s.hatL = s.hatR = s.hatU = s.hatD = false;   // otherwise the first press of a direction held while leaving counts as "no change"
         }
         if (any) publish();
     }

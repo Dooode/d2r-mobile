@@ -31,6 +31,7 @@
 #include "hle.h"
 #include "dm_i18n.h"
 #include "dm_widget.h"
+#include "dm_custom.h"
 #include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -142,7 +143,7 @@ static void counted(int r, int d, uint32_t eng, uint32_t t) {
     S[r][d].n++; if (S[r][d].n == 1) S[r][d].first = now_s();
     int dt = eng && t >= eng ? (int)(t - eng) : 0; if (dt > 0 && (!S[r][d].best || dt < S[r][d].best)) S[r][d].best = dt;
     if (dt > 0) { S[r][d].last = dt; S[r][d].sum += dt; S[r][d].nt++; }   // 最近 / 平均：只算量到交战用时的那几次（同「最快」的口径） | Latest / average: only count the kills where an engagement time was measured (same basis as 「最快」(Fastest))
-    char nm[160], line[200]; row_name(r, nm, sizeof nm); snprintf(line, sizeof line, dm_str(B, "dmKbKilledNth"), nm, S[r][d].n); dm_game_notice(B, line);
+    char nm[160], line[200]; row_name(r, nm, sizeof nm); snprintf(line, sizeof line, dm_str(B, "dmKbKilledNth"), nm, S[r][d].n); if (dm_custom_get("endgame")) dm_game_notice(B, line);   // off: still counted, but nothing is said
     LOG("刷怪积分牌：拍 %u %s 难度 %d 第 %d 次（交战 %d 拍，最快 %d 拍）", t, k_rows[r].key, d, S[r][d].n, dt, S[r][d].best); save();
 }
 
@@ -193,7 +194,7 @@ void dm_kills_tick(uint64_t G, uint64_t player, uint8_t *main_base) {
             if (hp < mx) { if (!*eng) *eng = t; } else if (grp < 0 || !GS[grp].mask) *eng = 0;   // 回满血重新起算（一组里已有死的就不清） | Back at full life, timing starts over (not cleared if a member of the group is already dead)
             if (!(grp >= 0 ? GS[grp].announced : E[e].announced) && client_has(id)) {
                 if (grp >= 0) GS[grp].announced = 1; else E[e].announced = 1;
-                char nm[160], line[200]; row_name(r, nm, sizeof nm); snprintf(line, sizeof line, dm_str(B, "dmKbKilledTotal"), nm, S[r][d].n); if (S[r][d].n > 0) dm_game_notice(B, line);   // 一次都没杀过时不报（「已累计击杀 0 次」读着像出错） | Not reported when it has never been killed (「已累计击杀 0 次」(killed 0 times so far) reads like an error)
+                char nm[160], line[200]; row_name(r, nm, sizeof nm); snprintf(line, sizeof line, dm_str(B, "dmKbKilledTotal"), nm, S[r][d].n); if (S[r][d].n > 0 && dm_custom_get("endgame")) dm_game_notice(B, line);   // 一次都没杀过时不报（「已累计击杀 0 次」读着像出错） | Not reported when it has never been killed (「已累计击杀 0 次」(killed 0 times so far) reads like an error)
                 LOG("刷怪积分牌：拍 %u 提示出现 %s（难度 %d 已 %d 次）", t, k_rows[r].key, d, S[r][d].n); }
             continue; }
         E[e].dead = 1; if (dm_rift_swept(id)) { E[e].skip = 1; LOG("刷怪积分牌：拍 %u %s（单位 id %u）是秘境结算后清掉的，不计", t, k_rows[r].key, id); continue; }
@@ -283,8 +284,15 @@ static int kb_sort(uint8_t *b, uint64_t dd) {
 static void mmss(char *o, size_t cap, int ticks) { int s = (ticks + 12) / 25; snprintf(o, cap, "%d:%02d", s / 60, s % 60); }   // 游戏拍 → 分:秒（25 拍 / 秒，四舍五入） | Game ticks -> min:sec (25 ticks / second, rounded)
 static void fmt_thousands(char *o, size_t cap, long v) { char t[32]; int n = snprintf(t, sizeof t, "%ld", v), k = 0; size_t j = 0;
     for (int i = 0; i < n && j + 2 < cap; i++) { if (i && (n - i) % 3 == 0) o[j++] = ','; o[j++] = t[i]; k++; } o[j] = 0; (void)k; }
+// "Endgame Modes" off: the Chronicle has its three original tabs. main+0xada890(tab bar, K, available) is the game's own way to take a tab out: it hides the tab, centers the others, and
+// choosing or stepping passes it by. It does nothing when the tab is already so
+static void kb_tab(uint8_t *b) {
+    uint64_t root = *(uint64_t *)(b + DA(0x2f05458)), cp = root ? dm_ui_top(root, "ChroniclePanel") : 0, t = cp ? kb_find(cp, "ChronicleTabs", 1) : 0;
+    if (!t || *(uint64_t *)t != (uint64_t)(uintptr_t)b + DA(0x20ba3a8) || *(int32_t *)(t + 0x558) != 4) return;
+    ((void (*)(uint64_t, int, int))(b + DA(0xada890)))(t, 3, dm_custom_get("endgame") != 0);
+}
 void dm_kills_ui_pump(void) {
-    uint8_t *b = kb_base(); uint64_t bw = b ? kb_board() : 0; if (!bw) return;
+    uint8_t *b = kb_base(); if (b) kb_tab(b); uint64_t bw = b ? kb_board() : 0; if (!bw) return;
     // 编年史页签条右端的触屏关闭 X（布局 touch_layout.py _chronicle_touch 的 TouchCloseBox，两种模式共用这份布局）：手柄模式挪到屏外（手柄按 B 关），触屏模式放回布局里的位置
     // The touch close X at the right end of the Chronicle tab bar (TouchCloseBox in layout touch_layout.py _chronicle_touch; both modes share this layout):
     // moved off-screen in controller mode (the controller closes with B), put back at its layout position in touch mode

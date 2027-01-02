@@ -16,6 +16,7 @@
 // not offer the reset, with bit 1 set it does. A finished reset or a loaded save can hand bit 0 to the client, so both copies are checked every tick.
 #include "dm.h"
 #include "dm_port.h"
+#include "dm_custom.h"
 #include <stdint.h>
 enum { RESPEC_BYTE = 0x52, RESPEC_USED = 1, RESPEC_CAN = 2 };
 static uint8_t *quest_flags(uint64_t player, unsigned diff) {
@@ -30,7 +31,7 @@ static int keep(uint8_t *f, int client, unsigned diff) {   // 位 1 置上、位
     return 1;
 }
 void dm_respec_server_step(uint8_t *b, uint64_t G, uint64_t player) {   // 服务端拍里调（diag.c） | Called in the server tick (diag.c)
-    if (!b || !G) return;
+    if (!b || !G || !dm_custom_get("free_respec")) return;   // "Unlimited Respecs" off: the flags follow the original game from here on (one respec per difficulty)
     unsigned diff = *(uint8_t *)(G + 0x104); uint8_t *f = quest_flags(player, diff); if (!f) return;
     keep(f, 0, diff);
     uint64_t c = *(uint64_t *)(b + DA(0x2d5ec18)); uint8_t *cf = c ? *(uint8_t **)c : NULL; if (cf) keep(cf, 1, diff);

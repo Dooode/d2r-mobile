@@ -27,6 +27,7 @@ def main():
     begin = balanced(source, source.index('void begin_occlusion_query('))
     endpass = balanced(source, source.index('void end_open_pass('))
     assert endpass.index('end_occlusion_query(') < endpass.index('vkCmdEndRenderPass(')
+    assert endpass.index('open_pass=OpenPass{}') < endpass.index('companion::pass_ended(')   # it records a pass of its own, so none may be open
     reset = balanced(source, source.index('case OP_RESET_COUNTER:'))
     assert reset.index('end_occlusion_query(') < reset.index('++counter_epoch')
     report = balanced(source, source.index('case OP_REPORT_COUNTER:'))
@@ -63,6 +64,8 @@ void vkCmdEndQuery(unsigned cmd,unsigned pool,unsigned index){
 }
 struct OpenPass{unsigned cmd=0;bool depth_attached=false,depth_used=false;} open_pass;
 void pass_prof_end(unsigned){}
+// xbg_companion.h draws the map's own pass here
+namespace companion{void pass_ended(unsigned){}}
 // end_open_pass's per-op pass-end and idle-depth counters (diagnostics only).
 uint64_t depth_idle_passes=0,pass_end_by[64]={};unsigned cur_op=0;void pass_prof_depth_idle(unsigned){}
 void vkCmdEndRenderPass(unsigned cmd){if(active_id || pass_cmd!=cmd)failure=7;}

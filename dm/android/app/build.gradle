@@ -5,16 +5,22 @@
 // Android App. Two ways to get the native library:
 //   default: externalNativeBuild builds it with dm/android/CMakeLists.txt (needs -PdmGenDir=<directory of host headers generated from the game files>, see that file's header);
 //   -PdmPrebuiltJni=<dir>: package the already built <dir>/arm64-v8a/libdm.so directly (when CMake is unavailable on the build machine).
-//   -PdmAppId=<id>: install under another application id (to sit beside a same-name package signed by someone else; default com.xiaoboluo.d2r).
+//   -PdmAppId=<id>: install under another application id (to sit beside a same-name package signed by someone else; default io.github.dooode.d2rmobile,
+//   this fork's own, which never changes again: Android takes an update only with the same id and the same key. The original's is com.xiaoboluo.d2r).
+//   -PdmVersion=<x.y.z>, -PdmUpdates=http://127.0.0.1:<port>/: another version, and another place to look for updates, to test updating. Only with an id that ends in .dev
+//   -PdmBuilder=<folder/parts of dm/android/python/make_bundle.sh app>: the app can build the import pack on the device. Without it, it can't.
 plugins { id 'com.android.application' }
 
 def prebuilt = project.findProperty('dmPrebuiltJni')
+def builder = project.findProperty('dmBuilder')
+def testApp = (project.findProperty('dmAppId') ?: '').endsWith('.dev')
+if (!testApp && (project.hasProperty('dmVersion') || project.hasProperty('dmUpdates'))) throw new GradleException('dmVersion and dmUpdates are only for an application id that ends in .dev')
 
 // 启动文案取自统一中英表，生成目录只在 build 下，不入库。
 // Startup text comes from the shared table; generated resources stay under build.
 def startupStrings = layout.buildDirectory.dir('generated/androidStrings')
 def generateStartupStrings = tasks.register('generateStartupStrings', Exec) {
-    inputs.files('../tools/gen_strings.py', '../../i18n/ui_text.tsv', '../../ios/tools/dm_i18n.py')
+    inputs.files('../tools/gen_strings.py', '../../i18n/ui_text.tsv', '../../i18n/android_text.tsv', '../../ios/tools/dm_i18n.py')
     outputs.dir(startupStrings)
     commandLine(project.findProperty('dmPython') ?: 'python3', '../tools/gen_strings.py', '--output', startupStrings.get().asFile)
 }
@@ -33,27 +39,41 @@ android {
     compileSdk 36
     ndkVersion '29.0.14206865'
     defaultConfig {
-        applicationId project.findProperty('dmAppId') ?: 'com.xiaoboluo.d2r'
+        applicationId project.findProperty('dmAppId') ?: 'io.github.dooode.d2rmobile'
+        // A test build beside the real app needs its own name: both read the same import pack folder, and the wrong one would import the wrong pack
+        manifestPlaceholders = [dmLabel: applicationId.endsWith('.dev') ? 'D2R Dev' : '@string/dmAndroidName']
         // 产物代号（dm/PRODUCT 首行）：导入包的 pack_info.txt 要与它相同（DmActivity.ensureImported）
         // Product code (first line of dm/PRODUCT): an import pack's pack_info.txt must match it (DmActivity.ensureImported)
         buildConfigField 'String', 'DM_PRODUCT', "\"${file('../../PRODUCT').readLines()[0].trim()}\""
+        // The code of the touch pictures' sources, as CMakeLists.txt puts it into the native part: a pack must have the same one (GameFolder)
+        buildConfigField 'String', 'DM_OVERLAY', "\"${providers.exec { commandLine(project.findProperty('dmPython') ?: 'python3', file('../../ios/tools/overlay_contract.py').path) }.standardOutput.asText.get().trim()}\""
+        // What the parts for building the pack are called; empty in an app without them (PackParts)
+        buildConfigField 'String', 'DM_BUILDER', "\"${builder ? file("$builder/builder.id").text.trim() : ''}\""
+        // Where the app looks for a new version of itself (UpdateLoad). A test version with its own id has no releases
+        buildConfigField 'String', 'DM_UPDATES', "\"${testApp ? project.findProperty('dmUpdates') ?: '' : 'https://github.com/Dooode/d2r-mobile/releases/'}\""
         minSdk 31
         targetSdk 36
         // 跟发布版本走：versionName = 发布版本号，versionCode = 主 × 10000 + 次 × 100 + 修订（2.0.0 → 20000），只增不减，旧版才能被覆盖升级
         // Follows the release: versionName = release version, versionCode = major × 10000 + minor × 100 + patch (2.0.0 → 20000), only ever increasing so older installs upgrade in place
-        versionCode 20308
-        versionName '2.3.8'
+        versionCode 20400
+        versionName '2.4.0'
+        if (project.hasProperty('dmVersion')) { versionName project.property('dmVersion'); def n = versionName.tokenize('.')*.toInteger(); versionCode n[0] * 10000 + n[1] * 100 + n[2] }
         ndk { abiFilters 'arm64-v8a' }
         if (!prebuilt) externalNativeBuild { cmake {
             arguments "-DDM_GEN_DIR=${project.findProperty('dmGenDir') ?: ''}"
             if (project.findProperty('dmPython')) arguments "-DPython3_EXECUTABLE=${project.property('dmPython')}"
-            targets 'dm'
+            targets 'dm', 'dm_driverload', 'hook_impl', 'main_hook'
         } }
     }
     if (!prebuilt) externalNativeBuild { cmake { path '../CMakeLists.txt'; version '3.31.6' } }
     if (prebuilt) sourceSets { main { jniLibs.srcDirs = [prebuilt] } }
     sourceSets { main { res.srcDir(startupStrings.get().asFile); res.srcDir(launcherIcon.get().asFile) } }
-    packaging { jniLibs { useLegacyPackaging false; keepDebugSymbols += ['**/*.so'] } }
+    if (builder) {
+        sourceSets { main { jniLibs.srcDirs += "$builder/jniLibs"; assets.srcDir("$builder/assets") } }
+        androidResources { noCompress 'zip' }
+    }
+    // The build starts programs, and Android has to unpack those from the APK into the library folder first. The game's library alone is read from the APK
+    packaging { jniLibs { useLegacyPackaging builder != null; keepDebugSymbols += ['**/*.so'] } }
     buildFeatures { buildConfig true }
     // 正式版签名：钥匙不进仓库，路径与密码从环境变量来（tools/shell_apk.sh release 读本机 ~/.config/dm-android/release.env）；没设就不签
     // Release signing: the key never goes into the repository; path and password come from the environment (tools/shell_apk.sh release reads the
@@ -65,5 +85,7 @@ android {
     } }
     buildTypes { release { minifyEnabled false; if (releaseKey) signingConfig signingConfigs.release } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    // The test devices have Android 13 and later, so nobody would see a crash on Android 12: every build looks for calls that the oldest allowed Android doesn't have
+    lint { checkOnly.add('NewApi'); abortOnError = true; checkReleaseBuilds = false }
 }
 tasks.named('preBuild').configure { dependsOn(generateStartupStrings, generateLauncherIcon) }

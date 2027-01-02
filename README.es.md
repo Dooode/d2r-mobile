@@ -4,11 +4,11 @@
 
 Esto no es una demo técnica que «más o menos funciona». Es una versión móvil pulida para jugar a diario, desde tu primer personaje hasta el contenido de fin de juego.
 
-Plataformas: iPhone / iPad (iOS 26 o posterior; iOS 18 – 25 con la compilación para API antiguas) · Mac (Apple silicon, macOS 26 o posterior; macOS 15 – 25 con la compilación para API antiguas) · Apple TV 4K (3.ª generación, A15; port de la comunidad, versión preliminar para desarrolladores) · Teléfonos Android (ARM64, Android 12 o posterior, Vulkan 1.1; port de la comunidad) · Teléfonos HarmonyOS (HarmonyOS NEXT; port de la comunidad, shell sin firmar de la página de Releases que firmas tú) · Versión del juego: edición de Switch con Reign of the Warlock, 1.0.34.0 (corresponde a la versión de PC 3.3.94012) · Español / English / 中文 / Русский / 한국어 · Licencia: MIT · **Aporta tus propios archivos del juego**
+Plataformas: iPhone / iPad (iOS 26 o posterior; iOS 18 – 25 con la compilación para API antiguas) · Mac (Apple silicon, macOS 26 o posterior; macOS 15 – 25 con la compilación para API antiguas) · Apple TV 4K (3.ª generación, A15; port de la comunidad, versión preliminar para desarrolladores) · Teléfonos Android (ARM64, Android 12 o posterior, Vulkan 1.1; port de la comunidad) · Teléfonos HarmonyOS (HarmonyOS NEXT; port de la comunidad, shell sin firmar de la página de Releases que firmas tú) · Versión del juego: edición de Switch con Reign of the Warlock, 1.0.34.0 (corresponde a la versión de PC 3.3.94012) · Español / English / 中文 / 한국어 / Português · Licencia: MIT · **Aporta tus propios archivos del juego**
 
 Versión del juego: soporte completo para la última edición de Switch, la **1.0.35.0** (versión de PC 3.4.95035, contenido de la temporada 16); la **1.0.34.0** (PC 3.3.94012, temporada 15) sigue funcionando, y las herramientas distinguen ambas a partir de tus archivos del juego. HarmonyOS solo admite la 1.0.34.0 por ahora.
 
-English: [README.md](README.md) · 中文: [README.zh-CN.md](README.zh-CN.md)
+English: [docs/UPSTREAM.md](docs/UPSTREAM.md) · 中文: [README.zh-CN.md](README.zh-CN.md)
 
 <p align="center">
   <img src="https://github.com/jhaizhou-ops/d2r-mobile/releases/download/assets/hero_en.jpg" width="100%" alt="El juego ocupando toda la pantalla de borde a borde de un iPhone: Harrogath en dificultad Infierno, con el portal rojo a la Greater Rift">
@@ -28,7 +28,7 @@ English: [README.md](README.md) · 中文: [README.zh-CN.md](README.zh-CN.md)
 
 - El propio programa aarch64 del juego, **ejecutándose directamente en el dispositivo**, sin CPU emulada. iPhone y Switch usan la misma clase de procesador; solo se reescriben las pocas instrucciones que no pueden ejecutarse sin cambios bajo el kernel de Apple, y todos los demás bytes del programa quedan exactamente como se publicaron. Todas las clases, todas las palabras rúnicas (Runewords), las zonas de terror (Terror Zones), los jefes, las reglas de botín y el desarrollo de las misiones son idénticos al original.
 - Los servicios de plataforma que el juego espera —llamadas al sistema, sistema de archivos, API gráfica, audio, entrada— los proporciona un pequeño anfitrión (host) escrito para las plataformas de Apple. La API gráfica está reimplementada por completo —sobre Metal en los dispositivos de Apple y sobre Vulkan en Android—, sin ninguna capa de emulación en medio, y los shaders se traducen sin conexión a partir de los originales del juego.
-- Un port pensado para teléfonos y llevado hasta el final: un esquema de control táctil completo, pantalla de borde a borde en iPhone y pantalla completa real en iPad, compatibilidad con mandos, modo de ahorro de energía, sincronización de partidas guardadas, seis idiomas (inglés, chino, español, ruso, coreano y portugués), y todo un conjunto de modos de fin de juego y mejoras de calidad de vida que el original nunca tuvo.
+- Un port pensado para teléfonos y llevado hasta el final: un esquema de control táctil completo, pantalla de borde a borde en iPhone y pantalla completa real en iPad, compatibilidad con mandos, modo de ahorro de energía, sincronización de partidas guardadas, cinco idiomas (inglés, chino, español, coreano y portugués), y todo un conjunto de modos de fin de juego y mejoras de calidad de vida que el original nunca tuvo.
 
 **No es:**
 
@@ -104,6 +104,8 @@ Conecta un mando y pulsa cualquier botón: la interfaz cambia a la distribución
 
 ## Nuevas formas de jugar, sobre la base del original
 
+> **En esta versión, el juego clásico va primero.** Un jugador nuevo empieza con las reglas originales, y los modos de fin de juego y las ayudas que se describen abajo están desactivados. Actívalos en Opciones → Extras, uno a uno o todos a la vez con el preajuste de juego MEJORADO. Solo el alijo ampliado está siempre. [Todos los extras y quién los creó (en inglés)](docs/fork/FEATURES.md)
+
 Terminar el juego original es solo el principio. Sin tocar las reglas originales, añadimos todo un conjunto de contenido de fin de juego que te mantiene farmeando.
 
 ### Greater Rift
@@ -161,9 +163,9 @@ La mayoría de las funciones se pueden activar o desactivar una por una en el ju
   <img src="https://github.com/jhaizhou-ops/d2r-mobile/releases/download/assets/en_map.jpg" width="33%" alt="El mapa a pantalla completa">
 </p>
 
-### Español, inglés, chino, ruso, coreano y portugués
+### Español, inglés, chino, coreano y portugués
 
-Todo el juego cambia entre español, inglés, chino, ruso, coreano y portugués en Opciones → Extras (seis opciones en dos filas de tres); tras reiniciar, la interfaz queda en el idioma que elegiste. La primera vez que lo abres sigue el idioma de tu dispositivo (el español de España usa los textos esES del juego y el de otras regiones, los textos latinoamericanos esMX; el ruso usa los textos ruRU y el portugués los ptBR). En español, ruso, coreano y portugués, los objetos, las habilidades y los monstruos usan la terminología oficial del juego, y todo lo que añadimos —Grieta superior, Crónica, la página de ajustes, las indicaciones de gestos y los rótulos del mapa— también está traducido (las notas de objetos solo existen en chino y español). El ruso es el texto ruRU del juego, el coreano su texto koKR y el portugués su texto ptBR (de Brasil), sin variantes regionales. Voces: en español quedan en inglés; en ruso, en coreano y en portugués se usan las voces originales si tus archivos del juego las incluyen (un paquete hecho con los datos completos del juego las trae) y, si no, en inglés; en chino, voces en chino. El coreano lo aportó [@soulsakura](https://github.com/soulsakura) ([#118](https://github.com/jhaizhou-ops/d2r-mobile/pull/118)).
+Todo el juego cambia entre español, inglés, chino, coreano y portugués en Opciones → Extras; tras reiniciar, la interfaz queda en el idioma que elegiste. La primera vez que lo abres sigue el idioma de tu dispositivo (el español de España usa los textos esES del juego y el de otras regiones, los textos latinoamericanos esMX; el portugués usa los ptBR). En español, coreano y portugués, los objetos, las habilidades y los monstruos usan la terminología oficial del juego, y todo lo que añadimos —Grieta superior, Crónica, la página de ajustes, las indicaciones de gestos y los rótulos del mapa— también está traducido (las notas de objetos solo existen en chino y español). El coreano es el texto koKR del juego y el portugués su texto ptBR (de Brasil), sin variantes regionales. Voces: en español quedan en inglés; en coreano y en portugués se usan las voces originales si tus archivos del juego las incluyen (un paquete hecho con los datos completos del juego las trae) y, si no, en inglés; en chino, voces en chino. El coreano lo aportó [@soulsakura](https://github.com/soulsakura) ([#118](https://github.com/jhaizhou-ops/d2r-mobile/pull/118)).
 
 <p align="center">
   <img src="https://github.com/jhaizhou-ops/d2r-mobile/releases/download/assets/es_game.jpg" width="58%" alt="Partida con la interfaz en español">

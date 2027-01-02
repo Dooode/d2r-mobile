@@ -37,6 +37,7 @@
 #include "dm_cursor.h"
 #include "hle.h"
 #include "dm.h"
+#include "dm_custom.h"
 #include <stdarg.h>
 #include <pthread.h>
 #include <sys/stat.h>
@@ -110,7 +111,7 @@ static struct {
     char who[64];                                                       // 角色名（层数侧文件） | Character name (level sidecar file)
     int resume_tier;                                                    // 图用完 → 一键重开后新局里要直接开的层（0 = 无） | Maps ran out -> the level to open directly in the new run after the one-tap restart (0 = none)
 } K;
-static struct { uint64_t G, player; uint32_t last_t; int eligible; uint32_t door, next_door, town_door, pend, pend_at; int door_tried, lv_prev, dead; int used[24], nused; int redir; int last_lv, last_x, last_y, nd_lv, nd_x, nd_y, tp_lv, tp_x, tp_y, resume, gift_due; uint32_t tp_until; } L;   // used = 本局秘境用过的图（已生成过的关卡同一局里不会重新生成，下次不抽）   // 本局 | used = maps used by the rift in this run (levels already generated are not regenerated in the same run, so they are not drawn next time)   // This run
+static struct { uint64_t G, player; uint32_t last_t; int eligible, endgame; uint32_t door, next_door, town_door, pend, pend_at; int door_tried, lv_prev, dead; int used[24], nused; int redir; int last_lv, last_x, last_y, nd_lv, nd_x, nd_y, tp_lv, tp_x, tp_y, resume, gift_due; uint32_t tp_until; } L;   // used = 本局秘境用过的图（已生成过的关卡同一局里不会重新生成，下次不抽）   // 本局 | used = maps used by the rift in this run (levels already generated are not regenerated in the same run, so they are not drawn next time)   // This run
 // 选层页 / 继续放弃页（前端 dm_rift_menu.m 画，点按经下面的请求回到服务端拍里执行）
 // Level selection page / continue-abandon page (drawn by the front end dm_rift_menu.m; taps go back through the requests below to be executed in the server tick)
 enum { MENU_NONE, MENU_SELECT, MENU_CHOICE, MENU_NEXT };   // MENU_NEXT：碰了守护者处「下一层」那扇门，先问一句（公开仓库 原先碰一下就开新一场，地上没捡的东西回不去） | MENU_NEXT: the "next level" door at the Guardian was touched; ask first (touching it used to start a new run at once, and uncollected items on the ground could no longer be reached)
@@ -1337,9 +1338,11 @@ void dm_rift_tick(uint64_t G, uint64_t player, uint8_t *main_base) {
     }
     L.last_t = t; built_scan(player);
     int lv = unit_level(player); if (!lv || !unit_room(player)) return;
+    int endgame = dm_custom_get("endgame"); if (endgame && !L.endgame && !L.eligible) L.eligible = -1;   // switched on during the game: from now on. Switched off: from the next game, because a rift may be open
+    L.endgame = endgame;
     if (L.eligible < 0) { static int test = -1; if (test < 0) test = getenv("DM_RIFT_TEST") != NULL;
         uint8_t diff = *(uint8_t *)(uintptr_t)(G + 0x104); uint64_t q = rd(rd(rd(player + 0x10) + 0x40 + 8 * diff));
-        L.eligible = test || (diff == 2 && q && (*(uint8_t *)(uintptr_t)(q + 0x50) & 1));
+        L.eligible = test || (endgame && diff == 2 && q && (*(uint8_t *)(uintptr_t)(q + 0x50) & 1));
         { const char *nm = (const char *)(uintptr_t)rd(player + 0x10); if (nm) strlcpy(K.who, nm, sizeof K.who); }
         LOG("秘境：本局%s资格（难度 %u%s，角色「%s」）", L.eligible ? "有" : "没有", diff, test ? "，测试开关" : "", K.who);
         { const char *e = getenv("DM_RIFT_TEST_GIVE"); char b2[200]; if (e) { strlcpy(b2, e, sizeof b2); for (char *sv, *k = strtok_r(b2, ";", &sv); k; k = strtok_r(NULL, ";", &sv)) { int r, lv; char c[5] = "    "; if (sscanf(k, "%d:%3[a-z0-9]:%d", &r, c, &lv) == 3) { c[3] = ' '; give_item2(G, player, c, 7, lv, r, 0); } } } }   // 测试：进局按「行:底材:物品等级;…」生成指定暗金，看成不成 | Test: on entering a run, generate the specified uniques per "row:base:item level;..." to see whether it works

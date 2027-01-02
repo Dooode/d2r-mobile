@@ -80,6 +80,9 @@ static void guest_main(void) {
     { void dm_padmode_boot(void); dm_padmode_boot(); }   // 触屏覆盖层在：布局前缀改指触屏版（dm_padmode.c），要在游戏建面板之前 | Touch overlay present: repoint the layout prefixes to the touch version (dm_padmode.c); must happen before the game builds its panels
     LOG(">>> nnMain"); ((fn0)req("nnMain"))();
     LOG("nnMain returned");
+#ifdef __ANDROID__   // "Exit Diablo II" in the main menu: the app closes. Does not return, because the game's threads are gone and running on ends in an abort
+    { extern void dm_game_ended(void) __attribute__((weak)); if (dm_game_ended) dm_game_ended(); }
+#endif
 }
 
 struct dm_flags g_flag;

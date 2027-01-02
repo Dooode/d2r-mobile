@@ -182,7 +182,7 @@ int main(void) {
     CHECK(h_fs_MountSave("save", NULL) == RES_OK && write_save("save:/a", "ok3") == RES_OK && h_fs_Commit("save") == RES_OK, "去掉注入重新挂载：事务式照常，写 a=ok3 提交成功");
     snprintf(p, sizeof p, "%s/a", save); CHECK(same(p, "ok3"), "已提交 a = ok3");
 
-    // 语言开关改写设置文件（settings_lang_apply）：期望值按规则手算——只在「与开关不符」时把 Language / VoiceLanguage 改成 0（英文）、8（简中）、2 / 10（西语）、7（俄语）、5（韩语）或 12（巴西葡语），配音按 voice_for 走资源里有的那种，别的键和别的语言不动
+    // 语言开关改写设置文件（settings_lang_apply）：期望值按规则手算——只在「与开关不符」时把 Language / VoiceLanguage 改成 0（英文）、8（简中）、2 / 10（西语）、5（韩语）或 12（巴西葡语），配音按 voice_for 走资源里有的那种，别的键和别的语言不动
     { extern int g_t_lang, g_t_voice; char sd[1200], sf[1300], gotj[512]; snprintf(sd, sizeof sd, "%s/langt", root); mkdir(sd, 0755); snprintf(sf, sizeof sf, "%s/Settings", sd); mkdir(sf, 0755); snprintf(sf, sizeof sf, "%s/Settings/Settings.json", sd);
       #define LANGCASE(dm, in, want, what) do { g_t_lang = (dm); g_t_voice = -1; put(sf, (in)); settings_lang_apply(sd); FILE *lf = fopen(sf, "rb"); size_t ln_ = lf ? fread(gotj, 1, sizeof gotj - 1, lf) : 0; if (lf) fclose(lf); gotj[ln_] = 0; CHECK(!strcmp(gotj, (want)), "语言开关：%s", (what)); } while (0)
       #define VOICECASE(dm, voice, in, want, what) do { g_t_lang = (dm); g_t_voice = (voice); put(sf, (in)); settings_lang_apply(sd); FILE *lf = fopen(sf, "rb"); size_t ln_ = lf ? fread(gotj, 1, sizeof gotj - 1, lf) : 0; if (lf) fclose(lf); gotj[ln_] = 0; CHECK(!strcmp(gotj, (want)), "单独配音：%s", (what)); } while (0)
@@ -200,25 +200,27 @@ int main(void) {
       LANGCASE(2, "{ \"Language\": 2, \"VoiceLanguage\": 2 }", "{ \"Language\": 2, \"VoiceLanguage\": 0 }", "开关 = 西语、语音是不在包里的西语配音：语音改英文");
       LANGCASE(1, "{ \"Language\": 2, \"VoiceLanguage\": 0 }", "{ \"Language\": 0, \"VoiceLanguage\": 0 }", "开关 = 英文、文件是西语：文字改英文");
       LANGCASE(0, "{ \"Language\": 10, \"VoiceLanguage\": 0 }", "{ \"Language\": 8, \"VoiceLanguage\": 8 }", "开关 = 中文、文件是拉美西语：都改成 8");
-      // 俄语（开关 = 3）：原版只有一种俄文 = 7 ruRU；俄语配音在分块 16，资源里有这个分块时语音跟着改成俄语，没有（我们出的包裁掉了）就配英文；已在俄语就不动
-      // Russian (switch = 3): the original has a single Russian = 7 ruRU; the Russian voice-over is in chunk 16 - when the resources have that chunk the voice switches to Russian too, otherwise (our packages strip it) it stays English; already Russian = untouched
-      { char rr[1200], rd[1300]; snprintf(rr, sizeof rr, "%s/romfs_ru", root); snprintf(rd, sizeof rd, "%s/data", rr); mkdir(rr, 0755); mkdir(rd, 0755); setenv("DM_ROMFS", rr, 1);
-        LANGCASE(3, "{ \"Language\": 0, \"VoiceLanguage\": 0 }", "{ \"Language\": 7, \"VoiceLanguage\": 0 }", "开关 = 俄语、资源里没有俄语配音分块：文字改 ruRU，语音配英文");
+      // Russian is not offered: 7 in the file becomes English, also when the switch was never used, and also with the Russian voices (chunk 16) among the game files. A saved 3 is English
+      { char rr[1200], rd[1300]; snprintf(rr, sizeof rr, "%s/romfs_v", root); snprintf(rd, sizeof rd, "%s/data", rr); mkdir(rr, 0755); mkdir(rd, 0755); setenv("DM_ROMFS", rr, 1);
         snprintf(rd, sizeof rd, "%s/data/16-00000001.data", rr); put(rd, "x"); }
-      LANGCASE(3, "{ \"Language\": 0, \"VoiceLanguage\": 0 }", "{ \"Language\": 7, \"VoiceLanguage\": 7 }", "开关 = 俄语、文件是英文：文字与语音都改成 ruRU");
-      LANGCASE(3, "{ \"Language\": 7, \"VoiceLanguage\": 7 }", "{ \"Language\": 7, \"VoiceLanguage\": 7 }", "开关 = 俄语、文件已是俄文配俄语语音：不动");
-      LANGCASE(3, "{ \"Language\": 7, \"VoiceLanguage\": 0 }", "{ \"Language\": 7, \"VoiceLanguage\": 7 }", "开关 = 俄语、文件是俄文配英文语音：语音跟上");
-      LANGCASE(1, "{ \"Language\": 7, \"VoiceLanguage\": 7 }", "{ \"Language\": 0, \"VoiceLanguage\": 0 }", "开关 = 英文、文件是俄文：文字与语音都改英文");
-      // 韩语（开关 = 4）：原版韩文 = 5 koKR；韩语配音在分块 11，规则同俄语（资源目录还是上面那个，此刻只有 16 号分块）
+      LANGCASE(-1, "{ \"Language\": 7, \"VoiceLanguage\": 7 }", "{ \"Language\": 0, \"VoiceLanguage\": 0 }", "switch never used, file is Russian: text and voice become English");
+      LANGCASE(-1, "{ \"Language\": 7, \"VoiceLanguage\": 0 }", "{ \"Language\": 0, \"VoiceLanguage\": 0 }", "switch never used, Russian text with English voices: English");
+      LANGCASE(-1, "{ \"Language\": 8, \"VoiceLanguage\": 7 }", "{ \"Language\": 8, \"VoiceLanguage\": 8 }", "switch never used, Chinese text with Russian voices: only the voice changes");
+      LANGCASE(-1, "{ \"Language\": 0 }", "{ \"Language\": 0 }", "switch never used, no voice key, not Russian: untouched");
+      LANGCASE(3, "{ \"Language\": 7, \"VoiceLanguage\": 7 }", "{ \"Language\": 0, \"VoiceLanguage\": 0 }", "old value 3: English");
+      LANGCASE(3, "{ \"Language\": 0, \"VoiceLanguage\": 0 }", "{ \"Language\": 0, \"VoiceLanguage\": 0 }", "old value 3, file already English: untouched");
+      LANGCASE(0, "{ \"Language\": 8, \"VoiceLanguage\": 7 }", "{ \"Language\": 8, \"VoiceLanguage\": 8 }", "switch = Chinese, Russian voices: Chinese voices");
+      LANGCASE(1, "{ \"Language\": 7, \"VoiceLanguage\": 7 }", "{ \"Language\": 0, \"VoiceLanguage\": 0 }", "switch = English, file is Russian: English");
+      VOICECASE(-1, 1, "{ \"Language\": 7, \"VoiceLanguage\": 7 }", "{ \"Language\": 0, \"VoiceLanguage\": 0 }", "only the voice was chosen, text Russian: English text");
+      // 韩语（开关 = 4）：原版韩文 = 5 koKR；韩语配音在分块 11，（资源目录还是上面那个，此刻只有 16 号分块）
       LANGCASE(4, "{ \"Language\": 0, \"VoiceLanguage\": 0 }", "{ \"Language\": 5, \"VoiceLanguage\": 0 }", "开关 = 韩语、资源里没有韩语配音分块：文字改 koKR，语音配英文");
-      { char rd[1300]; snprintf(rd, sizeof rd, "%s/romfs_ru/data/11-00000001.data", root); put(rd, "x"); }
+      { char rd[1300]; snprintf(rd, sizeof rd, "%s/romfs_v/data/11-00000001.data", root); put(rd, "x"); }
       LANGCASE(4, "{ \"Language\": 0, \"VoiceLanguage\": 0 }", "{ \"Language\": 5, \"VoiceLanguage\": 5 }", "开关 = 韩语、资源里有 11 号分块：文字与语音都改成 koKR");
       LANGCASE(4, "{ \"Language\": 5, \"VoiceLanguage\": 5 }", "{ \"Language\": 5, \"VoiceLanguage\": 5 }", "开关 = 韩语、文件已是韩文配韩语语音：不动");
-      LANGCASE(3, "{ \"Language\": 5, \"VoiceLanguage\": 5 }", "{ \"Language\": 7, \"VoiceLanguage\": 7 }", "开关 = 俄语、文件是韩文：文字与语音都改成 ruRU");
       LANGCASE(1, "{ \"Language\": 5, \"VoiceLanguage\": 5 }", "{ \"Language\": 0, \"VoiceLanguage\": 0 }", "开关 = 英文、文件是韩文：文字与语音都改英文");
-      // 葡语（开关 = 5）：原版只有巴西葡语 = 12 ptBR；葡语配音在分块 15，规则同俄语 / 韩语（资源目录此刻有 11、16，还没有 15）
+      // 葡语（开关 = 5）：原版只有巴西葡语 = 12 ptBR；葡语配音在分块 15，规则同韩语（资源目录此刻有 11、16，还没有 15）
       LANGCASE(5, "{ \"Language\": 0, \"VoiceLanguage\": 0 }", "{ \"Language\": 12, \"VoiceLanguage\": 0 }", "开关 = 葡语、资源里没有葡语配音分块：文字改 ptBR，语音配英文");
-      { char rd[1300]; snprintf(rd, sizeof rd, "%s/romfs_ru/data/15-00000001.data", root); put(rd, "x"); }
+      { char rd[1300]; snprintf(rd, sizeof rd, "%s/romfs_v/data/15-00000001.data", root); put(rd, "x"); }
       LANGCASE(5, "{ \"Language\": 0, \"VoiceLanguage\": 0 }", "{ \"Language\": 12, \"VoiceLanguage\": 12 }", "开关 = 葡语、资源里有 15 号分块：文字与语音都改成 ptBR");
       LANGCASE(5, "{ \"Language\": 12, \"VoiceLanguage\": 12 }", "{ \"Language\": 12, \"VoiceLanguage\": 12 }", "开关 = 葡语、文件已是葡语配葡语语音：不动");
       LANGCASE(1, "{ \"Language\": 12, \"VoiceLanguage\": 12 }", "{ \"Language\": 0, \"VoiceLanguage\": 0 }", "开关 = 英文、文件是葡语：文字与语音都改英文");

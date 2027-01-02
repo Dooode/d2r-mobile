@@ -9,6 +9,7 @@
 // still turns either one on (see the two switches in xbg_game_initialize).
 #pragma once
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -38,6 +39,7 @@ inline int xbg_adreno_model_by_id(uint32_t device_id){
     case 0x06060001u: return 660;
     case 0x07030002u: return 730;
     case 0x43020000u: return 720;
+    case 0x43020100u: return 722;
     case 0x43030b00u: return 735;
     case 0x43051401u: return 750;
     case 0x44050001u: return 830;
@@ -124,10 +126,18 @@ inline bool xbg_adreno_inline_is_new(uint32_t vendor_id,const char *device_name,
 // local size 8x4x1 and an odd y group count; the 825 in #261 shows the same symptom), so compute shaders get the dispatch-range
 // check at their entry when they load (xbg_spirv_dispatch.cpp). The marker file gfx-dispatch-guard turns it on or off
 // explicitly (1 / 0).
-inline bool xbg_adreno_dispatch_overruns(uint32_t vendor_id,const char *device_name,uint32_t device_id=0){
+// 另加 Adreno 722（#320，Retroid Pocket Duo）：营地画面上方出现与 #256 一样的硬边黑块。它跑的驱动与 830 同一支
+// （0x80320049，830 上见过 0x8032004a / 0x80320050，Vulkan 1.3.284），这个检查在那一支上验证过；在 Redmi 的 730 旧驱动
+// 0x8026705f（Vulkan 1.1）上强开这个检查，整个 3D 画面全黑。所以 722 只在驱动不早于 0x8032 这一支时打开，不按 7xx 整代打开。
+// The Adreno 722 is added as well (#320, Retroid Pocket Duo): the same hard-edged black blocks as #256 at the top of the camp
+// screen. It runs the same driver branch as the 830 (0x80320049; the 830s seen had 0x8032004a / 0x80320050, Vulkan 1.3.284),
+// where this check is proven. Forcing the check on the Redmi's 730 with its older driver 0x8026705f (Vulkan 1.1) turned the
+// whole 3D scene black. So the 722 gets it only with a driver from the 0x8032 branch or later, and the 7xx family as a whole
+// is not switched on.
+inline bool xbg_adreno_dispatch_overruns(uint32_t vendor_id,const char *device_name,uint32_t device_id=0,uint32_t driver_version=0){
     if(vendor_id!=0x5143)return false;
     const int model=xbg_adreno_model_of(device_name,device_id);
-    return model>=800 && model<900;
+    return (model>=800 && model<900) || (model==722 && driver_version>=0x80320000u);
 }
 
 // 优先顺序：标记文件（只有明确的 0 关闭），其次机型判断（这一族缺省开），最后环境变量 DM_GFX_DISPATCH_GUARD（别的机型想开时用）。
@@ -137,4 +147,31 @@ inline bool xbg_adreno_dispatch_guard_option(bool marker_present,int marker,cons
     if(marker_present)return marker!='0';
     if(driver_overruns)return true;
     return environment && atoi(environment)!=0;
+}
+
+// Which driver runs. Everything above is about the driver Qualcomm ships. Turnip, Mesa's open driver, can run on the same GPUs and
+// reports the same vendor, model and device ID, so only the driver ID (VkPhysicalDeviceDriverProperties) tells them apart. Qualcomm's
+// compiler and device faults are not in Turnip, and it needs both shader rewrites on the 740 too: its subgroups are up to 128 wide. Its
+// version numbers are Mesa's, so the 722's version check says nothing there. The checks above therefore get vendor 0 for Turnip,
+// which leaves every default alone; marker files and the environment still switch each workaround on. A driver that reports no ID
+// counts as Qualcomm's.
+constexpr uint32_t XBG_DRIVER_TURNIP=18;   // VK_DRIVER_ID_MESA_TURNIP
+inline uint32_t xbg_adreno_policy_vendor(uint32_t vendor_id,uint32_t driver_id){return driver_id==XBG_DRIVER_TURNIP?0:vendor_id;}
+
+// What a driver leaves in files/dm belongs to that driver: its finished pipelines, and the list of pipelines it crashed on. With one
+// set of files for all, changing the driver would throw the finished pipelines away each time, and an effect that crashes one driver
+// would stay hidden on the other. The device's own driver keeps the names without a tag. The warm-up list says what the game draws,
+// so all drivers share it.
+inline const char *xbg_driver_cache_tag(uint32_t driver_id){return driver_id==XBG_DRIVER_TURNIP?"-turnip":"";}
+// The crash lists are kept per build of Turnip, since the next one may have the fault corrected. Its pipeline cache UUID names the build;
+// all of it is hashed, because a driver may start it with its version number.
+inline void xbg_driver_guard_tag(char *out,size_t bytes,uint32_t driver_id,const uint8_t uuid[16]){
+    uint32_t hash=2166136261u;for(int i=0;i<16;i++)hash=(hash^uuid[i])*16777619u;   // FNV-1a
+    if(driver_id==XBG_DRIVER_TURNIP)snprintf(out,bytes,"-turnip-%08x",unsigned(hash));
+    else if(bytes)*out=0;
+}
+// Whether a file in files/dm is one of this driver's own "being built" markers: gfx-pipe-inflight<tag>.<slot>, or without a slot.
+inline bool xbg_driver_owns_inflight(const char *file,const char *tag){
+    static const char stem[]="gfx-pipe-inflight";const size_t n=sizeof stem-1,t=strlen(tag);
+    return !strncmp(file,stem,n) && !strncmp(file+n,tag,t) && (file[n+t]=='.' || !file[n+t]);
 }

@@ -36,10 +36,14 @@ def say(s): print('[%s] %s' % (time.strftime('%H:%M:%S'), s), flush=True)
 def die(s): sys.exit('[x] ' + s)   # 不用 ✗：中文 Windows 的控制台（GBK）打不出来，会在报错的地方再抛一个编码异常 | no ✗: the console of Chinese Windows (GBK) cannot print it, and would raise another encoding exception at the point of the error report
 
 
+class Killed(SystemExit): """A program was ended from outside: it didn't fail"""
+
+
 def run(cmd, env=None, cwd=None, log=None, what=None):
     e = dict(os.environ, DM_ROOT=ROOT, PYTHONUTF8='1', PYTHONPATH=os.pathsep.join(filter(None, [WINLF, os.environ.get('PYTHONPATH')]))); e.update(env or {})   # 子脚本一律按 UTF-8 读写与打印（Windows 缺省是本地编码，读我们的源文件、打 ✓ 都会出错） | child scripts always read, write and print in UTF-8 (the Windows default is the local encoding, and both reading our source files and printing ✓ would fail)
     r = subprocess.run(cmd, env=e, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if log: open(log, 'wb').write(r.stdout)
+    if r.returncode == -9: raise Killed('[x] %s was ended from outside' % (what or cmd[0]))
     if r.returncode: die('%s 没成功（退出码 %d）：%s%s' % (what or cmd[0], r.returncode, r.stdout.decode('utf-8', 'replace').strip().splitlines()[-1:] or '', '；完整输出 ' + log if log else ''))
     return r.stdout.decode('utf-8', 'replace')
 

@@ -25,3 +25,12 @@ dm/android/.cxx/
 /private/
 /artifacts/
 dm/android/local.env
+
+# Keys, game archives and handoff bundles never enter the repository
+*.keys
+*.nsp
+*.xci
+*.nca
+*.bundle
+# Per-machine Claude Code settings
+.claude/settings.local.json

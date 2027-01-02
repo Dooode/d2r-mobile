@@ -39,7 +39,9 @@
 #include "dm_input.h"
 #include "dm_i18n.h"
 #include "dm_modetx.h"
+#include "dm_padstick.h"
 #include "dm_mode_items.h"
+#include "dm_custom.h"
 #include <stdatomic.h>
 #include <string.h>
 #include <unistd.h>
@@ -102,7 +104,7 @@ static int pfx_write(uint8_t *b, int pad) {
     if (pad && g_glyph_next) memcpy(b + DA(GLYPH_OFF), k_glyph[g_glyph_next], strlen(k_glyph[g_glyph_next]));
     return 1;
 }
-enum { NSTR = 192 };   // 中 / 英 / esES / esMX / ruRU / koKR / ptBR 各一套（去重后 162 条）
+enum { NSTR = 192 };   // 中 / 英 / esES / esMX / koKR / ptBR 各一套（去重后 162 条）
 static struct { char *key, *val; size_t klen; char sha[9]; uint64_t node, orig, olen; } g_str[NSTR];
 static int g_nstr;
 static uint8_t *g_b;
@@ -111,7 +113,11 @@ static void unesc(char *s) { char *o = s; for (; *s; s++) { if (*s == '\\' && s[
 static void str_load(void) {   // 开机读旁路表 | Read the sidecar table at boot
     char p[1100], line[1024]; FILE *f = dm_overlay_file("touch_strings.tsv", p, sizeof p) ? fopen(p, "r") : NULL; if (!f) { LOG("【红】手柄 / 触屏布局：覆盖层有 ctrl_touch 却没有 touch_strings.tsv，字符串不换"); return; }
     while (g_nstr < NSTR && fgets(line, sizeof line, f)) { line[strcspn(line, "\r\n")] = 0; char *a = strchr(line, '\t'), *c = a ? strchr(a + 1, '\t') : NULL; if (!c || c - a - 1 != 8) continue;
-        *a = 0; *c = 0; unesc(c + 1); g_str[g_nstr].key = strdup(line); g_str[g_nstr].klen = strlen(line); memcpy(g_str[g_nstr].sha, a + 1, 8); g_str[g_nstr].val = strdup(c + 1); g_nstr++; }
+        *a = 0; *c = 0;
+#if defined DM_MOVIE_FFMPEG || defined DM_MOVIE_ANDROID
+        if (!strncmp(line, "MoviePlaybackHoldToSkip", 23)) continue;   // the pack drops the skip hint for builds that show no videos; this one does
+#endif
+        unesc(c + 1); g_str[g_nstr].key = strdup(line); g_str[g_nstr].klen = strlen(line); memcpy(g_str[g_nstr].sha, a + 1, 8); g_str[g_nstr].val = strdup(c + 1); g_nstr++; }
     if (g_nstr == NSTR && fgets(line, sizeof line, f)) LOG("【红】手柄 / 触屏布局：touch_strings.tsv 超过 %d 条，后面的没读（调大 NSTR）", NSTR);
     fclose(f); LOG("手柄 / 触屏布局：触摸说法 %d 条（touch_strings.tsv）", g_nstr);
 }
@@ -209,9 +215,12 @@ uint64_t dm_padmode_page_keys(uint64_t mask) {   // 声明本帧要接管这些�
 }
 uint64_t dm_padmode_page_held(void) { return atomic_load(&g_pg_held); }   // 接管的键里此刻还按着的 | Those of the taken-over buttons that are still held right now
 void dm_padmode_page_pulse(uint64_t mask) { atomic_store(&g_pg_pulse, mask); atomic_store(&g_pg_pulse_n, 4); }
+static uint64_t page_mask(void) { return g_cur && dm_guest_frame() - atomic_load(&g_pg_frame) <= 3 ? atomic_load(&g_pg_mask) : 0; }
+// A page that takes over all four directions gets the left stick as well, as the D-pad (dm_padstick.h). A page with only some of them (character select) leaves it to the original
+uint64_t dm_padmode_page_stick(uint64_t bt, int32_t *x, int32_t *y) { static dm_padstick p; const uint64_t dirs = DM_BTN_UP | DM_BTN_DOWN | DM_BTN_LEFT | DM_BTN_RIGHT; return bt | dm_padstick_step(&p, (page_mask() & dirs) == dirs, x, y); }
 uint64_t dm_padmode_page_filter(uint64_t bt) {
     static uint64_t prev, eat; uint64_t down = bt & ~prev; prev = bt;
-    uint64_t m = g_cur && dm_guest_frame() - atomic_load(&g_pg_frame) <= 3 ? atomic_load(&g_pg_mask) : 0;
+    uint64_t m = page_mask();
     uint64_t pulse = 0; { int n = atomic_load(&g_pg_pulse_n); if (n > 0) { atomic_store(&g_pg_pulse_n, n - 1); pulse = atomic_load(&g_pg_pulse); } }
     if (m) { atomic_fetch_or(&g_pg_ev, down & m); atomic_store(&g_pg_held, bt & m); eat |= bt & m; return (bt & ~m) | pulse; }
     atomic_store(&g_pg_ev, 0); atomic_store(&g_pg_held, 0); eat &= bt; return (bt & ~eat) | pulse;
@@ -546,7 +555,7 @@ void dm_padmode_step(uint8_t *b, uint64_t frame) {   // 游戏主线程每帧（
     // 建角模式页「极乐世界」那行左边写死的手柄键帽（布局 touch_layout.py 的 TouchBlissKey，原位 x −1665）：Mac 的覆盖层同位带了一个键盘键帽 TouchBlissKeyK，按当前键帽对调
     // The hard-coded gamepad key cap to the left of the "Elysium" row on the character-creation mode page (TouchBlissKey in the layout touch_layout.py, original position x -1665): the Mac overlay carries a keyboard key cap TouchBlissKeyK at the same position, and the two are swapped according to the current key caps
     if (g_glyph_have[DM_GLYPH_KBD] && frame % 10 == 0) { int kb = g_glyph == DM_GLYPH_KBD; uint64_t root = rd8((uint64_t)(uintptr_t)(b + DA(0x2f05458))), a = root ? pm_find(root, "TouchBlissKey", 0) : 0, k = a ? pm_find(root, "TouchBlissKeyK", 0) : 0;
-        for (int i = 0; i < 2 && a && k; i++) { uint64_t w = i ? k : a; int32_t *r = (int32_t *)(uintptr_t)(w + 0x70), x = (i ? kb : !kb) ? -1665 : 99999; if (r[0] != x) { r[0] = x; ((void (*)(uint64_t))rd8(rd8(w) + 0x10))(w); } } }
+        for (int i = 0; i < 2 && a && k; i++) { uint64_t w = i ? k : a; int32_t *r = (int32_t *)(uintptr_t)(w + 0x70), x = (i ? kb : !kb) && dm_custom_get("endgame") ? -1665 : 99999; if (r[0] != x) { r[0] = x; ((void (*)(uint64_t))rd8(rd8(w) + 0x10))(w); } } }
 #endif
     // 测试开关 DM_TEST_GLYPH=<帧>:<样式>[,…]：到帧当作「这一种输入来了」请求键帽样式（0 Switch 手柄 / 1 键盘 / 2 Xbox 手柄 / 3 PlayStation 手柄；无人值守的局没有实体手柄与键盘）
     { static int n = -1, k; static struct { uint64_t f; int m; } ev[8];

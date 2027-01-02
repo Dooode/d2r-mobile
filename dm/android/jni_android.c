@@ -14,6 +14,8 @@
 //   <internal dir>/save, temp        saves and temporary files
 #include "../host/dm.h"
 #include "../host/dm_input.h"
+#include "../host/dm_idle.h"
+#include "../host/dm_front.h"
 #include "../host/front.h"
 #include "../host/hle.h"
 #include <android/log.h>
@@ -22,10 +24,13 @@
 #include <errno.h>
 #include <jni.h>
 #include "vulkan_present.h"
+#include "vk_driver.h"
 #include "touch_android.h"
 #include "front_android.h"
 #include "lifecycle_dispatch.h"
+#include "log_trim.h"
 #include "overlay_validate.h"
+#include "romfs_link.h"
 #include "dm_overlay_contract.h"
 #include <sys/stat.h>
 #include <unistd.h>
@@ -69,8 +74,22 @@ static void lifecycle_graphics(int on) {
     dm_gfx_suspend(on);
     __android_log_print(ANDROID_LOG_INFO, "dm-lifecycle", "graphics suspend=%d complete", on);
 }
+// The player leaves the app: have the game save and wait for it, like iOS (front_ios.m background_wait_save). Android may end the app at any moment
+// from here on, and the game itself only saves every 5 minutes. Runs before anything is suspended, because the save needs running game ticks.
+static int lifecycle_save(void) {
+    uint64_t dm_diag_srv_game(void); int dm_save_wait(double max_s, uint64_t *commits, int *froze, double *ms);
+    // No running game, nothing to save. Not dm_ingame_now(): in the main menu it still has the values of the last game, and leaving there took 5 seconds.
+    if (!dm_diag_srv_game()) return 0;
+    uint64_t commits = 0; int froze = 0; double ms = 0;
+    dm_android_vk_drop_without_window(1);
+    int asked = dm_save_wait(2.5, &commits, &froze, &ms);
+    dm_android_vk_drop_without_window(0);
+    LOG("%slifecycle: player left, save %s after %.0f ms (asked %d, %llu commits%s)", asked && commits ? "" : "【红】", asked && commits ? "done" : "NOT done", ms, asked,
+        (unsigned long long)commits, froze ? ", pause menu was open" : "");
+    return asked && commits;
+}
 static void lifecycle_init(void) {
-    dm_lifecycle_ops ops = {dm_focus_set, dm_audio_suspend, lifecycle_graphics};
+    dm_lifecycle_ops ops = {dm_focus_set, dm_audio_suspend, lifecycle_graphics, lifecycle_save};
     g_lifecycle_error = dm_lifecycle_start(&g_lifecycle, ops);
     if (!g_lifecycle_error) pthread_setname_np(g_lifecycle.thread, "dm-lifecycle");
     if (g_lifecycle_error) __android_log_print(ANDROID_LOG_ERROR, "dm-lifecycle", "worker start failed rc=%d", g_lifecycle_error);
@@ -91,7 +110,7 @@ static void *log_pump(void *arg) {
 }
 static void log_init(void) {
     static int initialized; if (initialized) return; initialized = 1;
-    char p[1200]; snprintf(p, sizeof p, "%s/boot.log", g_runtime); g_logf = fopen(p, "a");
+    char p[1200]; snprintf(p, sizeof p, "%s/boot.log", g_runtime); dm_log_trim(p); g_logf = fopen(p, "a");
     int fds[2]; if (pipe(fds)) return;
     dup2(fds[1], 2); close(fds[1]); setvbuf(stderr, NULL, _IOLBF, 0);
     pthread_t th; if (!pthread_create(&th, NULL, log_pump, (void *)(intptr_t)fds[0])) pthread_detach(th);
@@ -108,19 +127,13 @@ static void mkdirs(const char *p) {
 // The ".holes" extent tables of zero-stripped archives are linked too: hle_fs.c looks for them next to the archive (in romfs/data/); without them a zero-stripped archive is read at physical offsets, and everything after its first stripped range comes from the wrong place (decompression failures, then a crash)
 static int link_romfs(const char *romfs) {
     char data[1100]; snprintf(data, sizeof data, "%s/data", romfs); mkdirs(data);
-    DIR *d = opendir(g_src); if (!d) { LOG("【红】资源目录打不开 %s：errno %d（没给「所有文件访问」权限？）", g_src, errno); return -1; }
-    struct dirent *e; int n = 0;
-    while ((e = readdir(d))) {
-        const char *nm = e->d_name; size_t l = strlen(nm);
-        if (!(l > 5 && !strcmp(nm + l - 5, ".data")) && !(l > 11 && !strcmp(nm + l - 11, ".data.holes")) && strcmp(nm, ".build.config") && strcmp(nm, "build.config")) continue;
-        char from[1100], to[1100]; snprintf(from, sizeof from, "%s/%s", g_src, nm);
-        snprintf(to, sizeof to, "%s/%s", data, strcmp(nm, "build.config") ? nm : ".build.config");   // 电脑上常被存成无点名 | often saved without the leading dot on a computer
-        unlink(to); if (!symlink(from, to)) n++;
-    }
-    closedir(d);
+    int n = romfs_link(g_src, data);
+    if (n < 0) LOG("【红】资源目录打不开 %s：errno %d（没给「所有文件访问」权限？）", g_src, errno);
     return n;
 }
 
+// The game has ended by itself (main.c). Its saves are written by then, as it leaves the character first. DmActivity closes the app and this process; until then, wait
+void dm_game_ended(void) { front_android_boot_failed(-8); for (;;) pause(); }
 static void *host_thread(void *arg) {
     (void)arg;
     char out[1200]; snprintf(out, sizeof out, "%s/out", g_runtime);
@@ -163,17 +176,19 @@ static void load_env_file(const char *dir) {
 // game data comes from the variant, the touch art exists only in overlay and is found as usual. Everything off, no variants directory, no matching
 // combination or a bad manifest: return 0 and use overlay. Takes effect after a restart (as on iOS)
 int dm_custom_get(const char *key); void dm_custom_init(const char *dir);
+// The switches live in sw_custom.txt next to the save directory (dm_custom.c). The overlay choice below and the loader (loader.c stamina_apply) read them before the save is
+// mounted, so say where the file is first (iOS does the same at boot)
+static void custom_dir(void) {
+    const char *sv = getenv("DM_SAVE"); char sd[1100]; strlcpy(sd, sv ? sv : g_files, sizeof sd);
+    char *sl = strrchr(sd, '/'); if (sl) *sl = 0;
+    dm_custom_init(sd);
+}
 static int overlay_variant(const char *overlay, char *out, size_t n) {
     char vdir[1300]; snprintf(vdir, sizeof vdir, "%s_variants", overlay);
     DIR *d = opendir(vdir); if (!d) return 0;
     char names[16][64]; int nv = 0; struct dirent *e;
     while ((e = readdir(d)) && nv < 16) if (e->d_name[0] != '.' && strlen(e->d_name) < sizeof names[0]) strlcpy(names[nv++], e->d_name, sizeof names[0]);
     closedir(d);
-    // 开关存在存档目录旁的 sw_custom.txt（dm_custom.c）；宿主起来、存档挂上之前就要读，先告诉它在哪（iOS 同样在启动时给）
-    // The switches live in sw_custom.txt next to the save directory (dm_custom.c); they are read before the host starts and the save is mounted, so tell it where first (iOS does the same at boot)
-    const char *sv = getenv("DM_SAVE"); char sd[1100]; strlcpy(sd, sv ? sv : g_files, sizeof sd);
-    char *sl = strrchr(sd, '/'); if (sl) *sl = 0;
-    dm_custom_init(sd);
     // 变体名里出现过的键（去重）里开着几个；某份变体的键全开、个数又相等 = 键集合正好相等
     // How many of the keys named by the variants (deduplicated) are on; a variant whose keys are all on and whose key count is the same = an exact match
     char keys[16][64]; int nk = 0, on = 0;
@@ -201,6 +216,15 @@ static void share_log(void) {
     char p[1200]; snprintf(p, sizeof p, "%s/boot.log", g_runtime);
     LOG("诊断日志：玩家点了分享，交给系统分享面板");
     front_android_share_log(p);
+}
+
+// The graphics driver that the player chose (vk_driver.h), before nativeStart
+JNIEXPORT void JNICALL Java_com_xiaoboluo_d2r_DmActivity_nativeDriver(JNIEnv *env, jclass cls, jstring dir, jstring library, jstring hooks, jstring notes, jstring failed) {
+    (void)cls;
+    jstring from[] = {dir, library, hooks, notes, failed}; const char *s[5];
+    for (int i = 0; i < 5; i++) s[i] = from[i] ? (*env)->GetStringUTFChars(env, from[i], NULL) : NULL;
+    dm_vk_driver_choose(s[0], s[1], s[2], s[3], s[4]);
+    for (int i = 0; i < 5; i++) if (s[i]) (*env)->ReleaseStringUTFChars(env, from[i], s[i]);
 }
 
 JNIEXPORT jint JNICALL Java_com_xiaoboluo_d2r_DmActivity_nativeStart(JNIEnv *env, jclass cls, jstring files, jstring ext, jstring src, jstring lang) {
@@ -367,6 +391,7 @@ JNIEXPORT jint JNICALL Java_com_xiaoboluo_d2r_DmActivity_nativeStart(JNIEnv *env
         return overlay == DM_OVERLAY_MISSING ? -9 : -10;
     }
     LOG("boot: overlay verified source=%s", DM_OVERLAY_SOURCE_SHA256);
+    custom_dir();
     char layered[2800];
     setenv("DM_ROMFS_OVERLAY", overlay_variant(required, layered, sizeof layered) ? layered : required, 1);
     if (!lifecycle_ready()) return -8;
@@ -380,6 +405,12 @@ static ANativeWindow *g_win;
 // 越肩镜头的体感转向（dm/host/dm_cam.c、CamSensor.java）：开哪种传感器（0 = 不开），以及每次转动的弧度（正 = 往画面右边转）
 // Sensor steering of the over-the-shoulder camera (dm/host/dm_cam.c, CamSensor.java): which sensor to listen to (0 = none), and each turn in radians
 // (positive = towards the right of the picture)
+// How far the game's start is, for the loading screen (LoadingScreen.java): 0 no picture yet, 1 black ones, 2 its menu is there (host/dm_front.h)
+JNIEXPORT jint JNICALL Java_com_xiaoboluo_d2r_DmActivity_nativeFront(JNIEnv *env, jclass cls) {
+    (void)env; (void)cls; static int before; int now = dm_front();
+    if (now != before) { before = now; LOG("start: %s %.2f s after the app's process began", now == DM_FRONT_SHOWN ? "the game's menu is there" : "first picture, still black", (double)(now_ns() - g_proc_start_ns) / 1e9); }
+    return now;
+}
 int dm_cam_sensor_mode(void); void dm_cam_turn(float rad); int dm_cam_mode(void); int dm_cam_on(void);
 JNIEXPORT jint JNICALL Java_com_xiaoboluo_d2r_DmActivity_nativeCamSensor(JNIEnv *env, jclass cls) { (void)env; (void)cls; return dm_cam_sensor_mode(); }
 // 镜头档（DM_CAM，nativeStart 读进环境之后才准）与「此刻在局里、镜头在出图」（CamButtons 据此显示左右转按钮）
@@ -435,7 +466,7 @@ JNIEXPORT void JNICALL Java_com_xiaoboluo_d2r_DmActivity_nativeTouch(JNIEnv *env
     jint id[16]; jfloat x[16], y[16];
     if (n) { (*env)->GetIntArrayRegion(env, ids, 0, n, id); (*env)->GetFloatArrayRegion(env, xs, 0, n, x); (*env)->GetFloatArrayRegion(env, ys, 0, n, y); }
     for (int i = 0; i < n; i++) t[i] = (dm_touch){(uint32_t)id[i], x[i], y[i]};
-    dm_touch_set(t, n);
+    dm_touch_set(t, n); dm_idle_input(DM_IDLE_TOUCH, n > 0);
 }
 
 // 实体手柄（Java PadInput.java）→ 宿主手柄状态。与触屏的虚拟手柄分开存，游戏取手柄时按键取或、摇杆触屏优先（hle_hid.c 的 fill）。
@@ -451,7 +482,7 @@ JNIEXPORT void JNICALL Java_com_xiaoboluo_d2r_DmActivity_nativePad(JNIEnv *env, 
         ++logged;
     }
     prev = (uint64_t)buttons;
-    dm_pad_set((uint64_t)buttons, lx, ly, rx, ry);
+    dm_pad_set((uint64_t)buttons, lx, ly, rx, ry); dm_idle_input(DM_IDLE_PAD, buttons || lx || ly || rx || ry);
 }
 
 // 手柄 / 触屏布局切换（对应 iOS 的 dm_padmode_request）：导入包的覆盖层不带那套布局时是 no-op。

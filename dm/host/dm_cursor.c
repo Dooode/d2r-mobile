@@ -1,7 +1,9 @@
 #include "dm_elysium.h"
 #include "dm_port.h"
+#include "dm_companion.h"
 #include "dm_cursor.h"
 #include "dm_custom.h"
+#include "dm_has_character.h"
 #include "dm.h"
 #include "dm_uiscreen.h"
 #include "dm_input.h"
@@ -511,6 +513,7 @@ static _Atomic int g_fe_opt_side;   // 模式页最近一次点的是哪张牌�
 // equal to the toggledFrame written in the layout (4) means checked (byte-by-byte comparison on a real device: between checked / unchecked only +0x610 and +0x6e8–0x6f7 change). While the mode page is open it is read once per frame and recorded; after the page closes the last value is kept.
 #define BLISS_Y0 1290
 #define BLISS_Y1 1470
+static int bliss_row(void) { return dm_custom_get("endgame"); }   // off: the row is not there (dm_custom.c dm_extras_ui_pump), and its place is empty space as in the original
 static _Atomic int g_fe_bliss;
 int dm_fe_bliss(void) { return atomic_load(&g_fe_bliss); }
 // 删除角色弹窗：原版要「长按『是』」，长按按手柄 A 的按住时长算（鼠标按住 4 秒只在抬起时出一次 Confirm、不删）。手指按在「是」上期间按住 A，松手放开
@@ -520,6 +523,9 @@ static _Atomic int g_fe_del_open, g_del_q, g_del_hold;   // 模式页 / 确认�
 // The hire-list row being held: the row index and time are recorded at the press, and the focus is moved when due (ui_hire_focus_pump); voided if it turns into a tap or a scroll in the meantime (see hire_row)
 static _Atomic uint64_t g_hire_arm, g_hire_arm_ns;
 int dm_restart_busy(void);   // 一键重开进行中（定义在下面）：界面触点一律丢掉 | One-key restart in progress (defined below): all UI touch points are dropped
+// The original start (dm_custom.c "intro"): the pages that a player sees once, before the first main menu (brightness, picture size, colours), take a button only.
+// Their "Continue" is a button hint in the middle near the bottom edge: a finger there is the confirm button
+static _Atomic int g_fe_first, g_fe_first_tap, g_fe_first_film;   // such a page is open; it was tapped there; the opening film ran, so the game has just noted that this is over
 void dm_ui_touch(int phase, float nx, float ny) { if (phase != 3 && dm_restart_busy()) return;   // phase：0 按下 1 移动 2 抬起 3 作废（按下后改成了滚动：这次不点）；nx / ny = 出图画面归一化坐标 [0,1] | phase: 0 down, 1 move, 2 up, 3 cancelled (turned into a scroll after the press: no click this time); nx / ny = coordinates normalized to the rendered picture [0,1]
     if (phase == 3) { atomic_store(&g_ut_phase, 0); atomic_store(&g_del_q, 0); atomic_store(&g_del_hold, 0); return; }
     if (phase != 1) DM_LAT("ui_touch %d", phase);
@@ -528,7 +534,8 @@ void dm_ui_touch(int phase, float nx, float ny) { if (phase != 3 && dm_restart_b
     atomic_store(&g_ut_xy, ((uint64_t)(uint32_t)(nx * 65535 + .5f) << 16) | (uint32_t)(ny * 65535 + .5f));
     // 「选择游戏模式」页只有标准 / 专家两块牌子（布局 y 899–1259 / 2160，覆盖层已挪走天梯行与键位提示）：点牌子那一行以外 = 返回职业选择
     // The 「选择游戏模式」(Select game modes) page has only the two plaques standard / hardcore (layout y 899–1259 / 2160; the overlay has already moved away the ladder row and the key hints): tapping outside the plaque row = back to class selection
-    if (phase == 2 && atomic_load(&g_ut_phase) == 1 && atomic_load(&g_fe_opt_open) && !atomic_load(&g_fe_confirm_open) && (ny < 899 / 2160.0f || ny > 1259 / 2160.0f) && !(ny > BLISS_Y0 / 2160.0f && ny < BLISS_Y1 / 2160.0f)) { atomic_store(&g_ut_phase, 0); atomic_store(&g_fe_back, 1); return; }   // 牌子下面那一行是「极乐世界」勾选项，不算返回 | The row below the plaques is the 「极乐世界」(Elysium) checkbox and does not count as back
+    if (phase == 2 && atomic_load(&g_ut_phase) == 1 && atomic_load(&g_fe_opt_open) && !atomic_load(&g_fe_confirm_open) && (ny < 899 / 2160.0f || ny > 1259 / 2160.0f) && !(bliss_row() && ny > BLISS_Y0 / 2160.0f && ny < BLISS_Y1 / 2160.0f)) { atomic_store(&g_ut_phase, 0); atomic_store(&g_fe_back, 1); return; }   // 牌子下面那一行是「极乐世界」勾选项，不算返回 | The row below the plaques is the 「极乐世界」(Elysium) checkbox and does not count as back
+    if (phase == 2 && atomic_load(&g_ut_phase) == 1 && atomic_load(&g_fe_first) && ny > .8f && nx > .3f && nx < .7f) { atomic_store(&g_ut_phase, 0); atomic_store(&g_fe_first_tap, 1); return; }
     if (phase == 2 && atomic_load(&g_fe_opt_open) && !atomic_load(&g_fe_confirm_open)) atomic_store(&g_fe_opt_side, nx >= 0.5f);
     if (phase == 2 && (atomic_exchange(&g_del_hold, 0) | atomic_exchange(&g_del_q, 0))) { atomic_store(&g_ut_phase, 0); return; }
     if (phase == 0 && atomic_load(&g_fe_del_open)) atomic_store(&g_del_q, 1);
@@ -1524,7 +1531,13 @@ static void ui_target_pump(module_t *m, uint64_t fr) {   // 主线程，每帧 |
             if (held && t0 && !fired && now - t0 >= 500000000ull) { fired = 1; atomic_store(&g_ident_req, hu); LOG("免费鉴定：手柄按住 A 0.5 秒，光标下未鉴定物品 id %u → 鉴定", hu); }
             if (!held && t0) { if (!fired) { dm_padmode_page_pulse(DM_BTN_A); LOG("免费鉴定：手柄短按 A → 还给原版（捡起）"); } t0 = 0; } }
         else t0 = 0; }
-      uint32_t rq = atomic_exchange(&g_ident_req, 0); if (rq) { void dm_item_identify_free(uint32_t); dm_item_identify_free(rq); } }
+      uint32_t rq = atomic_exchange(&g_ident_req, 0);
+      // "Free Identify" off (Custom page, key free_ident): the same gesture reads a Tome of Identify or a scroll the player carries. Using it puts the game in
+      // the "waiting for a target" state within a few frames, and the item that was asked for is then handed over as the target
+      static uint32_t own; static uint64_t own_by;
+      if (rq && dm_custom_get("free_ident")) { void dm_item_identify_free(uint32_t); dm_item_identify_free(rq); }
+      else if (rq && !tg) { own = dm_bag_scroll_use((uint8_t *)m->base, ((uint64_t (*)(uint32_t))((uint8_t *)m->base + DA(0x45f9d0)))(*(uint32_t *)((uint8_t *)m->base + DA(0x2d20e4c))), DM_CODE('i','b','k'), DM_CODE('i','s','c'), "dmNoIdentifyScroll") ? rq : 0; own_by = fr + 60; }
+      if (own && (tg || fr > own_by)) { if (tg) { dm_item_identify(own); check_at = fr + 24; } else LOG("界面鉴定：用了书 / 卷轴但没进等目标状态，放弃"); own = 0; } }
     if (dm_ui_panel_state() & DM_PS_BANK) { dm_cursor_item_info ci; atomic_store(&g_cur_stack_id, dm_cursor_item(&ci) && ci.container == DM_ITEM_AT_INVENTORY ? ci.id : 0); } else atomic_store(&g_cur_stack_id, 0);   // 刚单击的这件是不是魔盒（开着箱子时双击魔盒 = 打开，前端据此分流） | Whether the item just tapped is the cube (with the stash open, double tap on the cube = open; the front end branches on this)
     if (tap && !tg && dm_vendor_repair_mode()) { dm_cursor_item_info ri; if (dm_cursor_item(&ri)) { dm_item_repair(ri.id); LOG("界面修理：修理态下单击 %s（id %u）→ 修理", ri.code, ri.id); } }   // 商人页修理态（点了修理钮）：单击物品 = 修它；退出仍是再点修理钮（原版） | Vendor page repair mode (the repair button was tapped): single tap on an item = repair it; exiting is still tapping the repair button again (as in the original game)
     if (!tg) { check_at = 0; return; }
@@ -2060,7 +2073,7 @@ static _Atomic int g_map_req = -1, g_map_full_now, g_map_hold;
 static int g_map_want = -1, g_map_cfg_seen = -1;   // 主线程（ui_map_pump）独用 | main thread (ui_map_pump) only
 void dm_ui_map_full(int on) { atomic_store(&g_map_req, on != 0); }
 void dm_ui_map_hold(int on) { atomic_store(&g_map_hold, on != 0); }
-int dm_ui_map_is_full(void) { return atomic_load(&g_map_full_now); }
+int dm_ui_map_is_full(void) { return dm_companion_on() ? dm_companion_main() : atomic_load(&g_map_full_now); }
 // 真全屏局内，全屏地图的线条要盖在世界上：游戏把地图中心放在「屏幕高的一半」（它读到的是我们写的 16:9 界面高），画出来在 界面矩形 y + 界面高 ÷ 2；
 // 世界的中心在真实画面高的一半，两者差 界面矩形 y −（真实高 − 界面高）÷ 2（贴底时 = 留边高度的一半，地图标记比人低约 128 点）。
 // 地图有一对卷动量 [main+0x2d5e910 / 914]（单位 = 地图格；中心 = 玩家所在格 + 卷动量，main+0x413354 / 0x4133d8；游戏只在切档等处清零，触摸 / 手柄下没有别的写入方），
@@ -2088,6 +2101,29 @@ static void ui_map_center(module_t *m, uint64_t root, int mini) {
 // so the minimap stayed gone until a restart (player report: after the A1→A2 / A2→A3 NPC act change the top-right minimap disappeared). In touch mode, with that option on, once the cutscene is over and the run is back, press the map key once for the player:
 // the original map-opening path, which brings the area name back too (sending only PanelManager:OpenPanel AutoMap brought the lines back but not the area name at the top right, measured on the host).
 static _Atomic int g_map_movie;
+// With a second screen (dm_companion.c) the map is always open and always the full-screen one, because that is the map the second screen shows. The main
+// screen shows it only when the player asks for it, with the map key of the controller or the touch layer's map button (dm_ui_map_full). The game answers
+// the map key with an open or a close message between the key's own two messages; both count as one switch here, and a closed map is opened again. An open
+// panel takes the map off the main screen, like in touch mode without a second screen. The map key's own path brings the area name along, a message doesn't.
+static void ui_map_key(void) { void dm_ui_key_pulse_alone(uint64_t mask, int frames); dm_ui_key_pulse_alone(DM_BTN_MINUS, 4); }   // press the map key for the player
+static _Atomic int g_map_key, g_map_key_ours;   // the map key was pressed; the next press is ours (ui_map_key)
+static void ui_map_heard(const char *cat, const char *act, const char *arg) {   // from the message listener
+    static _Atomic int down;
+    if (!strcmp(cat, "InputMessage")) { if (!strncmp(act, "Binding", 7)) atomic_store(&down, act[7] == 'D'); return; }
+    if (atomic_load(&down) && !strcmp(cat, "PanelManager") && arg && !strcmp(arg, "AutoMap") && (!strcmp(act, "OpenPanel") || !strcmp(act, "ClosePanel")) && !atomic_exchange(&g_map_key_ours, 0)) atomic_store(&g_map_key, 1);
+}
+static int g_map_second;           // the full-screen map is there for the second screen
+static void ui_map_second(module_t *m, uint64_t root) {
+    int r = atomic_exchange(&g_map_req, -1), key = 0; dm_hud_info hi; dm_hud_get(&hi); if (!hi.valid) return;
+    if (r >= 0) dm_companion_set_main(r);
+    if (atomic_exchange(&g_map_key, 0)) { dm_companion_set_main(!dm_companion_main()); key = 1; LOG("map: %s the main screen (map key)", dm_companion_main() ? "also on" : "off"); }
+    dm_companion_covered(atomic_load(&g_map_hold));
+    if (*(volatile int32_t *)(m->base + DA(0x2d5c748))) { ((void (*)(int))(m->base + DA(0x40f780)))(0); g_map_second = 1; static int n; if (n++ < 8) LOG("map: full map for the second screen"); }
+    atomic_store(&g_map_full_now, 1);
+    uint64_t am = ui_panel(root, "AutoMap"), fr = dm_guest_frame(); static uint64_t next;
+    if (!am || *(uint64_t *)am != (uint64_t)m->base + DA(0x20c58a0) || *(uint8_t *)(am + 0x50) || atomic_load(&g_map_movie) || (fr < next && !key)) return;
+    next = fr + 120; if (dm_companion_main()) { atomic_store(&g_map_key_ours, 1); ui_map_key(); } else fe_send("PanelManager", "OpenPanel", "AutoMap");
+}
 static void ui_map_pump(module_t *m, uint64_t root) {
     // 局外（前端各页、读取画面，按本帧界面判：有 HUD 且没有读取画面才算局内）一律不调原版地图切换 0x40f780：它经 0x411540 按当前关卡重建地图线条，
     // 出局那几帧旧局的关卡数据已释放，读到的是垃圾指针。线上：一键重开回到前端、发出载入后的下一帧在 main+0x4117cc 崩（iOS 18.6，三次同址）。
@@ -2099,11 +2135,13 @@ static void ui_map_pump(module_t *m, uint64_t root) {
     // tick, and with no ticks after leaving it stays at its last value 1. Out-of-run switch requests are dropped too, not carried into the next run.
     if (!dm_uiscreen_ingame()) {
         int pending = atomic_exchange(&g_map_req, -1);
-        atomic_store(&g_map_full_now, 0);
+        atomic_store(&g_map_full_now, 0); atomic_store(&g_map_key, 0); atomic_store(&g_map_key_ours, 0);
         if (pending >= 0) { static int n; if (n++ < 4) LOG("地图：局外的切换请求已丢掉（局外不调原版地图切换）"); }
         return;
     }
+    if (dm_companion_on()) { ui_map_second(m, root); return; }
     int cfg = *(volatile int32_t *)(m->base + DA(0x2d479f4)), mini = *(volatile int32_t *)(m->base + DA(0x2d5c748));
+    if (g_map_second) { g_map_second = 0; if (!mini && cfg) { ((void (*)(int))(m->base + DA(0x40f780)))(cfg); mini = 1; LOG("map: the second screen is gone, back to the player's setting %d", cfg); } }
     // 测试开关 DM_TEST_AUTOMAP=<帧>:<档>：到帧把配置改成这一档并调回调（当作玩家在选项页选了它）
     // Test switch DM_TEST_AUTOMAP=<frame>:<setting>: at that frame, change the config to this setting and call the callback (as if the player had picked it on the options page)
     { static long at = -1; static int tv; uint64_t fr = dm_guest_frame(); if (at < 0) { const char *e = getenv("DM_TEST_AUTOMAP"); at = e ? atol(e) : 0; const char *c = e ? strchr(e, ':') : NULL; tv = c ? atoi(c + 1) : 0; }
@@ -2125,9 +2163,9 @@ static void ui_map_pump(module_t *m, uint64_t root) {
         ((void (*)(int))(m->base + DA(0x40f780)))(want ? 0 : small); mini = *(volatile int32_t *)(m->base + DA(0x2d5c748));
         static int n; if (n++ < 40) LOG("地图：→ %s（%s；配置值 %d 不动）", want ? "全屏" : small == 1 ? "微缩放左" : "微缩放右", hold ? "面板开着先让开" : g_map_want ? "玩家要全屏" : "玩家要小地图", cfg); }
     atomic_store(&g_map_full_now, mini == 0);
-    { void dm_ui_key_pulse_alone(uint64_t mask, int frames); uint64_t am = ui_panel(root, "AutoMap"); static uint64_t sent;
+    { uint64_t am = ui_panel(root, "AutoMap"); static uint64_t sent;
       if (am && *(uint64_t *)am == (uint64_t)m->base + DA(0x20c58a0) && !*(uint8_t *)(am + 0x50) && *(volatile int32_t *)(m->base + DA(0x2d485b4)) && hi.valid && dm_uiscreen_ingame() && !atomic_load(&g_map_movie)) {
-          uint64_t fr = dm_guest_frame(); if (!sent || fr >= sent + 120) { sent = fr; dm_ui_key_pulse_alone(DM_BTN_MINUS, 4); LOG("地图：局内小地图关着（过场关的）、选项「进局自动开启地图」开着 → 替玩家按一下地图键（−）"); } } }
+          uint64_t fr = dm_guest_frame(); if (!sent || fr >= sent + 120) { sent = fr; ui_map_key(); LOG("地图：局内小地图关着（过场关的）、选项「进局自动开启地图」开着 → 替玩家按一下地图键（−）"); } } }
 }
 // ---------- 右上角小地图的位置：触摸层把它当点击区（点一下 = 地图开关键），矩形取游戏自己的 AutoMap 面板，不写死 ----------
 // AutoMap 控件（虚表 main+0x20c58a0）：+0x70 / +0x74 = x / y、+0x78 / +0x7c = 宽 / 高（布局单位，2160 = 画面高；微缩地图放右时 x = −宽，即贴着画面右边），+0x80 缩放。
@@ -2136,7 +2174,7 @@ static void ui_map_pump(module_t *m, uint64_t root) {
 // AutoMap widget (vtable main+0x20c58a0): +0x70 / +0x74 = x / y, +0x78 / +0x7c = width / height (layout units, 2160 = screen height; with the mini map on the right x = −width, i.e. flush with the right edge of the screen), +0x80 scale.
 // Mini map on the right = (−1279, 78, 1279, 720), i.e. the block on the right side of the screen 0.59 screen heights wide, from 3.6% to 36.9% down from the top. When the panel is closed / not loaded, the last value read is reused.
 static _Atomic uint64_t g_mm_rect; static _Atomic int g_mm_have;
-int dm_ui_minimap_rect(float r[4]) { if (!atomic_load(&g_mm_have)) return 0; uint64_t v = atomic_load(&g_mm_rect); for (int i = 0; i < 4; i++) r[i] = (float)(int16_t)(uint16_t)(v >> (16 * (3 - i))) / 8192.0f; return 1; }
+int dm_ui_minimap_rect(float r[4]) { if (!atomic_load(&g_mm_have) || dm_companion_on()) return 0; uint64_t v = atomic_load(&g_mm_rect); for (int i = 0; i < 4; i++) r[i] = (float)(int16_t)(uint16_t)(v >> (16 * (3 - i))) / 8192.0f; return 1; }
 // 贴界面矩形顶边的面板回真实画面顶部（iPad 真全屏贴底 / 居中：界面矩形在画面里下移了 y0，见 dm_uiscreen.c）：面板矩形 y（+0x74，布局单位 2160 = 界面高）减去 y0 换成的单位数，
 // 画到界面坐标的负 y 上（图形层的界面下移是投影偏移，视口顶边仍在画面顶，负 y 画得出来）。
 // 认法（一条规则，没有名单）：局内（dm_uiscreen_ingame）PanelManager 的直接子面板里，层号（+0x84，int）≤ -100 且纵向锚点（+0x4c，float）= 0 的。
@@ -2495,7 +2533,7 @@ static void ui_map_geom_pump(module_t *m, uint64_t root) {
         cell = q * *(float *)(m->base + DA(0x2d5e918)); }
     uint32_t cb; memcpy(&cb, &cell, 4); atomic_store(&g_mapgeom, (uint64_t)mode << 32 | cb);
 }
-int dm_ui_map_geom(float *cell) { uint64_t v = atomic_load(&g_mapgeom); uint32_t cb = (uint32_t)v; memcpy(cell, &cb, 4); return (int)(v >> 32); }
+int dm_ui_map_geom(float *cell) { uint64_t v = atomic_load(&g_mapgeom); uint32_t cb = (uint32_t)v; memcpy(cell, &cb, 4); return dm_companion_on() && !dm_companion_main_now() ? 0 : (int)(v >> 32); }   // the map on the main screen
 // 顶部首领血条的百分比（接在血条右边同一行，取整）。布局覆盖层把手柄版挂在目标头顶的血条挪到了顶部，并在条右边加了空字的 TouchBossPct
 // （dm/ios/tools/touch_layout.py _boss_bar_top）；这里每帧把进度条控件（HealthBarWidget，虚表 main+0x2089650）自己的比例 +0x154 写成「NN%」——
 // 与条同一个数（游戏已按整百分比截断：客户端生命 126/128 = 98.4% → 0.98），不另算。面板没开 / 控件不在（Mac 宿主跑原版布局）什么都不做。
@@ -2988,7 +3026,7 @@ void dm_ui_mouse_pump(void) {   // 游戏取手柄处调（hle_hid fill，主线
     if (width <= 0 || height <= 0 || !root) return;
     uint64_t r = atomic_load(&g_ut_xy);
     int x = (int)(((r >> 16) & 0xffff) / 65535.0 * width), y = (int)((r & 0xffff) / 65535.0 * height); if (x >= width) x = width - 1; if (y >= height) y = height - 1;
-    if (atomic_load(&g_fe_opt_open)) { uint64_t bw = ui_find(root, "TouchBliss", 0);
+    if (atomic_load(&g_fe_opt_open) && bliss_row()) { uint64_t bw = ui_find(root, "TouchBliss", 0);
         if (bw) { int on = *(int32_t *)(bw + 0x6e8) == 4; if (atomic_exchange(&g_fe_bliss, on) != on) { LOG("前端路径：极乐世界 %s", on ? "勾上" : "取消"); dm_elysium_arm(on); }
             int32_t vw = *(int32_t *)(m->base + DA(0x211da38)), vh = *(int32_t *)(m->base + DA(0x211da3c));
             if (ph && vh > 0 && !atomic_load(&g_fe_confirm_open) && y > BLISS_Y0 * vh / 2160 && y < BLISS_Y1 * vh / 2160) { x = vw / 2 + (-1551 + 35) * vh / 2160; y = (1330 + 33) * vh / 2160; } } }   // 这一行里点哪都算点勾选框（悬停那几拍也要挪：控件没被悬停过不收点击） | a tap anywhere in this row counts as tapping the checkbox (the hover ticks must be moved too: a widget that has never been hovered does not accept clicks)
@@ -3082,13 +3120,6 @@ void dm_ui_mouse_pump(void) {   // 游戏取手柄处调（hle_hid fill，主线
 #include <dirent.h>
 #include <sys/stat.h>
 static _Atomic int g_fe_ribbon, g_fe_list, g_fe_name_key; static _Atomic int g_fe_skip_tut, g_fe_menu, g_fe_mode_modal, g_fe_options; static _Atomic int g_fe_name, g_fe_name_done; static _Atomic uint64_t g_fe_key_until, g_fe_key_mask;
-static int has_character(const char *dir, int depth) {
-    DIR *d = opendir(dir); if (!d) return 0; struct dirent *e; int found = 0;
-    while (!found && (e = readdir(d))) { if (e->d_name[0] == '.') continue; char p[1024]; snprintf(p, sizeof p, "%s/%s", dir, e->d_name);
-        size_t l = strlen(e->d_name); if (l > 4 && !strcmp(e->d_name + l - 4, ".d2s")) found = 1;
-        else if (depth < 3) { struct stat st; if (!stat(p, &st) && S_ISDIR(st.st_mode)) found = has_character(p, depth + 1); } }
-    closedir(d); return found;
-}
 static _Atomic uint64_t g_taps_base;   // DM_UI_TAPS_AT="动作:面板"（子串）：DM_UI_TAPS 的帧号从这条界面消息第一次出现起算 | DM_UI_TAPS_AT="action:panel" (substring): the frame numbers of DM_UI_TAPS count from the first occurrence of this UI message
 uint64_t dm_ui_taps_base(void) { return atomic_load(&g_taps_base); }
 static void rs_on_uimsg(const char *cat, const char *act, const char *arg);   // 一键重开（定义在 fe_send 之后） | one-tap restart (defined after fe_send)
@@ -3133,6 +3164,7 @@ void dm_ui_on_uimsg(const char *cat, const char *act, const char *arg) {
           ld = !strcmp(cat, "PanelManager") && arg && !strcmp(arg, "LoadScreenPanel") && !strcmp(act, "OpenPanel");
       if (ex || ld) { module_t *pm = main_module(); uint64_t root = 0; if (pm) memcpy(&root, pm->base + DA(0x2f05458), 8); if (ex) g_nd_hold = 1;   // 提示框停靠：停靠条件结束，当场写回原值 | notice docking: the docking condition ended, write the original value back on the spot
           note_dock_restore(root, ex ? (act[0] == 'E' ? "保存并退出" : "回到前端") : "读取画面（切场景）"); } }
+    ui_map_heard(cat, act, arg);
     if (!strcmp(cat, "ProgressionMessage") && !strcmp(act, "PlayVideo")) atomic_store(&g_map_movie, 1);   // 过场开播 / 播完（含按键跳过）、出局：见 ui_map_pump | Cutscene starts / ends (skipping included), leaving the run: see ui_map_pump
     else if ((!strcmp(cat, "Cinematics") && !strcmp(act, "MovieComplete")) || (!strcmp(cat, "FrontEndNavigation") && !strcmp(act, "ToFrontEnd"))) atomic_store(&g_map_movie, 0);
     if (!strcmp(cat, "QuestLogPanelMessage") && !strcmp(act, "DialogueFinished")) atomic_store(&g_speech_end, dm_guest_frame());
@@ -3171,6 +3203,9 @@ void dm_ui_on_uimsg(const char *cat, const char *act, const char *arg) {
     if ((!strcmp(cat, "PanelManager") && (!strcmp(act, "UnloadAll") || (!strcmp(arg, "MainMenuPanel") && !strcmp(act, "UnloadPanel")))) || (!strcmp(cat, "FrontEndNavigation") && (!strcmp(act, "ToGame") || !strcmp(act, "ToCharacterCreate")))) atomic_store(&g_fe_ribbon, 0);
     if (!strcmp(cat, "PanelManager") && !strcmp(arg, "CharacterSelectPanel") && !strcmp(act, "OpenPanel") && atomic_exchange(&g_fe_bliss, 0)) { LOG("前端路径：回到选角页，极乐世界勾选清掉"); dm_elysium_arm(0); }   // 取消建角：这次的勾不带到下一次 | character creation cancelled: this time's checkmark is not carried over to the next time
     if (!strcmp(cat, "PanelManager") && !strcmp(arg, "CharacterSelectPanel")) { if (!strcmp(act, "OpenPanel")) atomic_store(&g_fe_list, 1); else if (!strcmp(act, "ClosePanel") || !strcmp(act, "UnloadPanel")) atomic_store(&g_fe_list, 0); }
+    if (!strcmp(cat, "PanelManager") && strstr(arg, "CalibrationPanel")) atomic_store(&g_fe_first, !strcmp(act, "OpenPanel") && !atomic_load(&g_fe_ribbon) && !dm_uiscreen_ingame());   // the options open the same pages, with other hints
+    if (!strcmp(cat, "LogoMenu") && !strcmp(act, "PlayIntro")) atomic_store(&g_fe_first_film, 1);
+    if (!strcmp(cat, "FrontEndNavigation") && !strcmp(act, "ToFrontEnd") && atomic_load(&g_fe_first_film) == 1) atomic_store(&g_fe_first_film, 2);
     if (strcmp(cat, "PanelManager") || strcmp(act, "OpenPanel")) return;
     if (!strcmp(arg, "TutorialTooltip")) atomic_store(&g_fe_skip_tut, 1);
     else if (!strcmp(arg, "MainMenuButtonRibbon")) atomic_store(&g_fe_menu, 1);
@@ -3218,7 +3253,10 @@ static void fe_key(uint64_t mask) { atomic_store(&g_fe_key_mask, mask); atomic_s
 static void ui_auto_key(uint64_t mask) { fe_key(mask); }
 static void fe_send(const char *cat, const char *act, const char *arg) {
     module_t *m = main_module(); uint64_t root = 0; if (!m) return; memcpy(&root, m->base + DA(0x2f05458), 8); if (!root) return;
-    static char payload[64]; static uint64_t msg[8]; memset(payload, 0, sizeof payload); strlcpy(payload, arg, sizeof payload);
+    // MoviePlayerMessage:Play carries two names of 0x104 bytes each, the picture's and the sound's (main+0xc0fec8 fills them in). With the picture's name alone the film plays silently over the menu's music
+    static char payload[0x208]; static uint64_t msg[8]; memset(payload, 0, sizeof payload); strlcpy(payload, arg, 0x104);
+    if (!strcmp(cat, "MoviePlayerMessage")) { static const char vd[] = "data/hd/global/video/"; size_t n = strlen(arg), d = sizeof vd - 1;
+        if (n > d + 5 && !strncmp(arg, vd, d) && !strcmp(arg + n - 5, ".webm")) snprintf(payload + 0x104, 0x104, "data/hd/local/video/%.*s.opus", (int)(n - d - 5), arg + d); }
     memset(msg, 0, sizeof msg); msg[0] = ui_hash(cat); msg[1] = ui_hash(act); msg[2] = (uint64_t)payload; msg[3] = 1; msg[4] = 1;
     uint64_t vt = 0, fn = 0; memcpy(&vt, (void *)root, 8); memcpy(&fn, (void *)(vt + 0x28), 8);
     LOG("前端路径：发 %s:%s %s", cat, act, arg);
@@ -3244,7 +3282,7 @@ int dm_restart_busy(void) { return atomic_load(&g_rs) != RS_IDLE; }
 void (*g_dm_restart_cover_hook)(int on);   // 前端登记（iOS front_ios.m）：0 撤、1 黑屏（不露主菜单）、2 透明（露出读取画面）；1 / 2 都吞掉触点。游戏主线程调 | registered by the front end (iOS front_ios.m): 0 remove, 1 black screen (main menu not exposed), 2 transparent (loading screen exposed); 1 / 2 both swallow touch points. Called from the game main thread
 static void rs_set(int st) { if (st == RS_LOAD) g_rs_verify = 1; int was = atomic_exchange(&g_rs, st), cv = st == RS_IDLE ? 0 : st == RS_SHOW ? 2 : 1, cw = was == RS_IDLE ? 0 : was == RS_SHOW ? 2 : 1; if (cv != cw && g_dm_restart_cover_hook) g_dm_restart_cover_hook(cv); }
 static void rs_on_uimsg(const char *cat, const char *act, const char *arg) {
-    if (!strcmp(cat, "PanelManager") && !strcmp(act, "ClosePanel") && !strcmp(arg, "TouchRestart")) g_rs_req = 1;
+    if (!strcmp(cat, "PanelManager") && !strcmp(act, "ClosePanel") && !strcmp(arg, "TouchRestart") && dm_custom_get("quick_restart")) g_rs_req = 1;
     int st = atomic_load(&g_rs); if (st == RS_IDLE) return;
     if (st == RS_EXIT && !strcmp(cat, "FrontEndNavigation") && !strcmp(act, "ToFrontEnd")) { rs_set(RS_FRONT); LOG("一键重开：已回到前端（%llu ms）", (unsigned long long)(fe_ms() - g_rs_t0)); }
     if ((st == RS_LOAD || st == RS_FRONT) && !strcmp(cat, "PanelManager") && !strcmp(arg, "LoadScreenPanel") && !strcmp(act, "OpenPanel")) { rs_set(RS_SHOW); LOG("一键重开：「%s」难度 %d 进局读取（从点按钮起 %llu ms）", g_rs_name, g_rs_diff, (unsigned long long)(fe_ms() - g_rs_t0)); }
@@ -3317,7 +3355,7 @@ void dm_ui_frontend_pump(void) {   // 取手柄处调；各动作之间隔开几
     if (atomic_load(&g_cc_open)) {   // 职业选择页的「返回」只在有存档（从选角页进来）时出现；无存档时这页就是首页 | 「返回」(Back) on the class selection page appears only when there are saves (entered from the character select page); with no saves this page is the home page
         module_t *m = main_module(); uint64_t root = 0; if (m) memcpy(&root, m->base + DA(0x2f05458), 8);
         uint64_t pn = root ? ui_find(root, "CharacterCreatePanel", 0) : 0, bk = pn ? ui_find(pn, "TouchBack", 0) : 0;
-        if (bk) { const char *sv = getenv("DM_SAVE"); uint8_t want = !sv || has_character(sv, 0);
+        if (bk) { const char *sv = getenv("DM_SAVE"); uint8_t want = !sv || dm_has_character(sv, 0);
             ui_show_ours(bk, want); }
     }
     { int nk = atomic_exchange(&g_fe_name_key, 0); if (nk) { fe_key(nk == 1 ? DM_BTN_PLUS : DM_BTN_B); next = fr + 8; LOG("前端路径：起名页点了「%s」→ %s", nk == 1 ? "创建" : "返回", nk == 1 ? "＋" : "B"); return; } }
@@ -3345,7 +3383,7 @@ void dm_ui_frontend_pump(void) {   // 取手柄处调；各动作之间隔开几
           if (prep == 0) { prep = 1; prep_at = fr + (after_modal ? 2 : 20); after_modal = 0; }   // 刚进页等面板建好；确认框刚关则马上做 | Just entered the page: wait for the panel to be built; if the confirmation dialog has just closed, do it right away
           else if (prep == 1 && fr >= prep_at) { fe_key(DM_BTN_DOWN); prep = 2; prep_at = fr + 8; LOG("前端路径：手柄模式页 → 焦点下移到「标准 / 专家」那一行（十字键下）"); }
           else if (prep == 2 && fr >= prep_at) prep = 3; }
-      if (padpage) { uint64_t bw = ui_find(root, "TouchBliss", 0);   // 勾没勾：同触屏路径的读法（那边只在有触点的帧里读，手柄路径读不到——实跑：勾翻了但进局没生效） | Checked or not: read the same way as the touch path (that path only reads on frames that have a touch point, so the controller path never gets a reading; real run: the checkbox flipped but had no effect once in game)
+      if (padpage && bliss_row()) { uint64_t bw = ui_find(root, "TouchBliss", 0);   // 勾没勾：同触屏路径的读法（那边只在有触点的帧里读，手柄路径读不到——实跑：勾翻了但进局没生效） | Checked or not: read the same way as the touch path (that path only reads on frames that have a touch point, so the controller path never gets a reading; real run: the checkbox flipped but had no effect once in game)
           if (bw) { int on = *(int32_t *)(bw + 0x6e8) == 4; if (atomic_exchange(&g_fe_bliss, on) != on) { LOG("前端路径：极乐世界 %s", on ? "勾上" : "取消"); dm_elysium_arm(on); } } }
       if (padpage && !atomic_load(&g_fe_confirm_open)) {
           // 焦点还没落到位的那几帧里左 / 右 / A 也先收掉（否则落在看不见的那一行上：按右会弹天梯提示）；落位后只收上 / 下
@@ -3355,7 +3393,7 @@ void dm_ui_frontend_pump(void) {   // 取手柄处调；各动作之间隔开几
           // X is always swallowed: on this page the original game's X = switch to a Classic character, and single player does not support that kind
           // of character (same as the touch version; that entry in the button legend has been removed in the layout).
           { void dm_padmode_legend_hide(const char *, int); dm_padmode_legend_hide("CharacterOptionsLegend", 2); }   // 提示条里原版运行时加的「X 经典版」那一条拿掉（布局里删预设不够：这一页的代码每次刷新都会再加） | Remove the 「X 经典版」(X Classic) entry that the original game adds to the legend at runtime (deleting the preset in the layout is not enough: this page's code adds it again on every refresh)
-          if ((dm_padmode_page_keys(DM_BTN_Y | DM_BTN_X | (prep == 3 ? DM_BTN_UP | DM_BTN_DOWN : DM_BTN_LEFT | DM_BTN_RIGHT | DM_BTN_A)) & DM_BTN_Y) && !ck) { ck = 1; LOG("前端路径：手柄模式页按 Y → 翻「极乐世界」的勾"); }
+          if ((dm_padmode_page_keys(DM_BTN_Y | DM_BTN_X | (prep == 3 ? DM_BTN_UP | DM_BTN_DOWN : DM_BTN_LEFT | DM_BTN_RIGHT | DM_BTN_A)) & DM_BTN_Y) && !ck && bliss_row()) { ck = 1; LOG("前端路径：手柄模式页按 Y → 翻「极乐世界」的勾"); }
           if (ck) { int32_t vw = *(int32_t *)(mm->base + DA(0x211da38)), vh = *(int32_t *)(mm->base + DA(0x211da3c)); int x = vw / 2 + (-1551 + 35) * vh / 2160, y = (1330 + 33) * vh / 2160;
               ui_send_mouse(mm, root, ui_hash("MouseMove"), x, y);
               if (ck == 2) ui_send_mouse(mm, root, ui_hash("LeftMouseButtonDown"), x, y); else if (ck == 3) ui_send_mouse(mm, root, ui_hash("LeftMouseButtonUp"), x, y);
@@ -3363,6 +3401,10 @@ void dm_ui_frontend_pump(void) {   // 取手柄处调；各动作之间隔开几
       else ck = 0; }
     // 带按键脚本的用例走自己的键序（真值对照用），不插手；DM_FE_AUTO=1 强制开、=0 强制关（画面闸门的「选角页」对照的是原版主菜单那一拍，不带键序）
     // Cases with a key script follow their own key sequence (for ground truth comparison), no interference; DM_FE_AUTO=1 forces on, =0 forces off (the screenshot gate's "character select page" compares against the original game's main menu tick, without a key sequence)
+    if (atomic_exchange(&g_fe_first_tap, 0)) { fe_key(DM_BTN_A); next = fr + 8; LOG("front end: tap on Continue of a first-start page → A"); return; }
+    // The game notes "First Time" after these pages and the film, but writes its settings only later, when an online game would have logged in. Offline that never
+    // comes, and the pages would be back at every start: its own function writes them now (main+0xdf4710, argument 0 as its other callers in the front end)
+    if (atomic_load(&g_fe_first_film) == 2) { atomic_store(&g_fe_first_film, 0); module_t *m = main_module(); if (m) { int r = ((int (*)(int))(m->base + DA(0xdf4710)))(0); LOG("front end: the first start is over, settings written (%d)", r); } }
     static int fa = -1; if (fa < 0) { const char *e = getenv("DM_FE_AUTO"); fa = e ? atoi(e) != 0 : !getenv("DM_KEYS"); }
     if (!fa) return;
     // 手柄模式走原版自己的前端流程：下面这些「替玩家按键」都是给触屏定的，手柄模式下一律不做——
@@ -3377,7 +3419,7 @@ void dm_ui_frontend_pump(void) {   // 取手柄处调；各动作之间隔开几
       if (dm_padmode_current()) {
           atomic_store(&g_fe_skip_tut, 0); atomic_store(&g_fe_back, 0); atomic_store(&g_fe_options, 0); atomic_store(&g_fe_name, 0); atomic_store(&g_fe_name_done, 0);
           if (atomic_exchange(&g_fe_mode_modal, 0)) { atomic_store(&g_fe_menu, 0); fe_send("FrontEndNavigation", "ToCharacterCreate", "1"); next = fr + 8; return; }
-          if (atomic_exchange(&g_fe_menu, 0)) { const char *sv = getenv("DM_SAVE"); if (sv && !has_character(sv, 0)) { fe_send("FrontEndNavigation", "ToCharacterCreate", "1"); next = fr + 8; }
+          if (atomic_exchange(&g_fe_menu, 0)) { const char *sv = getenv("DM_SAVE"); if (sv && !dm_has_character(sv, 0)) { fe_send("FrontEndNavigation", "ToCharacterCreate", "1"); next = fr + 8; }
               else { static int lg; if (lg++ < 6) LOG("前端路径：手柄模式，有存档 → 停在原版主菜单，不替玩家开选角页"); } }
           return; } }
     if (atomic_exchange(&g_fe_skip_tut, 0)) { fe_key(DM_BTN_B); next = fr + 8; LOG("前端路径：教学提示框 → 自动跳过（B）"); return; }
@@ -3432,7 +3474,7 @@ void dm_ui_frontend_pump(void) {   // 取手柄处调；各动作之间隔开几
     }
     if (atomic_load(&g_fe_mode_modal)) { atomic_store(&g_fe_mode_modal, 0); atomic_store(&g_fe_menu, 0); fe_send("FrontEndNavigation", "ToCharacterCreate", "1"); next = fr + 8; return; }
     if (atomic_load(&g_fe_menu)) { atomic_store(&g_fe_menu, 0); const char *sv = getenv("DM_SAVE");
-        if (sv && !has_character(sv, 0)) fe_send("FrontEndNavigation", "ToCharacterCreate", "1");
+        if (sv && !dm_has_character(sv, 0)) fe_send("FrontEndNavigation", "ToCharacterCreate", "1");
         else { fe_key(DM_BTN_X); LOG("前端路径：有存档 → 打开选角页（X）"); }
         next = fr + 8; return; }
     // 列表被收起后（没有新的主菜单消息）：停在主菜单满 20 帧且没有别的弹窗 → 再开选角页
@@ -3440,7 +3482,7 @@ void dm_ui_frontend_pump(void) {   // 取手柄处调；各动作之间隔开几
     // After the list is collapsed (no new main menu message): sitting on the main menu for a full 20 frames with no other popup → reopen the character select page
     // Collapsing the list does not necessarily produce a ClosePanel message (tapping a list row = select and collapse, only SelectCharacter is emitted): read the visible bit of the character select panel widget directly
     int ribbon = atomic_load(&g_fe_ribbon), list_vis = 0; if (ribbon) { module_t *m = main_module(); uint64_t root = 0; if (m) memcpy(&root, m->base + DA(0x2f05458), 8); uint64_t w = root ? ui_find(root, "CharacterSelectPanel", 0) : 0; list_vis = w && *(uint8_t *)(w + 0x50); }   // 只有停在主菜单时才用得到这一位；局内不找（局内没有这个面板，每帧都是整树比完） | this bit is only needed while sitting on the main menu; not searched in a run (this panel does not exist in a run, so every frame would compare the whole tree)
-    static uint64_t bare; if (ribbon && !list_vis && !atomic_load(&g_fe_confirm_open)) { if (!bare) bare = fr; else if (fr - bare >= 20) { bare = 0; const char *sv = getenv("DM_SAVE"); if (!sv || has_character(sv, 0)) { fe_key(DM_BTN_X); next = fr + 30; LOG("前端路径：选角列表被收起 → 重新打开（X）"); }
+    static uint64_t bare; if (ribbon && !list_vis && !atomic_load(&g_fe_confirm_open)) { if (!bare) bare = fr; else if (fr - bare >= 20) { bare = 0; const char *sv = getenv("DM_SAVE"); if (!sv || dm_has_character(sv, 0)) { fe_key(DM_BTN_X); next = fr + 30; LOG("前端路径：选角列表被收起 → 重新打开（X）"); }
             else { atomic_store(&g_fe_ribbon, 0); fe_send("FrontEndNavigation", "ToCharacterCreate", "1"); next = fr + 30; LOG("前端路径：已没有角色（删掉了最后一个）→ 直达职业选择"); } } } else bare = 0;
 }
 // ---------- 模式切换事务的登记项（dm_mode_items.h；游戏主线程，改布局之前调） ----------

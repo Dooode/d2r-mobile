@@ -8,6 +8,8 @@
 #include "../host/dm_custom.h"
 #include "../host/dm_world.h"
 #include "../host/dm_uiscreen.h"
+#include "../host/dm_rumble.h"
+#include "../host/dm_movie.h"
 #include "../ios/Sources/dm_touch_native_art.h"
 #include <pthread.h>
 #include <math.h>
@@ -22,6 +24,7 @@ void dm_uiscreen_set_panel(int panel);
 void dm_tp_request(void);
 /* 绑定观测桥未接入时不捏造技能绑定；基础键位仍走共用状态机。 | Do not fabricate skill bindings if the observation bridge is absent; basic keys still use the shared state machine. */
 void dm_touch_game_set_scene(int game, uint64_t scene, uint64_t world) __attribute__((weak));
+uint32_t dm_padmode_rebuilds(void);   /* host/dm_padmode.c: how often the game has built its interface anew for the controller or the touch layout */
 
 typedef struct { int phase, slot; float x, y; double time; } touch_event;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
@@ -31,7 +34,7 @@ static dm_tc_scene scene;
    Panel stack reading (host dm_cursor.c dm_hud_stack_msg, shared with iOS / Mac): open non-resident panels, −1 when only the NPC dialog menu is open */
 int dm_hud_stack_msg(const char *act, const char *arg);
 static int hud_blocked;
-static touch_event queue[256];
+static touch_event queue[1024];
 static unsigned head, tail;
 static int ready, focused = 1, cancel, resizing, ui_drag;
 /* 窗口 dp（整屏，dm_android_touch_resize）与游戏视图矩形 dp（相对窗口左上角，dm_android_touch_view）；width/height 是视图尺寸，也就是 dm_tc 的坐标空间。
@@ -45,6 +48,7 @@ static uint32_t selected_point;
 static double stat_next, skill_add_at;
 static unsigned map_world_seq;
 static int map_world_pending;
+static int in_play; static uint32_t seen_rebuilds;   /* in_play: what dm_touch_game_set_scene was told last */
 static uint64_t epoch = 1, world = 1, pulse_epoch, pulse_sample, resume_sample;
 static double pulse_hold_start;
 static unsigned seen_world, seen_mouse, seen_tab, seen_use, seen_ident, seen_long, seen_item, seen_stack;
@@ -75,7 +79,9 @@ static void fe_event_locked(const touch_event *e) {
     }
     if (fe_drag) { if (e->phase == 1) dm_ui_drag_move(nx, ny); else fe_end_locked(); return; }
     if (e->phase == 3) { fe_end_locked(); return; }
-    dm_ui_touch(e->phase, nx, ny);
+    /* A tab takes no click, so a tap on one selects it directly, as in a game (tc.tab_tap_seq). The main menu's Options has tabs, as on the Mac (touch_mac.c) */
+    if (e->phase == 2 && dm_ui_item_at_now(nx, ny) == 2) { dm_ui_touch(3, nx, ny); dm_ui_tab_go(); }
+    else dm_ui_touch(e->phase, nx, ny);
     if (e->phase == 2) fe_slot = -1;
 }
 
@@ -88,8 +94,9 @@ static void init_locked(void) {
     dm_tc_enable_targets(&tc, dm_tc_nav_mask(nav_pad()));   /* 开局读取期间也是面板态，同样不出圆钮 | loading at game start is panel state too, no buttons either */
     ready = 1;
 }
+static int movie; static uint32_t movie_fingers;   /* see movie_step_locked */
 static void cancel_locked(void) {
-    dm_tc_cancel_all(&tc);
+    dm_tc_cancel_all(&tc); movie_fingers = 0;
     if (ui_drag) dm_ui_drag_end();
     ui_drag = 0;
     fe_end_locked();
@@ -98,9 +105,29 @@ static void cancel_locked(void) {
     memset(direct,0,sizeof direct); selected_point=0; stat_next=skill_add_at=0; map_world_pending=0;
     dm_cursor_clear();
 }
+/* A cutscene: no controls are drawn, and a finger on the screen is "any button". The game itself shows "Hold Any Button to Skip" on a touch and
+   ends the video when the finger stays. Fingers that were down before the video, or stay down after it, do nothing. */
+static int movie_step_locked(uint64_t *buttons) {
+    int on = dm_movie_on();
+    if (on != movie) { movie = on; cancel_locked(); }
+    if (!on) return 0;
+    uint32_t pressed = 0;   /* also a touch that began and ended since the last frame */
+    while (head != tail) {
+        touch_event e = queue[head++ % 1024];
+        if (e.phase == 0) pressed |= movie_fingers |= 1u << e.slot;
+        else if (e.phase >= 2) movie_fingers &= ~(1u << e.slot);
+    }
+    if (pressed | movie_fingers) *buttons |= DM_BTN_A;
+    return 1;
+}
 void dm_android_touch_resize(float w, float h, float l, float r, float b) {
     if (!isfinite(w) || !isfinite(h) || w <= 0 || h <= 0) return;
+    float cl = fmaxf(0, l), cr = fmaxf(0, r), cb = fmaxf(0, b);
     pthread_mutex_lock(&lock);
+    if (ready && w == win_w && h == win_h && cl == safe_left && cr == safe_right && cb == safe_bottom) {
+        pthread_mutex_unlock(&lock);
+        return;
+    }
     /* w/h 仍是整屏窗口 dp（安全区也按整屏给）；dm_tc 的坐标空间是游戏视图矩形，由 dm_android_touch_view 给。
        w/h is still the whole window in dp (the safe area is given for the whole screen too); dm_tc's coordinate space is the game view
        rectangle, which dm_android_touch_view provides. */
@@ -142,12 +169,22 @@ void dm_android_touch_event(int phase, int slot, float x, float y) {
     if (phase < 0 || phase > 3 || slot < 0 || slot >= DM_TC_MAX_TOUCH || !isfinite(x) || !isfinite(y)) return;
     pthread_mutex_lock(&lock);
     if (focused) {
-        /* 溢出只取消，绝不遗留按住的摇杆/按键。 | Overflow cancels instead of leaving a stick/key held. */
-        if (tail - head == 256) { cancel = 1; head = tail = 0; }
-        /* Java 给的是窗口 dp：减视图原点换成 dm_tc 的视图坐标；真全屏下 y 可为负（视图上方那条只有 3D 的区域，点怪 / 点地照常，界面与控件点不到）。
-           Java gives window dp: subtract the view origin to get dm_tc's view coordinates; in true fullscreen y may be negative -- the 3D-only
-           strip above the view, where tapping monsters / ground still works but the UI and controls cannot be hit. */
-        else { queue[tail++ % 256] = (touch_event){phase, slot, x - vr_x, y - vr_y, now_ns() / 1e9}; }
+        /* Coalesce consecutive MOVE events for the same slot in-place so high-Hz unbuffered multi-touch NEVER overflows & drops touches. */
+        float vx = x - vr_x, vy = y - vr_y;
+        double ts = now_ns() / 1e9;
+        int merged = 0;
+        if (phase == 1) {
+            for (unsigned i = tail; i != head; ) {
+                --i;
+                touch_event *prev = &queue[i % 1024];
+                if (prev->phase != 1) break;
+                if (prev->slot == slot) { prev->x = vx; prev->y = vy; prev->time = ts; merged = 1; break; }
+            }
+        }
+        if (!merged) {
+            if (tail - head == 1024) { cancel = 1; head = tail = 0; }
+            else { queue[tail++ % 1024] = (touch_event){phase, slot, vx, vy, ts}; }
+        }
     }
     pthread_mutex_unlock(&lock);
 }
@@ -178,8 +215,17 @@ void dm_android_touch_uimsg(const char *cat, const char *act, const char *arg) {
     dm_tc_enable_targets(&tc, nav ? (dm_tc_nav_mask(nav_pad() && nav != 2 && !dm_tc_scene_dead()) | (nav == 3 ? 1u << DM_TC_MENU : 0u))
                                   : (((1u << DM_TC_COUNT) - 1) & ~(1u << DM_TC_MAP)));
     dm_uiscreen_set_panel(nav && !dm_tc_scene_dead() && !dm_tc_scene_dialog_only(&scene));
-    if (dm_touch_game_set_scene) dm_touch_game_set_scene(!nav, epoch, world);
+    in_play = !nav;
+    if (dm_touch_game_set_scene) dm_touch_game_set_scene(in_play, epoch, world);
     pthread_mutex_unlock(&lock);
+}
+/* The skill buttons are recognised by the addresses of the game's six skill widgets. A switch between controller and touch builds all of them anew, so they
+   have to be learned again, as on iOS (front_ios.m). Checked every frame: the count rises after the last interface message of the switch. */
+static void rebuilds_locked(void) {
+    uint32_t n = dm_padmode_rebuilds();
+    if (n == seen_rebuilds) return;
+    seen_rebuilds = n; ++world;
+    if (dm_touch_game_set_scene) dm_touch_game_set_scene(in_play, epoch, world);
 }
 static void sync_host(void) {
     dm_tc_set_panel_state(dm_ui_panel_state());
@@ -304,9 +350,11 @@ void dm_android_touch_step(uint64_t guest_now, uint64_t *buttons, int32_t *lx, i
        Valuable-drop vibration (#289, as iOS front_ios.m tickTouchControls): every frame take the highest pending tier and hand it to
        Java. It sits before the touch lock: front_android_drop_haptic only queues and never takes that lock, and it also vibrates in
        controller mode. */
-    { int tier = dm_drop_haptic_take(); if (tier) front_android_drop_haptic(tier); }
+    { int level = dm_rumble_step(now_ns()); if (level != DM_RUMBLE_KEEP) front_android_rumble(level); }   /* before the drop click, which wins */
+    { int tier = dm_drop_haptic_take(), strength = tier ? dm_custom_get("rumble") : 0; if (strength) front_android_drop_haptic(tier, strength); }
     pthread_mutex_lock(&lock);
     init_locked();
+    rebuilds_locked();
     int next_swap = dm_custom_get("touch_swap_above");
     if (next_swap != swap_above) { swap_above = next_swap; resizing = cancel = 1; }
     if (cancel) { cancel_locked(); cancel = 0; }
@@ -334,7 +382,7 @@ void dm_android_touch_step(uint64_t guest_now, uint64_t *buttons, int32_t *lx, i
         dm_ui_safe_right(gui_sr);
         dm_tc_resize(&tc,width,height); resizing = 0;
     }
-    if (!focused) { pthread_mutex_unlock(&lock); return; }
+    if (!focused || movie_step_locked(buttons)) { pthread_mutex_unlock(&lock); return; }
     sync_host();
     if (map_world_pending) {
         int result=dm_world_tap_result(map_world_seq);
@@ -350,7 +398,7 @@ void dm_android_touch_step(uint64_t guest_now, uint64_t *buttons, int32_t *lx, i
        Attribute batch latches to each finger; slide cancellation revokes only that finger's quick tap. */
     uint64_t latched[DM_TC_MAX_TOUCH] = {0};
     while (head != tail) {
-        touch_event e = queue[head++ % 256];
+        touch_event e = queue[head++ % 1024];
         if (frontend) { fe_event_locked(&e); continue; }
         if (direct_event(&e) || (e.phase==0 && direct_begin(&e))) continue;
         dm_tc_finger *f = &tc.finger[e.slot];
@@ -465,7 +513,7 @@ void dm_android_touch_layout(float out[DM_ANDROID_TOUCH_DRAW_FLOATS]) {
                 if (i>=14 && f->target==DM_TC_DIFF && hypotf(f->x-t.x,f->y-t.y)<=t.r) p[4]=1;
             }
         }
-        if (frontend) p[3]=0;   /* 前端页面不画控件（见 frontend） | No controls drawn on front-end pages (see frontend) */
+        if (frontend || movie) p[3]=0;   /* 前端页面不画控件（见 frontend） | No controls drawn on front-end pages (see frontend) and over a cutscene */
     }
     dm_tg_snapshot native; dm_touch_game_snapshot(&native);
     for (int i=0;i<6;++i) {
@@ -481,7 +529,7 @@ void dm_android_touch_layout(float out[DM_ANDROID_TOUCH_DRAW_FLOATS]) {
     }
     dm_hud_info h; dm_hud_get(&h);
     float *hud=out+DM_ANDROID_TOUCH_HUD;
-    hud[0]=!frontend && dm_hud_bar_visible(&h,tc.navigation_mode && !dm_tc_scene_dialog_only(&scene),hud_blocked>0);
+    hud[0]=!frontend && !movie && dm_hud_bar_visible(&h,tc.navigation_mode && !dm_tc_scene_dialog_only(&scene),hud_blocked>0);
     hud[1]=h.level; hud[2]=h.exp_permille;
     for (int i=0;i<4;++i) hud[3+i]=h.belt[i];
     hud[7]=h.players; hud[8]=h.hp; hud[9]=h.hp_max; hud[10]=h.mp; hud[11]=h.mp_max;

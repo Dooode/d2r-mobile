@@ -32,6 +32,7 @@
 #include "dm_input.h"
 #include "dm_cursor_item.h"
 #include "dm_textbox_core.h"
+#include "dm_custom.h"
 #include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -536,7 +537,7 @@ static void job_pump(uint8_t *b) {
         if (!r || *(uint32_t *)(r + 0xc) != 0) { job_stop("这颗符文的来源不见了", 1); return; }
         if (sr->kind == SRC_GRID) { uint8_t p[17] = {0x19}; uint32_t v[4] = { sr->id, (uint32_t)sr->x, (uint32_t)sr->y, (uint32_t)sr->page }; memcpy(p + 1, v, 16); send_pkt(b, p, 17); }
         else if (sr->kind == SRC_SHARED) { uint8_t p[13] = {0x46}; uint32_t v[3] = { sr->id, sr->unit, (uint32_t)sr->x | (uint32_t)sr->y << 16 }; memcpy(p + 1, v, 12); send_pkt(b, p, 13); }
-        else { static uint64_t fake[0x620 / 8]; fake[0x608 / 8] = r; ((void (*)(void *))(b + DA(0x39d724)))(fake); }   // 原版「成叠取 1 件到光标」（发 0x63 子命令 1、目的地 0） | The original game's "take 1 from a stack to the cursor" (sends 0x63 subcommand 1, destination 0)
+        else { static uint64_t fake[0x620 / 8]; fake[DF_ITEMW(0x608) / 8] = r; ((void (*)(void *))(b + DA(0x39d724)))(fake); }   // 原版「成叠取 1 件到光标」（发 0x63 子命令 1、目的地 0） | The original game's "take 1 from a stack to the cursor" (sends 0x63 subcommand 1, destination 0)
         g_job.rune = 0; g_job.st = 3; g_job.wait = 120;
         LOG("符文之语：第 %d 颗：从%s拿起（id %u%s）", g_job.k + 1, sr->kind == SRC_GRID ? (sr->page == PG_STASH ? "储藏箱格" : "背包格") : sr->kind == SRC_STACK ? "符文页成叠" : "共享仓库格", sr->id, sr->kind == SRC_STACK ? "，取 1 件" : ""); return; }
     case 3: {   // 等符文到光标上（成叠取出来的是新的一件，按手上那件认），到了就镶（0x28） | Wait for the rune to reach the cursor (one taken from a stack is a new item, identified by the item in hand); once there, socket it (0x28)
@@ -559,7 +560,7 @@ static void job_pump(uint8_t *b) {
 // ---------- 对外 ----------
 // ---------- Public ----------
 int dm_runeword_long_press(const dm_cursor_item_info *ci) {   // 长按物品分支调：是匹配底材就打开清单，返回 1 | Called from the long-press-item branch: if it is a matching base item, open the list and return 1
-    uint8_t *b = rb(); if (!b || !ci || g_job.st) return 0;
+    uint8_t *b = rb(); if (!b || !ci || g_job.st || !dm_custom_get("runeword")) return 0;
     if (ci->container != DM_ITEM_AT_INVENTORY && ci->container != DM_ITEM_AT_STASH && ci->container != DM_ITEM_AT_EQUIP) return 0;   // 身上穿着的也算（原版能往身上的装备镶） | Equipped items count too (the original game can socket into equipped gear)
     uint64_t it = unit_item(b, ci->id); if (!it || *(uint32_t *)(it + 0xc) > 1) return 0;
     if (!build_list(b, it)) return 0;

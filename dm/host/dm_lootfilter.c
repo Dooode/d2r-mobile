@@ -33,8 +33,8 @@
 // With a bow / crossbow equipped (including the off-hand set) arrows and bolts are not hidden; equipping / removing a bow mid-game is followed within half a second.
 // Switch: "Custom" setting loot_filter (default on = automatic by difficulty; off = show everything). Test override: DM_LOOTFILTER=off / lite / heavy.
 // Players' own rules (#262): the pause menu has the game's own Loot Filter entry again, and players create and pick their own rules in the game's editor
-// (saved as Settings/<name>.fltr, managed by the game itself). While the current profile name is neither empty nor one of our four, neither the automatic
-// switching above nor the switch touches it; picking no filter brings automatic switching back. Our four are still rewritten on every launch, so copy one
+// (saved as Settings/<name>.fltr, managed by the game itself). While the current profile name is neither empty nor one of ours, neither the automatic
+// switching above nor the switch touches it; picking no filter brings automatic switching back. Ours are still rewritten on every launch, so copy one
 // under your own name before editing it.
 #include "dm.h"
 #include "dm_port.h"
@@ -55,11 +55,18 @@ int dm_diag_difficulty(void);
 // Lite hides: Stamina / Antidote / Thawing potions, the two lowest tiers of Healing and Mana potions, Town Portal and Identify scrolls and tomes, all throwing potions, low quality (Cracked / Crude) gear, arrows and bolts (when no bow or crossbow is equipped).
 // Heavy also hides: the third tier of Healing and Mana potions; normal-tier white items (socketed / ethereal ones are kept, circlets have no tiers and are kept as a whole); normal-tier magic items (jewelry, circlets and class-specific items are kept).
 // Never hidden at any tier: Rejuvenation potions, keys, Unique, Set, Rare, runes, gems, charms, jewels, quest items and all kinds of materials, gold. The rules simply never mention them.
-static void write_fltr(const char *dir, const char *name, int heavy, int ammo) {
+// Three switches of the Custom page put items back into use, so the lists follow them: Unlimited Stamina off = Stamina potions show, Free Town Portal off =
+// Town Portal scrolls and tomes show, Free Identify off = Identify scrolls and tomes show. The game reads the files only at startup, so a switch turned off
+// while playing takes the "...All" files, which show all of these until the next start.
+int dm_stamina_original(void);
+static const char *const k_ours[] = { "DmLite", "DmLiteBow", "DmHeavy", "DmHeavyBow", "DmLiteAll", "DmLiteBowAll", "DmHeavyAll", "DmHeavyBowAll" };   // [all * 4 + heavy * 2 + bow]; at most 15 characters
+static int g_seed_tp, g_seed_id;   // whether the plain files hide portal / identify items (the switches at the time they were written)
+static void write_fltr(const char *dir, const char *name, int heavy, int ammo, int all) {
     char p[1300], t[1320]; snprintf(p, sizeof p, "%s/%s.fltr", dir, name); snprintf(t, sizeof t, "%s.tmp", p);
     FILE *f = fopen(t, "w"); if (!f) { LOG("【红】掉落过滤：规则文件写不了 %s", p); return; }
     fprintf(f, "{\n \"name\": \"%s\",\n \"rules\": [\n", name);
-    fprintf(f, "  {\"name\": \"HIDE consumables\", \"enabled\": true, \"ruleType\": \"hide\", \"filterEtherealSocketed\": false, \"itemCode\": [\"vps\", \"yps\", \"wms\", \"hp1\", \"hp2\", \"mp1\", \"mp2\", %s\"tsc\", \"isc\", \"tbk\", \"ibk\"]},\n", heavy ? "\"hp3\", \"mp3\", " : "");
+    fprintf(f, "  {\"name\": \"HIDE consumables\", \"enabled\": true, \"ruleType\": \"hide\", \"filterEtherealSocketed\": false, \"itemCode\": [%s\"yps\", \"wms\", \"hp1\", \"hp2\", \"mp1\", %s%s%s\"mp2\"]},\n",
+            dm_stamina_original() ? "" : "\"vps\", ", heavy ? "\"hp3\", \"mp3\", " : "", !all && g_seed_tp ? "\"tsc\", \"tbk\", " : "", !all && g_seed_id ? "\"isc\", \"ibk\", " : "");
     fprintf(f, "  {\"name\": \"HIDE throwing potions\", \"enabled\": true, \"ruleType\": \"hide\", \"filterEtherealSocketed\": false, \"equipmentItemCode\": [\"gps\", \"gpm\", \"gpl\", \"ops\", \"opm\", \"opl\"]},\n");
     if (ammo) fprintf(f, "  {\"name\": \"HIDE ammo\", \"enabled\": true, \"ruleType\": \"hide\", \"filterEtherealSocketed\": false, \"itemCategory\": [\"ammo\"]},\n");
     if (heavy) {
@@ -73,10 +80,11 @@ static void write_fltr(const char *dir, const char *name, int heavy, int ammo) {
     int ok = fclose(f) == 0 && rename(t, p) == 0; if (!ok) LOG("【红】掉落过滤：规则文件没写成 %s", p);
 }
 // 四份：轻 / 重 ×（藏箭矢 / 身上有弓弩不藏箭矢）。挂存档时调（hle_fs.c），内容是固定的，每次启动重写一遍（规则改了老存档也跟上）
-// Four files: lite / heavy × (hide arrows / do not hide arrows with a bow or crossbow equipped). Called on save mount (hle_fs.c); the contents are fixed and rewritten on every launch (so old saves follow rule changes)
+// Four files: lite / heavy × (hide arrows / do not hide arrows with a bow or crossbow equipped), and the same four again as "...All" (see above). Called on save mount (hle_fs.c); the contents are fixed and rewritten on every launch (so old saves follow rule changes)
 void dm_lootfilter_seed(const char *save_dir) {
     char d[1100]; snprintf(d, sizeof d, "%s/Settings", save_dir); mkdir(d, 0755);
-    write_fltr(d, "DmLite", 0, 1); write_fltr(d, "DmLiteBow", 0, 0); write_fltr(d, "DmHeavy", 1, 1); write_fltr(d, "DmHeavyBow", 1, 0);
+    g_seed_tp = dm_custom_get("free_tp"); g_seed_id = dm_custom_get("free_ident");
+    for (int all = 0; all < 2; all++) for (int heavy = 0; heavy < 2; heavy++) for (int bow = 0; bow < 2; bow++) write_fltr(d, k_ours[all * 4 + heavy * 2 + bow], heavy, !bow, all);
 }
 __attribute__((constructor)) static void lootfilter_hook_install(void) { extern void (*g_dm_mount_seed_hook)(const char *); g_dm_mount_seed_hook = dm_lootfilter_seed; }
 static const char *want(int bow, int *why_diff) {   // 现在该用哪一份；"" = 不过滤 | which one should be in use now; "" = no filtering
@@ -84,14 +92,15 @@ static const char *want(int bow, int *why_diff) {   // 现在该用哪一份；"
     const char *e = getenv("DM_LOOTFILTER");
     if (e && !strcmp(e, "off")) lvl = 0; else if (e && !strcmp(e, "lite")) lvl = 1; else if (e && !strcmp(e, "heavy")) lvl = 2;
     else if (!dm_custom_get("loot_filter")) lvl = 0;
-    return lvl == 0 ? "" : lvl == 1 ? (bow ? "DmLiteBow" : "DmLite") : (bow ? "DmHeavyBow" : "DmHeavy");
+    if (!lvl) return "";
+    int all = (g_seed_tp && !dm_custom_get("free_tp")) || (g_seed_id && !dm_custom_get("free_ident"));
+    return k_ours[all * 4 + (lvl == 2) * 2 + (bow != 0)];
 }
 // 主线程每帧调（dm_potpick.c 的每帧入口带过来；pl = 客户端玩家，不在局内为 0）：每 30 帧核一次当前配置名
 // Called every frame on the main thread (via the per-frame entry in dm_potpick.c; pl = client player, 0 when not in a game): checks the current profile name every 30 frames
-// 当前配置名是不是我们写的四份之一 | whether the current profile name is one of our four
+// 当前配置名是不是我们写的四份之一 | whether the current profile name is one of ours
 static int ours(const char *cur, uint64_t len) {
-    static const char *const k[] = { "DmLite", "DmLiteBow", "DmHeavy", "DmHeavyBow" };
-    for (unsigned i = 0; i < sizeof k / sizeof *k; i++) if (len == strlen(k[i]) && !memcmp(cur, k[i], len)) return 1;
+    for (unsigned i = 0; i < sizeof k_ours / sizeof *k_ours; i++) if (len == strlen(k_ours[i]) && !memcmp(cur, k_ours[i], len)) return 1;
     return 0;
 }
 uint64_t dm_guest_frame(void);
@@ -107,7 +116,7 @@ void dm_lootfilter_pump(uint8_t *b, uint64_t pl) {
     char *cur = (char *)(uintptr_t)*(uint64_t *)(F + 0x20); uint64_t len = *(uint64_t *)(F + 0x28), cap = *(uint64_t *)(F + 0x30) & 0x7fffffffffffffffull;
     if (!cur || (len == wl && !memcmp(cur, w, wl))) return;
     // 玩家在原版编辑器里选了自己的规则（暂停菜单「战利品过滤器」，#262）：名字不是空、也不是我们那四份之一，就不再动它；选回「不过滤」，自动切换恢复
-    // The player picked their own rules in the game's editor (pause menu "Loot Filter", #262): when the name is neither empty nor one of our four, leave it
+    // The player picked their own rules in the game's editor (pause menu "Loot Filter", #262): when the name is neither empty nor one of ours, leave it
     // alone; picking no filter again brings automatic switching back
     if (len && !ours(cur, len)) {
         static char said[24]; char nm[24]; size_t nl = len < sizeof nm - 1 ? (size_t)len : sizeof nm - 1; memcpy(nm, cur, nl); nm[nl] = 0;

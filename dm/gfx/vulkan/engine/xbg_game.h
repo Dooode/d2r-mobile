@@ -73,6 +73,12 @@ int xbg_game_profile_cpu(uint64_t first_frame,uint32_t frame_count);
  * missing completion callback is INCOMPLETE, never elapsed-time success. */
 int xbg_game_profile_cpu_live(uint32_t frame_count);
 int xbg_game_shutdown(void); /* all game threads must have exited */
+/* Second screen companion (xbg_companion.h): the game's map as a picture of its own. 0,0 (the default) = off.
+ * Any thread may call these three. take waits for a picture newer than the last one and returns width * height * 4 bytes,
+ * RGBA, first row at the top, or NULL after timeout_ms or when off; it stays valid until give_back. One reader at a time. */
+void xbg_companion_size(uint32_t width,uint32_t height);
+const void *xbg_companion_take(uint32_t timeout_ms,uint32_t *width,uint32_t *height);
+void xbg_companion_give_back(void);
 void *xbg_nvn_get_proc_address(const char *name);
 const char *xbg_game_last_error(void);
 typedef struct xbg_game_stats { uint64_t submissions,draws,dispatches,presents,shader_loads; } xbg_game_stats;

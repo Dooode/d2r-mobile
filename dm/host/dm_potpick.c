@@ -12,7 +12,7 @@
 // 实测过、不成立的两条猜想（别再加保护）：① 魔盒面板开着时地上的药照样进腰带（dm_beltauto.c 那个「开着方块不收」是背包 → 腰带那条路，不是捡地上的）；
 //   ② 服务端卡顿不会造成连发——服务端拍和客户端帧在同一条线程上，拍入口卡 1.5 秒整帧一起停（帧时间最大 1506 ms），客户端发不出下一包。
 //   原版两处腰带找位的规则对红 / 蓝 / 紫一致：客户端判定传 1（空列可放），服务端捡物品传 0（空列要物品表 autobelt 位），这三类药 autobelt 都是 1。
-// Potion auto pickup: when the belt is not full, automatically pick up the matching potions. Custom page switch pot_pick, on by default.
+// Potion auto pickup: when the belt is not full, automatically pick up the matching potions. Custom page switch pot_pick, off by default.
 // When the player walks up to a potion on the ground (within PICK_R tiles) and the original game judges that this bottle can go into the belt right now, send the original game's pick-up-item packet on the player's behalf; everything after that is the original game:
 //   - can it go into the belt = the original game's main+0x3c1b28(item)&1: the item type is belt-eligible + the original belt slot search 0x561de0 (the column of the same potion kind has room / there is an empty column; not picked up when full).
 //     "Matching" is exactly this original rule: an empty column takes any potion, a non-empty column only takes the same kind (the server places by it too when the player taps a potion on the ground). Only red / blue / purple are picked up (itemtypes healing hpot 77, mana mpot 78; the parent type of rejuvenation rpot is hpot; 0x574bc0 includes parent types): antidote, thawing and stamina potions are not picked up, so they do not take belt slots
